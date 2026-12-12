@@ -25,7 +25,8 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "highlight.js": "^11.11.1",
-    "pdfjs-dist": "^4.10.38"
+    "pdfjs-dist": "^4.10.38",
+    "fflate": "^0.8.2"
   },
   "devDependencies": {
     "@types/node": "^24",
