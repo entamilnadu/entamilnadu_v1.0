@@ -18,5 +18,6 @@ jobs:
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm validate:catalog
       - run: pnpm exec tsx scripts/test-artifacts.ts
+      - run: pnpm exec tsx scripts/test-csv.ts
       - run: pnpm exec tsc --noEmit
       - run: pnpm build
