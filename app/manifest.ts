@@ -1,0 +1,1 @@
+import type {MetadataRoute} from "next";export default function manifest():MetadataRoute.Manifest{return{name:"entamilnadu.ai",short_name:"என் தமிழ் AI",description:"தமிழ் AI பணியிடம்",start_url:"/",display:"standalone",background_color:"#F9F8F6",theme_color:"#B85032",lang:"ta",icons:[]};}
