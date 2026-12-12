@@ -26,7 +26,7 @@ export async function GET(request:NextRequest){
       .order("title_ta",{ascending:true})
       .limit(limit);
     if(category!=="all")query=query.eq("category",category);
-    const safeTerm=q.replace(/[,%()]/g," ").replace(/\s+/g," ").trim();
+    const safeTerm=q.replace(/[^\p{L}\p{N}\s_-]/gu," ").replace(/\s+/g," ").trim();
     if(safeTerm){
       const pattern=`%${safeTerm}%`;
       query=query.or(`title_ta.ilike.${pattern},title_en.ilike.${pattern},description.ilike.${pattern}`);
