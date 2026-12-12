@@ -1,0 +1,33 @@
+name: OpenRouter credential check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/openrouter-check.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify key without logging credentials
+        env:
+          OPENROUTER_API_KEYS: ${{ secrets.OPENROUTER_API_KEYS }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, urllib.error, json, sys
+          keys = [k.strip() for k in os.environ.get("OPENROUTER_API_KEYS","").split(",") if k.strip()]
+          if not keys:
+              sys.exit("Secret missing or empty")
+          for i,key in enumerate(keys,1):
+              req = urllib.request.Request("https://openrouter.ai/api/v1/key",headers={"Authorization":"Bearer "+key})
+              try:
+                  with urllib.request.urlopen(req,timeout=15) as response:
+                      data=json.load(response)
+                      if not isinstance(data.get("data"),dict): sys.exit("Unexpected response")
+                  print(f"Key {i}: authentication successful")
+              except urllib.error.HTTPError as e:
+                  sys.exit(f"Key {i}: HTTP {e.code}")
+              except Exception:
+                  sys.exit(f"Key {i}: connection or response failure")
+          PY
