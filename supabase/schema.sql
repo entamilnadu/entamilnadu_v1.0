@@ -20,3 +20,18 @@ drop trigger if exists on_auth_user_created on auth.users;create trigger on_auth
 create table if not exists public.privacy_audit_events(id uuid primary key default gen_random_uuid(),actor_id uuid not null,event_type text not null check(event_type in ('account.delete_requested','account.deleted','chats.bulk_deleted')),metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now());
 create index if not exists privacy_audit_actor_created_idx on public.privacy_audit_events(actor_id,created_at desc);
 alter table public.privacy_audit_events enable row level security;
+
+-- Account-owned artifacts; composite key prevents cross-account ID collisions.
+create table if not exists public.artifacts(
+ user_id uuid not null references auth.users(id) on delete cascade,
+ id uuid not null,
+ name text not null check(char_length(name) between 1 and 120),
+ content text not null check(char_length(content)<=200000),
+ versions jsonb not null default '[]'::jsonb check(jsonb_typeof(versions)='array' and jsonb_array_length(versions)<=10 and octet_length(versions::text)<=2000000),
+ updated_at timestamptz not null default now(),
+ primary key(user_id,id)
+);
+alter table public.artifacts enable row level security;
+drop policy if exists artifacts_own on public.artifacts;
+create policy artifacts_own on public.artifacts for all to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
+create index if not exists artifacts_user_updated_idx on public.artifacts(user_id,updated_at desc);
