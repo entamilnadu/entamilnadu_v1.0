@@ -18,6 +18,14 @@ export async function GET(){
   if(!data||data.length<pageSize)break;
  }
  if(threads.length===10000)return Response.json({error:"Export limit reached. Contact support for a complete export."},{status:413});
- const payload={app:"entamilnadu.ai",formatVersion:1,exportedAt:new Date().toISOString(),account:{id:user.id,email:user.email,createdAt:user.created_at,lastSignInAt:user.last_sign_in_at},profile,threads,counts:{threads:threads.length}};
+ const artifacts=[] as Array<Record<string,unknown>>;
+ for(let from=0;from<10000;from+=50){
+  const {data,error}=await supabase.from("artifacts").select("id,name,content,versions,updated_at").eq("user_id",user.id).order("id",{ascending:true}).range(from,from+49);
+  if(error)return Response.json({error:"Could not export artifact data."},{status:500});
+  artifacts.push(...(data||[]));
+  if(!data||data.length<50)break;
+ }
+ if(artifacts.length===10000)return Response.json({error:"Artifact export limit reached."},{status:413});
+ const payload={app:"entamilnadu.ai",formatVersion:2,exportedAt:new Date().toISOString(),account:{id:user.id,email:user.email,createdAt:user.created_at,lastSignInAt:user.last_sign_in_at},profile,threads,artifacts,counts:{threads:threads.length,artifacts:artifacts.length}};
  return new Response(JSON.stringify(payload,null,2),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Content-Disposition":"attachment; filename=entamilnadu-account-export.json","Cache-Control":"private, no-store, max-age=0","X-Content-Type-Options":"nosniff"}});
 }
