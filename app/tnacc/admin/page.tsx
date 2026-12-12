@@ -1,0 +1,10 @@
+"use client";
+import {useState,useEffect} from "react";
+type Application={id:string;name:string;district:string;official_email:string;website:string;status:string;created_at:string};
+export default function AdminPage(){
+ const [rows,setRows]=useState<Application[]>([]),[status,setStatus]=useState("Loading…"),[busy,setBusy]=useState(false);
+ async function refresh(){try{const r=await fetch("/api/tnacc/admin",{cache:"no-store"});if(!r.ok)throw new Error("Administrator access or database configuration required.");const d=await r.json();setRows(d.applications);setStatus("");}catch(e){setRows([]);setStatus(e instanceof Error?e.message:"Unavailable");}}
+ useEffect(()=>{void refresh();},[]);
+ async function review(a:Application,next:string){if(busy||!window.confirm(next+" "+a.name+"?"))return;setBusy(true);try{const r=await fetch("/api/tnacc/admin",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:a.id,expected:a.status,status:next})});if(!r.ok)throw new Error("Review failed. Refresh and retry.");await refresh();}catch(e){setStatus(e instanceof Error?e.message:"Review failed");}finally{setBusy(false);}}
+ return <main className="mx-auto max-w-4xl space-y-4 p-6"><a href="/tnacc" className="underline">TNACC</a><h1 className="text-2xl font-bold">Institution review</h1><p>Verify institutional authority and official contact before approval. Latest 200 applications.</p><button disabled={busy} onClick={()=>void refresh()} className="rounded border p-2">Refresh</button><p role="status">{status}</p>{rows.map(a=><article key={a.id} className="space-y-2 rounded-lg border p-4"><h2 className="font-bold">{a.name} — {a.district}</h2><p>{a.official_email}</p><p className="break-all">{a.website}</p><p>{a.status}</p><div className="flex flex-wrap gap-2">{(a.status==="pending"?["approved","rejected"]:a.status==="approved"?["suspended"]:a.status==="suspended"?["approved"]:[]).map(next=><button key={next} disabled={busy} onClick={()=>void review(a,next)} className="rounded border px-3 py-2">{next}</button>)}</div></article>)}</main>;
+}
