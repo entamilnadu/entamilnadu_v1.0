@@ -1,0 +1,32 @@
+name: Groq credential check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/groq-check.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify Groq authentication
+        env:
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, urllib.error, json, sys
+          keys=[k.strip() for k in os.environ.get("GROQ_API_KEYS","").split(",") if k.strip()]
+          if not keys: sys.exit("GROQ_API_KEYS missing or empty")
+          for i,key in enumerate(keys,1):
+              try:
+                  req=urllib.request.Request("https://api.groq.com/openai/v1/models",headers={"Authorization":"Bearer "+key})
+                  with urllib.request.urlopen(req,timeout=15) as r:
+                      data=json.load(r)
+                      if not isinstance(data.get("data"),list): sys.exit("Unexpected response")
+                  print(f"Key {i}: authentication and model listing successful")
+              except urllib.error.HTTPError as e:
+                  sys.exit(f"Key {i}: HTTP {e.code}")
+              except Exception:
+                  sys.exit(f"Key {i}: connection or response failure")
+          PY
