@@ -3,9 +3,14 @@
 ## User controls
 
 - Chat history can be exported from the workspace as Markdown (one thread) or JSON (local workspace backup).
+- Signed-in users can download a complete account export containing their profile, account identifiers, and all cloud chat threads as JSON from Profile settings. The export endpoint is private, authenticated, and non-cacheable.
 - JSON backups can be restored in the workspace. Keep downloaded backups somewhere private; deleting an account cannot remove copies already downloaded to a device or another service.
 - Signed-in users can delete all cloud chat threads from Profile settings. This does not delete local-only chats.
 - Signed-in users can permanently delete their account from Profile settings. The app requires the user to type `DELETE` and the server requires a recent sign-in (within 15 minutes).
+
+## Privacy audit events
+
+The schema creates `privacy_audit_events` with row-level security enabled and no client-access policies. The server-only Supabase admin client records account deletion requests, successful account deletions, and bulk cloud-chat deletion events. Account identifiers are retained in the audit table without a foreign key so the deletion event can survive account removal. The audit table is not exposed through the browser API.
 
 ## Account deletion configuration
 
