@@ -1,0 +1,30 @@
+import {NextRequest} from "next/server";
+import {z} from "zod";
+import {createClient} from "@/lib/supabase/server";
+const version=z.object({text:z.string().max(200000),name:z.string().min(1).max(120),at:z.string().max(100)});
+const schema=z.object({id:z.string().uuid(),name:z.string().trim().min(1).max(120),text:z.string().max(200000),versions:z.array(version).max(10)}).refine(v=>new TextEncoder().encode(JSON.stringify(v.versions)).length<=1900000);
+const fields="id,name,content,versions,updated_at";
+export async function GET(){
+ const db=await createClient();if(!db)return Response.json({error:"Storage unavailable"},{status:503});
+ const {data:{user}}=await db.auth.getUser();if(!user)return Response.json({error:"Sign in required"},{status:401});
+ const {data,error}=await db.from("artifacts").select(fields).eq("user_id",user.id).order("updated_at",{ascending:false}).limit(100);
+ if(error)return Response.json({error:"Could not load artifacts"},{status:500});
+ return Response.json({artifacts:data},{headers:{"Cache-Control":"no-store"}});
+}
+export async function PUT(req:NextRequest){
+ const db=await createClient();if(!db)return Response.json({error:"Storage unavailable"},{status:503});
+ const {data:{user}}=await db.auth.getUser();if(!user)return Response.json({error:"Sign in required"},{status:401});
+ const parsed=schema.safeParse(await req.json().catch(()=>null));if(!parsed.success)return Response.json({error:"Invalid artifact"},{status:400});
+ const {id,name,text,versions}=parsed.data;
+ const {data,error}=await db.from("artifacts").upsert({user_id:user.id,id,name,content:text,versions,updated_at:new Date().toISOString()},{onConflict:"user_id,id"}).select(fields).single();
+ if(error)return Response.json({error:"Could not save artifact"},{status:500});
+ return Response.json({artifact:data});
+}
+export async function DELETE(req:NextRequest){
+ const db=await createClient();if(!db)return Response.json({error:"Storage unavailable"},{status:503});
+ const {data:{user}}=await db.auth.getUser();if(!user)return Response.json({error:"Sign in required"},{status:401});
+ const parsed=z.object({id:z.string().uuid()}).safeParse(await req.json().catch(()=>null));if(!parsed.success)return Response.json({error:"Invalid artifact ID"},{status:400});
+ const {error}=await db.from("artifacts").delete().eq("user_id",user.id).eq("id",parsed.data.id);
+ if(error)return Response.json({error:"Could not delete artifact"},{status:500});
+ return Response.json({ok:true});
+}
