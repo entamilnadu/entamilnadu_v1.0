@@ -23,10 +23,15 @@ export async function DELETE(req:NextRequest){
  if(!supabase)return Response.json({error:"Supabase is not configured."},{status:503});
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return Response.json({error:"Sign in required."},{status:401});
- const body=z.object({id:z.string().uuid()}).safeParse(await req.json().catch(()=>null));
+ const body=z.union([z.object({id:z.string().uuid()}),z.object({all:z.literal(true)})]).safeParse(await req.json().catch(()=>null));
  if(!body.success)return Response.json({error:"Invalid chat delete request."},{status:400});
+ if("all" in body.data){
+  const {data,error}=await supabase.from("chat_threads").delete().eq("user_id",user.id).select("id");
+  if(error)return Response.json({error:"Could not delete account chats."},{status:500});
+  return Response.json({ok:true,deleted:data?.length||0});
+ }
  const {data,error}=await supabase.from("chat_threads").delete().eq("id",body.data.id).eq("user_id",user.id).select("id").maybeSingle();
  if(error)return Response.json({error:"Could not delete chat."},{status:500});
  if(!data)return Response.json({error:"Chat not found."},{status:404});
- return Response.json({ok:true});
+ return Response.json({ok:true,deleted:1});
 }
