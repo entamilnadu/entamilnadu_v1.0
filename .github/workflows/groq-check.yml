@@ -15,18 +15,29 @@ jobs:
           GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
         run: |
           python3 - <<'PY'
-          import os, urllib.request, urllib.error, json, sys
+          import os, urllib.request, urllib.error, json, sys, re
           keys=[k.strip() for k in os.environ.get("GROQ_API_KEYS","").split(",") if k.strip()]
           if not keys: sys.exit("GROQ_API_KEYS missing or empty")
           for i,key in enumerate(keys,1):
               try:
-                  req=urllib.request.Request("https://api.groq.com/openai/v1/models",headers={"Authorization":"Bearer "+key})
+                  req=urllib.request.Request("https://api.groq.com/openai/v1/chat/completions",data=json.dumps({"model":"llama-3.3-70b-versatile","messages":[{"role":"user","content":"Say hello"}],"max_tokens":16}).encode(),headers={"Authorization":"Bearer "+key,"Content-Type":"application/json","User-Agent":"entamilnadu-ai/1.0"})
                   with urllib.request.urlopen(req,timeout=15) as r:
                       data=json.load(r)
-                      if not isinstance(data.get("data"),list): sys.exit("Unexpected response")
-                  print(f"Key {i}: authentication and model listing successful")
+                      if not isinstance(data.get("choices"),list): sys.exit("Unexpected response")
+                  print(f"Key {i}: chat inference successful")
               except urllib.error.HTTPError as e:
-                  sys.exit(f"Key {i}: HTTP {e.code}")
+                  raw=e.read(8192).decode("utf-8","replace")
+                      try:
+                          err=json.loads(raw).get("error",{})
+                          for field in ("type","code"):
+                              value=err.get(field)
+                              if isinstance(value,str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,80}",value) and not any(k in value for k in keys):
+                                  print(field+": "+value)
+                      except Exception:
+                          print("Non-JSON error response")
+                      print("Content type: "+str(e.headers.get_content_type()))
+                      print("Cloudflare header present: "+str(bool(e.headers.get("cf-ray"))))
+                      sys.exit(f"Key {i}: HTTP {e.code}")
               except Exception:
                   sys.exit(f"Key {i}: connection or response failure")
           PY
