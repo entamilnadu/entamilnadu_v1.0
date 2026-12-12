@@ -1,0 +1,62 @@
+name: Live chat smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/chat-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  chat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm build
+      - name: Exercise actual chat API and streaming
+        env:
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          OPENROUTER_API_KEYS: ${{ secrets.OPENROUTER_API_KEYS }}
+        run: |
+          set -eu
+          test -n "$GROQ_API_KEYS"
+          test -n "$OPENROUTER_API_KEYS"
+          check_chat() {
+            pnpm exec next start -p 3210 >/tmp/chat-server.log 2>&1 &
+            pid=$!
+            for i in $(seq 1 30); do
+              if curl -fsS http://localhost:3210/ >/dev/null 2>&1; then break; fi
+              sleep 1
+            done
+            python3 - "$1" <<'PY'
+          import urllib.request,json,sys
+          req=urllib.request.Request("http://localhost:3210/api/chat",data=json.dumps({"messages":[{"role":"user","content":"தமிழில் வணக்கம் சொல்லுங்கள். Reply in one short sentence."}]}).encode(),headers={"Content-Type":"application/json"})
+          with urllib.request.urlopen(req,timeout=120) as r:
+              provider=r.headers.get("X-Orchestrator-Provider")
+              assert provider==sys.argv[1], "Unexpected provider: "+str(provider)
+              assert "text/event-stream" in r.headers.get("Content-Type","")
+              chunks=[]
+              for line in r:
+                  if line.startswith(b"data:"):
+                      raw=line[5:].strip()
+                      if raw==b"[DONE]": break
+                      obj=json.loads(raw)
+                      for choice in obj.get("choices",[]):
+                          chunks.append(choice.get("delta",{}).get("content") or "")
+              assert "".join(chunks).strip(), "Empty streamed response"
+              print(provider+": chat streaming passed")
+          PY
+            result=$?
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            return "$result"
+          }
+          check_chat groq
+          GROQ_API_KEYS=invalid-smoke-test-key check_chat openrouter
