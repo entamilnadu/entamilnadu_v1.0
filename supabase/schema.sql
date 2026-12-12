@@ -16,3 +16,7 @@ drop policy if exists threads_update_own on public.chat_threads;create policy th
 drop policy if exists threads_delete_own on public.chat_threads;create policy threads_delete_own on public.chat_threads for delete using(auth.uid()=user_id);
 create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path=public as $$ begin insert into public.profiles(id,email,full_name) values(new.id,new.email,coalesce(new.raw_user_meta_data->>'full_name','')) on conflict(id) do nothing;return new;end; $$;
 drop trigger if exists on_auth_user_created on auth.users;create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();
+-- Server-written privacy audit events; no client policies are granted.
+create table if not exists public.privacy_audit_events(id uuid primary key default gen_random_uuid(),actor_id uuid not null,event_type text not null check(event_type in ('account.delete_requested','account.deleted','chats.bulk_deleted')),metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now());
+create index if not exists privacy_audit_actor_created_idx on public.privacy_audit_events(actor_id,created_at desc);
+alter table public.privacy_audit_events enable row level security;
