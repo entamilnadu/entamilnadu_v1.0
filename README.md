@@ -1,11 +1,17 @@
 # entamilnadu.ai
 
-Tamil-first AI workspace built with Next.js App Router, TypeScript and Tailwind CSS.
+Tamil-first AI workspace for writing, learning, creator workflows and document utilities.
 
-## Getting started
+## Local setup
 
-1. Copy `.env.example` to `.env.local` and add provider credentials.
-2. Install dependencies with `pnpm install`.
-3. Run `pnpm dev`.
+1. `pnpm install`
+2. Copy `.env.example` to `.env.local` and add at least one server-side AI provider key.
+3. `pnpm dev`
 
-See `docs/ARCHITECTURE.md` and `docs/DEPLOYMENT.md` for setup, provider limits and Supabase configuration.
+The workspace and 540-tool catalogue can be browsed without API credentials. Chat requires a configured Groq, Google AI Studio or OpenRouter key. Supabase sign-in and persistence are optional. OCR requires an OCR.space API key. Browser speech support varies by device.
+
+## Supabase tools catalogue
+
+Run `supabase/schema.sql`, then `pnpm seed:tools` and import `supabase/seed_500_tools.sql`. See [deployment guide](docs/DEPLOYMENT.md).
+
+External AI/OCR services are not unlimited or guaranteed to remain free. Free quotas, models and terms may change. Legacy Tamil font mappings are deliberately disabled until validated against real font-version samples.
