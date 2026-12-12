@@ -1,0 +1,2 @@
+/** @type {import('tailwindcss').Config} */
+module.exports={darkMode:["class"],content:["./app/**/*.{ts,tsx}","./components/**/*.{ts,tsx}","./lib/**/*.{ts,tsx}"],theme:{extend:{colors:{paper:"#F9F8F6",sidebar:"#F3F1EC",ink:"#1F1E1D",mutedink:"#6B6860",line:"#E6E4DD",terracotta:"#B85032"},fontFamily:{tamil:["var(--font-tamil)","Noto Sans Tamil","sans-serif"]},boxShadow:{soft:"0 8px 30px rgba(31,30,29,.06)"}}},plugins:[require("tailwindcss-animate")]};
