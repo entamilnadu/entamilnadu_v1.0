@@ -1,0 +1,2 @@
+import CollegeRegistration from "../../tnacc/CollegeRegistration";
+export default function TNACCPage(){return <main className="mx-auto max-w-2xl p-6"><a href="/" className="text-sm underline">entamilnadu.ai</a><h1 className="mt-6 text-3xl font-bold">TNACC</h1><p className="mt-2 text-lg">Tamil Nadu AI Compute Consortium</p><p className="my-5">Join the federated network of college-operated open-model AI servers. Sign in to entamilnadu.ai before applying.</p><CollegeRegistration/></main>;}
