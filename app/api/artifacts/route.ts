@@ -1,8 +1,7 @@
 import {NextRequest} from "next/server";
 import {z} from "zod";
 import {createClient} from "@/lib/supabase/server";
-const version=z.object({text:z.string().max(200000),name:z.string().min(1).max(120),at:z.string().max(100)});
-const schema=z.object({id:z.string().uuid(),name:z.string().trim().min(1).max(120),text:z.string().max(200000),versions:z.array(version).max(10),expectedUpdatedAt:z.string().max(80).nullable().optional()}).refine(v=>new TextEncoder().encode(JSON.stringify(v.versions)).length<=1900000);
+import {artifactSchema as schema} from "@/lib/artifact-validation";
 const fields="id,name,content,versions,updated_at";
 export async function GET(){
  const db=await createClient();if(!db)return Response.json({error:"Storage unavailable"},{status:503});
