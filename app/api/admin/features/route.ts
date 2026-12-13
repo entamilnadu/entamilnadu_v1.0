@@ -1,3 +1,4 @@
+import {checkRateLimit} from "@/lib/rate-limit";
 import {timingSafeEqual,createHash} from "node:crypto";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {FEATURE_DEFAULTS,resolveFeatureFlags} from "@/lib/feature-flags";
@@ -12,7 +13,7 @@ function authorized(req:Request){
  return timingSafeEqual(hash(token),hash("Bearer "+secret));
 }
 export async function GET(req:Request){
- if(!authorized(req))return Response.json({error:"Unauthorized"},{status:401,headers});
+ if(!authorized(req)){const ip=req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";const quota=await checkRateLimit("admin-failed:"+ip,20);return Response.json({error:quota.allowed?"Unauthorized":"Too many attempts"},{status:quota.allowed?401:429,headers});}
  const db=createAdminClient();
  if(!db)return Response.json({error:"Configuration unavailable"},{status:503,headers});
  if(new URL(req.url).searchParams.get("audit")==="1"){const {data,error}=await db.from("platform_feature_audit").select("id,previous_flags,new_flags,changed_at").order("id",{ascending:false}).limit(50);return Response.json(error?{error:"Audit unavailable"}:{events:data},{status:error?503:200,headers});}
@@ -21,7 +22,7 @@ export async function GET(req:Request){
  return Response.json({flags:resolveFeatureFlags(data.flags),revision:data.updated_at},{headers});
 }
 export async function PUT(req:Request){
- if(!authorized(req))return Response.json({error:"Unauthorized"},{status:401,headers});
+ if(!authorized(req)){const ip=req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";const quota=await checkRateLimit("admin-failed:"+ip,20);return Response.json({error:quota.allowed?"Unauthorized":"Too many attempts"},{status:quota.allowed?401:429,headers});}
  const payload=await req.json().catch(()=>null);
  const body=payload?.flags;
  if(typeof payload?.revision!=="string")return Response.json({error:"Revision required"},{status:400,headers});
