@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {FEATURE_DEFAULTS,resolveFeatureFlags} from "../lib/feature-flags";
+assert.deepEqual(resolveFeatureFlags(null),FEATURE_DEFAULTS);
+assert.deepEqual(resolveFeatureFlags({login:"true",unknown:true}),FEATURE_DEFAULTS);
+assert.equal(resolveFeatureFlags({guestChat:false}).guestChat,false);
+assert.equal(resolveFeatureFlags({aiTools:false}).aiTools,false);
+for(const key of ["registration","cloudSync","profiles"] as const){
+ assert.equal(resolveFeatureFlags({login:false,[key]:true})[key],false);
+ assert.equal(resolveFeatureFlags({login:true,[key]:true})[key],true);
+}
+assert.equal(resolveFeatureFlags(Object.create({login:true})).login,false);
+assert.equal(Object.keys(resolveFeatureFlags({extra:true})).length,Object.keys(FEATURE_DEFAULTS).length);
+console.log("Feature policy regression tests passed");
