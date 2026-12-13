@@ -39,7 +39,7 @@ Passing CI, browser and mobile tests, production provider inference, database mi
 
 ## Active batch register (revised scope)
 
-Target: 540 AI tools + 200 distinct functional Instant Apps = 740 tools. This is a target, not a shipped count. All tools are intended to support MCP. Preserve existing phase priorities and release gates above.
+Target: 540 AI tools + 200 distinct functional Instant Tools = 740 tools. This is a target, not a shipped count. All tools are intended to support MCP. Preserve existing phase priorities and release gates above.
 
 | Batch | Scope | Status |
 |---|---|---|
@@ -47,7 +47,7 @@ Target: 540 AI tools + 200 distinct functional Instant Apps = 740 tools. This is
 | 02 | Main UI, mobile UX, tool selection | Partial |
 | 03 | AI orchestration and infrastructure | Partial |
 | 04 | Tamil, English, Tanglish localization | Partial |
-| 05 | 200 Instant Apps | In progress |
+| 05 | 200 Instant Tools | In progress |
 | 06 | Security, privacy, migrations | Verification pending |
 | 07 | E2E, performance, SEO, launch | Pending |
 | 08 | Documents | Readiness verification pending |
