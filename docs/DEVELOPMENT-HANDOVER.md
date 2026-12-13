@@ -27,3 +27,86 @@ Repository https://github.com/1topstarai/entamilnadu, branch main. Baseline afte
 
 ## Immediate next action
 Analyze latest main, verify merged TNACC and desktop modules against original archives, then integrate desktop window state and geometry into live Desktop.tsx. Do not start a new implementation from scratch.
+
+## Detailed development backlog
+
+Unchecked means pending implementation, integration or verification; it does not imply no code exists. Prioritize in order within each batch, subject to dependencies. Mark complete only with evidence (commit, test result or verified runtime). This backlog supersedes the old per-turn commit policy in the master plan. Preserve its feature requirements.
+
+### B01 Desktop and core UI
+
+- [ ] B01.01 Inventory Retro shell, context, registry and dependencies; map existing routes
+- [ ] B01.02 Wire window reducer and geometry into Desktop.tsx; resize observer and pointer cleanup
+- [ ] B01.03 Fix duplicate shop/docs launchers, tools window removal and nested chat iframe
+- [ ] B01.04 Shared registry: stable IDs, icons, categories, visibility, auth, execution, MCP scope
+- [ ] B01.05 Searchable bilingual launcher, pinned/favourite/recent apps, compact dock
+- [ ] B01.06 Persistent EN/TN preference shared across windows; preserve state on language switch
+- [ ] B01.07 Responsive desktop/mobile, keyboard focus, accessibility and window lifecycle tests
+- [ ] B01.08 Main chat UI refinement, single composer Tools button, mobile sidebar, Tamil/English/Tanglish
+- [ ] B01.09 Audit central admin flags, dependencies, server enforcement and default-off preview
+- [ ] B01.10 Run desktop regression tests in CI; full build and browser tests
+
+### B02 Tools and content
+
+- [ ] B02.01 Inventory actual 540 AI catalogue entries and functional Instant Tools; track implemented/tested/MCP-ready/deployed separately
+- [ ] B02.02 Reuse My Tools Hub and OpenWidgets; remove duplicates/placeholders; dedicated accessible icons
+- [ ] B02.03 Fill 200-tool target: math 20, finance 20, land/construction 20, everyday 20, weather 15, agriculture 15, education 20, documents 15, media 15, Tamil 10, travel 10, health 10, business 10
+- [ ] B02.04 Audit numeric, CSV, Excel, QR/barcode, PDF, image, games, weather, currency and air-quality functionality and privacy
+- [ ] B02.05 Tamil Calendar: validate sidereal convention, solar boundaries, tithi/nakshatra/yoga/karana, sunrise, traditional times, festivals, holidays and eclipse data; one shared UI/MCP tool
+- [ ] B02.06 Tamil Jathagam: 16 divisional charts, Bhava, planetary details, Dasha/Bhukti, Ashtakavarga, Shadbala, Yogas/Doshas; verify astronomy and birthplace/timezone
+- [ ] B02.07 Marriage compatibility: ten Poruthams, optional Ashtakoota, Nadi, Sevvai Dosham, Dasha Sandhi; printable privacy-preserving output
+- [ ] B02.08 Tamil Library: verified 1330 Thirukkural verses/133 chapters; Aathichudi, Kondrai Vendhan, Naladiyar, Tolkappiyam, Silappathikaram, Manimekalai, Purananuru, Akananuru, Kamba Ramayanam; verify editions/licenses
+- [ ] B02.09 Library reader, bilingual search, audio, bookmarks, progress, share cards, daily Kural, quizzes, memorisation, citation-aware MCP
+- [ ] B02.10 Tamil Docs import/export, fonts, keyboard, autosave, print, voice; validate artifact workspace and voice/audio capabilities
+- [ ] B02.11 Shared execution contracts, bilingual schemas and privacy declarations for all tools
+
+### B03 Private workspace and commerce
+
+- [ ] B03.01 Google identity for Desktop, account isolation, session lifecycle and login alerts
+- [ ] B03.02 Encrypted IndexedDB AES-GCM, passphrase/recovery, authenticated records, idle locking, migrations and isolation
+- [ ] B03.03 Optional encrypted versioned Google Drive appDataFolder backup, consent, conflict detection, export/restore and recovery tests; no concurrent sync initially
+- [ ] B03.04 Migrate authenticated library, projects, history, bookmarks, profiles, documents, artifacts, notes and files into Desktop; preserve data and redirects
+- [ ] B03.05 Reuse Our Shop encrypted storage; validate ledger, inventory, billing, GST, reports, customer/supplier and backup flows
+- [ ] B03.06 Audit and import One2 storefront UI, APIs, schema, catalogue, discovery, enquiries, orders and tracking
+- [ ] B03.07 Integrate Kanmani business modules: inventory, procurement, warehouse, sales, accounts, HR, approvals and automation after audit
+- [ ] B03.08 Public /s/[slug]: reserved names, atomic reservation, ownership, server-side paid entitlement, renewal/expiry, verified payment webhook
+- [ ] B03.09 Explicit public projection only; private vault never published; expiry must not disable private apps
+- [ ] B03.10 Obtain approval for slug pricing, renewal and payment activation; all other tools remain free
+- [ ] B03.11 Private MCP consent, scope and unlocked-data access tests
+
+### B04 AI and TNACC
+
+- [ ] B04.01 Audit Topstar AI and model aggregator sources; central provider configuration, routing, timeout, fallback, quotas and monitoring
+- [ ] B04.02 Verify Google AI Studio/Groq/OpenRouter inference; additional providers and Hugging Face Spaces integrations after policy review
+- [ ] B04.03 Explore discovery: inspect reference topstar.ai/explore before adaptation
+- [ ] B04.04 Review merged TNACC overlap, schema, role checks, enrollment, credential hashing, signed configuration, agent tests
+- [ ] B04.05 Apply TNACC migration only after review; configure signing keys and bootstrap authorized admin securely
+- [ ] B04.06 Connect TNACC to central admin configuration and model registry; college onboarding and federated governance
+- [ ] B04.07 Implement audited runtime adapter, model serving health, SSRF protection, credential rotation/mTLS, fair-use quotas, alerting and retention
+- [ ] B04.08 College pilot, institutional agreements, model licenses, privacy/acceptable-use review; verify live nodes before routing
+
+### B05 APIs, MCP, payments and En Tamizhagam
+
+- [ ] B05.01 Central Open API provider layer: allowlists, caching, timeout, quotas, attribution, timestamps, privacy and licenses; migrate weather prototype
+- [ ] B05.02 Evaluate Open-Meteo, Frankfurter, OpenStreetMap and government open data
+- [ ] B05.03 MCP Streamable HTTP /mcp: discovery, pagination, invocation, schemas, structured output, server flags, quotas and protocol tests
+- [ ] B05.04 Portable execution cores or secure adapters for browser tools; explicit file consent, bounded transfers, expiry and isolation; no private data in public MCP
+- [ ] B05.05 UPI Direct and PayU integration; server-side verification, idempotency, FX/INR disclosure and international card/compliance checks
+- [ ] B05.06 Voluntary donations INR/USD UI; merchant details and activation approval pending
+- [ ] B05.07 En Tamizhagam /en-tamizhagam: 38 districts, news/notices/power/education/schemes/services/safety; verify separate entamilnadu_daily feed
+- [ ] B05.08 Secure scheduled research/publishing, primary-source verification, deduplication, expiry, review and stale-feed handling; no schedule without approval
+
+### B06 Release and operations
+
+- [ ] B06.01 Verify current main CI, dependency lock strategy, full TypeScript build and regression tests
+- [ ] B06.02 Audit Supabase migrations, RLS, authorization, secrets, privacy, abuse protection and payment security
+- [ ] B06.03 Browser/mobile E2E, accessibility, SEO, performance benchmarks and production inference
+- [ ] B06.04 Validate admin token configuration and all feature gates; keep unverified features disabled
+- [ ] B06.05 Configure Vercel preview suppression and release controls; verify actual quota reset, deploy only at agreed milestones
+- [ ] B06.06 Verify Vercel production URL and runtime; custom domain/DNS only after approval
+- [ ] B06.07 Final acceptance report with actual implemented/tested/MCP-ready/deployed counts, known issues and rollback instructions
+
+## Already merged foundations (not release acceptance)
+- [x] Earlier Instant Tools batch and desktop sidebar PRs merged.
+- [x] Desktop pure geometry/lifecycle modules and regression test files merged.
+- [x] TNACC onboarding/control-plane branch merged.
+- [ ] Reverify all above against current main and original sources; no fresh CI or live deployment confirmation.
