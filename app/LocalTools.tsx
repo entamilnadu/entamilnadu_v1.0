@@ -12,7 +12,7 @@ export default function LocalTools(){
  useEffect(()=>{const d=dialog.current;if(open&&!d?.open)d?.showModal();if(!open&&d?.open){d.close();trigger.current?.focus();}},[open]);
  const groups=[...new Set(catalogue.map(t=>t.group))];
  const results=catalogue.filter(t=>(group==="all"||t.group===group)&&(t.title+" "+t.id+" "+t.group).toLowerCase().includes(query.toLowerCase().trim()));
- return <><button ref={trigger} type="button" onClick={()=>setOpen(true)} className="rounded-lg border border-line px-3 py-2 text-xs text-terracotta hover:bg-sidebar">கருவிகள் · {catalogue.length}</button>
+ return <><button ref={trigger} type="button" onClick={()=>setOpen(true)} className="rounded-lg border border-line px-3 py-2 text-xs text-terracotta hover:bg-sidebar">கருவிகள்</button>
  <dialog aria-label="கருவிகள்" ref={dialog} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===dialog.current)close();}} className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[85dvh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-line bg-paper p-4 text-ink backdrop:bg-black/30">
  <div className="flex items-center justify-between gap-2"><h2 className="tamil text-lg font-semibold">கருவிகள் / Instant tools</h2><button type="button" onClick={close} className="rounded border p-2" aria-label="மூடு">✕</button></div>
  <p className="mt-1 text-xs text-mutedink">சாதனத்திலேயே இயங்கும் · No AI, no upload, no saved inputs</p>
