@@ -1,0 +1,15 @@
+import {MessageCircle,Wrench,Settings,Store,FileText,Cpu,ShoppingCart,Phone} from "lucide-react";
+import type {FeatureFlags} from "@/lib/feature-flags";
+export const desktopRegistry = [
+ {id:"chat",ta:"AI உரையாடல்",en:"AI Chat",icon:MessageCircle,enabled:(f:FeatureFlags)=>f.guestChat||f.aiTools},
+ {id:"tools",ta:"உடனடி கருவிகள்",en:"Instant Tools",icon:Wrench,enabled:(f:FeatureFlags)=>f.instantApps},
+ {id:"shop",ta:"ஒரு கடை",en:"Oru Shop",icon:Store,enabled:(f:FeatureFlags)=>f.instantApps&&f.ourShop},
+ {id:"docs",ta:"தமிழ் ஆவணங்கள்",en:"Tamil Documents",icon:FileText,enabled:(f:FeatureFlags)=>f.instantApps&&f.tamilDocs},
+ {id:"settings",ta:"அமைப்புகள்",en:"Settings",icon:Settings,enabled:(_f:FeatureFlags)=>true},
+ {id:"model-manager",ta:"AI மாதிரி மேலாளர்",en:"AI Model Manager",icon:Cpu,enabled:(_f:FeatureFlags)=>false},
+ {id:"pos",ta:"விற்பனை முனையம்",en:"POS",icon:ShoppingCart,enabled:(_f:FeatureFlags)=>false},
+ {id:"connect",ta:"என் தொடர்பு",en:"My Connect",icon:Phone,enabled:(_f:FeatureFlags)=>false},
+] as const;
+export function matchesApp(app:{id:string;name:string;search?:string},query:string){
+ return (app.name+" "+app.id+" "+(app.search??"")).normalize("NFC").toLowerCase().includes(query.trim().normalize("NFC").toLowerCase());
+}
