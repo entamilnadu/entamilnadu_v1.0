@@ -1,0 +1,33 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import {createShopKeys,unlockShop,changeShopPassword} from "../lib/our-shop/crypto";
+import {createShop,readShop,saveShop,loadShop,restoreShop,replaceEnvelope} from "../lib/our-shop/storage";
+import {exportShopBackup,inspectShopBackup} from "../lib/our-shop/backup";
+async function main(){
+const password="storage-test-password",keys=await createShopKeys(password);
+const initial={name:"Test shop",transactions:[],products:[],customers:[]};
+assert.equal(await readShop(),null);
+const first=await createShop(keys.envelope,keys.key,initial);
+assert.deepEqual(await loadShop((await readShop())!,keys.key),initial);
+await assert.rejects(()=>createShop(keys.envelope,keys.key,initial));
+const updated={...initial,name:"Updated shop"};
+const next=await saveShop(first,keys.key,updated);
+await assert.rejects(()=>saveShop(first,keys.key,initial));
+assert.deepEqual(await loadShop((await readShop())!,keys.key),updated);
+const backup=exportShopBackup(next);
+assert.ok(!(await backup.text()).includes("Updated shop"));
+await assert.rejects(()=>inspectShopBackup(backup,"wrong-password"));
+const inspected=await inspectShopBackup(backup,password);
+assert.deepEqual(inspected.value,updated);
+await assert.rejects(()=>restoreShop(inspected.snapshot,inspected.key,null,()=>{}));
+await assert.rejects(()=>restoreShop(inspected.snapshot,inspected.key,next.revision,()=>{throw Error("Invalid schema");}));
+assert.equal((await readShop())!.revision,next.revision);
+const restored=await restoreShop(inspected.snapshot,inspected.key,next.revision,()=>{});
+assert.equal(restored.revision,next.revision+1);
+const envelope=await changeShopPassword(restored.envelope,keys.recoveryKey,"new-storage-password",true);
+const replaced=await replaceEnvelope(restored,envelope,keys.key);
+await assert.rejects(()=>unlockShop(replaced.envelope,password));
+assert.deepEqual(await loadShop(replaced,await unlockShop(replaced.envelope,"new-storage-password")),updated);
+console.log("Our Shop storage regression tests passed");
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "seed:tools": "tsx scripts/generate-500-tools.ts",
     "validate:catalog": "tsx scripts/validate-catalog.ts",
-    "test:features": "tsx scripts/test-feature-flags.ts"
+    "test:features": "tsx scripts/test-feature-flags.ts",
+    "test:calendar": "tsx scripts/test-tamil-calendar.ts",
+    "test:shop-storage": "tsx scripts/test-our-shop-storage.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
@@ -28,7 +30,11 @@
     "highlight.js": "^11.11.1",
     "pdfjs-dist": "^4.10.38",
     "fflate": "^0.8.2",
-    "astronomy-engine": "^2.1.19"
+    "astronomy-engine": "^2.1.19",
+    "qrcode": "^1.5.4",
+    "pdf-lib": "^1.17.1",
+    "jsbarcode": "^3.11.6",
+    "exceljs": "^4.4.0"
   },
   "devDependencies": {
     "@types/node": "^24",
@@ -39,6 +45,9 @@
     "tailwindcss": "^3.4.17",
     "tailwindcss-animate": "^1.0.7",
     "tsx": "^4.19.2",
-    "typescript": "^5"
+    "typescript": "^5",
+    "@types/qrcode": "^1.5.5",
+    "@types/jsbarcode": "^3.11.4",
+    "fake-indexeddb": "^6.2.4"
   }
 }

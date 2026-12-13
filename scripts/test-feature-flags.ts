@@ -13,4 +13,8 @@ assert.equal(Object.keys(resolveFeatureFlags({extra:true})).length,Object.keys(F
 assert.equal(resolveFeatureFlags({artifactWorkspace:true}).artifactLibrary,false);
 assert.equal(resolveFeatureFlags({artifactLibrary:true}).artifactWorkspace,true);
 assert.equal(resolveFeatureFlags(null).artifactWorkspace,false);
+assert.equal(resolveFeatureFlags(null).ourShop,false);
+assert.equal(resolveFeatureFlags({ourShop:true}).ourShop,true);
+assert.equal(resolveFeatureFlags({instantApps:false,ourShop:true}).ourShop,false);
+assert.equal(resolveFeatureFlags({ourShop:"true"}).ourShop,false);
 console.log("Feature policy regression tests passed");

@@ -1,0 +1,22 @@
+import {encryptShopRecord,decryptShopRecord,type ShopEnvelope,type Sealed} from "./crypto";
+export type StoredShop={version:1;revision:number;envelope:ShopEnvelope;data:Sealed};
+const DB="entamilnadu-our-shop",STORE="vault",ID="shop";
+function connect():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE);};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error("Close other shop tabs"));r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();resolve(r.result);};});}
+export async function readShop():Promise<StoredShop|null>{const db=await connect();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly");const r=tx.objectStore(STORE).get(ID);tx.oncomplete=()=>resolve(r.result??null);tx.onabort=tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
+async function write(next:StoredShop,expected:number|null){const db=await connect();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");const store=tx.objectStore(STORE);const r=store.get(ID);let conflict=false;r.onsuccess=()=>{if((r.result?.revision??null)!==expected){conflict=true;tx.abort();return;}store.put(next,ID);};tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(conflict?new Error("Shop changed in another tab; reopen before saving"):tx.error??new Error("Save failed"));});}finally{db.close();}}
+export async function createShop(envelope:ShopEnvelope,key:CryptoKey,value:unknown){const next:StoredShop={version:1,revision:1,envelope,data:await encryptShopRecord(key,"snapshot:1",value)};await write(next,null);return next;}
+export async function saveShop(current:StoredShop,key:CryptoKey,value:unknown){const revision=current.revision+1;const next:StoredShop={...current,revision,data:await encryptShopRecord(key,"snapshot:"+revision,value)};await write(next,current.revision);return next;}
+export async function loadShop(current:StoredShop,key:CryptoKey){if(current.version!==1||!Number.isSafeInteger(current.revision)||current.revision<1)throw new Error("Unsupported shop format");return decryptShopRecord(key,"snapshot:"+current.revision,current.data);}
+export async function replaceEnvelope(current:StoredShop,envelope:ShopEnvelope,key:CryptoKey){const value=await loadShop(current,key);return saveShop({...current,envelope},key,value);}
+export async function requestShopPersistence(){try{return await navigator.storage.persisted()||await navigator.storage.persist();}catch{return false;}}
+
+/** Restore only after successful decryption and explicit replacement confirmation by caller. */
+export async function restoreShop(snapshot:StoredShop,key:CryptoKey,expectedRevision:number|null,validate:(value:unknown)=>void){
+ const value=await loadShop(snapshot,key);
+ validate(value);
+ const revision=Math.max(snapshot.revision,expectedRevision??0)+1;
+ if(!Number.isSafeInteger(revision))throw new Error("Invalid backup revision");
+ const next:StoredShop={version:1,revision,envelope:snapshot.envelope,data:await encryptShopRecord(key,"snapshot:"+revision,value)};
+ await write(next,expectedRevision);
+ return next;
+}

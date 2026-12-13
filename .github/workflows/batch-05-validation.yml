@@ -1,0 +1,26 @@
+name: Batch 05 validation
+on:
+  push:
+    branches: [batch-05-instant-apps]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run test:calendar
+      - name: Our Shop regression tests
+        run: npx tsx scripts/test-our-shop.ts
+      - run: npm run test:shop-storage
+      - run: npm run validate:catalog
+      - run: npx tsx scripts/test-text-tools.ts
+      - run: npm run test:features
+      - run: npm run typecheck
+      - run: npm run build

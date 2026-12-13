@@ -1,0 +1,218 @@
+# Instant Tools — Batch 05 source inventory
+
+Static source audit of LocalTools catalogue and imported registries (not browser acceptance).
+
+- Explicit catalogue entries: 71
+- Numeric tools: 106
+- Retained text and temperature utilities: 22
+- Grouped unit converters: 3
+- Total entries: 202; unique IDs: 202; duplicate IDs: none.
+- Our Shop is default-off; registered count is not public availability.
+- MCP registry: 106 numeric tools and Tamil Calendar have direct matching IDs; Our Shop has a separate restricted GST calculation. All require allowlist/authentication. Other catalogue entries lack direct MCP mappings.
+
+## Inventory
+- age — no direct MCP mapping
+- air-quality — no direct MCP mapping
+- appliance-energy — MCP registry
+- attendance — MCP registry
+- audio-storage — MCP registry
+- barcode-generate — no direct MCP mapping
+- barcode-scan — no direct MCP mapping
+- battery-runtime — MCP registry
+- bill-split — no direct MCP mapping
+- book-spine — MCP registry
+- break-even — MCP registry
+- brick-quantity — MCP registry
+- budget — no direct MCP mapping
+- c-f — no direct MCP mapping
+- calculator — no direct MCP mapping
+- cement-bags — MCP registry
+- circle-area — MCP registry
+- compound-interest — MCP registry
+- concrete-volume — MCP registry
+- cooking-volume — MCP registry
+- countdown — no direct MCP mapping
+- crop-profit — MCP registry
+- crop-revenue — MCP registry
+- csv-columns — no direct MCP mapping
+- csv-dedupe — no direct MCP mapping
+- csv-excel — no direct MCP mapping
+- csv-filter — no direct MCP mapping
+- csv-html — no direct MCP mapping
+- csv-json — no direct MCP mapping
+- csv-merge — no direct MCP mapping
+- csv-sort — no direct MCP mapping
+- csv-stats — no direct MCP mapping
+- csv-transpose — no direct MCP mapping
+- csv-view — no direct MCP mapping
+- currency — no direct MCP mapping
+- customer-acquisition — MCP registry
+- cylinder-volume — MCP registry
+- date-difference — no direct MCP mapping
+- dew-point — MCP registry
+- digits-en — no direct MCP mapping
+- digits-ta — no direct MCP mapping
+- discount — no direct MCP mapping
+- download-time — MCP registry
+- drip-runtime — MCP registry
+- electricity-cost — MCP registry
+- emi — no direct MCP mapping
+- ev-charge-cost — MCP registry
+- ev-charge-time — MCP registry
+- exam-pacing — MCP registry
+- excavation-volume — MCP registry
+- excel-csv — no direct MCP mapping
+- excel-view — no direct MCP mapping
+- f-c — no direct MCP mapping
+- farm-equipment-cost — MCP registry
+- farm-labour — MCP registry
+- fd-maturity — MCP registry
+- feed-cost — MCP registry
+- fence-length — MCP registry
+- fertilizer-nutrient — MCP registry
+- fertilizer-quantity — MCP registry
+- floor-space-index — MCP registry
+- flooring-cost — MCP registry
+- frame-count — MCP registry
+- frequency — no direct MCP mapping
+- fuel-cost — MCP registry
+- fuel-efficiency — MCP registry
+- game-2048 — no direct MCP mapping
+- game-falling-blocks — no direct MCP mapping
+- game-lights-out — no direct MCP mapping
+- game-memory — no direct MCP mapping
+- game-number-guess — no direct MCP mapping
+- game-reaction — no direct MCP mapping
+- game-rock-paper-scissors — no direct MCP mapping
+- game-simon — no direct MCP mapping
+- game-snake — no direct MCP mapping
+- game-tic-tac-toe — no direct MCP mapping
+- general-qr — no direct MCP mapping
+- germination — MCP registry
+- grain-moisture — MCP registry
+- graphemes — no direct MCP mapping
+- grocery-total — MCP registry
+- gross-pay — MCP registry
+- gst — no direct MCP mapping
+- harvest-loss — MCP registry
+- household-water — MCP registry
+- hypotenuse — MCP registry
+- image-aspect — MCP registry
+- image-color — no direct MCP mapping
+- image-compress — no direct MCP mapping
+- image-convert — no direct MCP mapping
+- image-crop — no direct MCP mapping
+- image-flip — no direct MCP mapping
+- image-gray — no direct MCP mapping
+- image-metadata — no direct MCP mapping
+- image-resize — no direct MCP mapping
+- image-rotate — no direct MCP mapping
+- image-strip — no direct MCP mapping
+- images-to-pdf — no direct MCP mapping
+- inflation — MCP registry
+- inventory-turnover — MCP registry
+- invoice-receipt — no direct MCP mapping
+- irrigation-volume — MCP registry
+- json-csv — no direct MCP mapping
+- land-price — MCP registry
+- laundry-water — MCP registry
+- lines — no direct MCP mapping
+- loan-affordability — MCP registry
+- loan-prepayment — MCP registry
+- lower — no direct MCP mapping
+- map-scale — MCP registry
+- markup — MCP registry
+- meeting-cost — MCP registry
+- nonempty-lines — no direct MCP mapping
+- number-lines — no direct MCP mapping
+- our-shop — restricted GST only
+- pace — MCP registry
+- paint-area — MCP registry
+- paper-weight — MCP registry
+- paragraphs — no direct MCP mapping
+- parking-cost — MCP registry
+- passport-photo — no direct MCP mapping
+- pdf-delete — no direct MCP mapping
+- pdf-extract — no direct MCP mapping
+- pdf-merge — no direct MCP mapping
+- pdf-metadata — no direct MCP mapping
+- pdf-metadata-edit — no direct MCP mapping
+- pdf-number — no direct MCP mapping
+- pdf-reorder — no direct MCP mapping
+- pdf-rotate — no direct MCP mapping
+- pdf-split — no direct MCP mapping
+- pdf-text — no direct MCP mapping
+- pdf-to-image — no direct MCP mapping
+- pdf-watermark — no direct MCP mapping
+- percentage-change — MCP registry
+- photo-print — MCP registry
+- plant-population — MCP registry
+- plot-coverage — MCP registry
+- plot-frontage — MCP registry
+- plot-subdivision — MCP registry
+- price-per-unit — MCP registry
+- print-cost — MCP registry
+- profit-margin — MCP registry
+- pump-duration — MCP registry
+- qr-scan — no direct MCP mapping
+- quadrilateral-area — MCP registry
+- rainfall-average — MCP registry
+- rainwater-volume — MCP registry
+- rd-maturity — MCP registry
+- reading — no direct MCP mapping
+- reading-plan — MCP registry
+- real-return — MCP registry
+- recipe-scale — MCP registry
+- rectangle-area — MCP registry
+- rent-share — MCP registry
+- required-score — MCP registry
+- return-investment — MCP registry
+- reverse — no direct MCP mapping
+- reverse-words — no direct MCP mapping
+- road-gradient — MCP registry
+- roof-sheets — MCP registry
+- savings-goal — MCP registry
+- scientific — no direct MCP mapping
+- screen-density — MCP registry
+- seed-emergence-plan — MCP registry
+- seed-quantity — MCP registry
+- simple-interest — MCP registry
+- solar-energy — MCP registry
+- sort-lines — no direct MCP mapping
+- sort-words — no direct MCP mapping
+- spaces — no direct MCP mapping
+- speech-duration — MCP registry
+- speed — MCP registry
+- sphere-volume — MCP registry
+- stair-riser — MCP registry
+- stopwatch — no direct MCP mapping
+- study-score — MCP registry
+- tamil-calendar — MCP registry
+- tile-quantity — MCP registry
+- trapezoid-area — MCP registry
+- travel-daily-budget — MCP registry
+- travel-time — MCP registry
+- triangle-area — MCP registry
+- trim — no direct MCP mapping
+- trip-expense — MCP registry
+- typing-speed — MCP registry
+- unique-lines — no direct MCP mapping
+- unique-words — no direct MCP mapping
+- unit-land — no direct MCP mapping
+- unit-length — no direct MCP mapping
+- unit-mass — no direct MCP mapping
+- upi-qr — no direct MCP mapping
+- upper — no direct MCP mapping
+- vehicle-running — MCP registry
+- video-storage — MCP registry
+- wallpaper-rolls — MCP registry
+- water-bill — MCP registry
+- water-flow — MCP registry
+- water-tank — MCP registry
+- weather — no direct MCP mapping
+- weighted-average — MCP registry
+- words — no direct MCP mapping
+- world-clock — no direct MCP mapping
+
+## Acceptance
+Do not equate registered IDs with fully tested tools. Review overlapping functions, Tamil labels, dedicated rendering, mobile behavior, external service availability and input limits. Browser-only file, camera, timer and game capabilities require a privacy-preserving MCP design rather than automatic remote access. No new tools solely to inflate count.

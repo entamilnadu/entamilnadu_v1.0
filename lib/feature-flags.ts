@@ -1,7 +1,7 @@
 // Shared feature policy. Until a trusted server-side configuration is wired,
 // advanced features must remain disabled. Never use client flags as authorization.
 export const FEATURE_DEFAULTS = {
- guestChat:true, aiTools:true, instantApps:true, languageSelector:true, tanglish:true,
+ myDesktop:false, guestChat:true, aiTools:true, instantApps:true, ourShop:false, tamilDocs:false, tamilDocsDictation:false, tamilDocsReadAloud:false, languageSelector:true, tanglish:true,
  registration:false, login:false, chatHistory:false, personalLibrary:false,
  projects:false, bookmarks:false, documentLibrary:false, artifactWorkspace:false, artifactLibrary:false,
  cloudSync:false, profiles:false, donations:false
@@ -16,6 +16,8 @@ export function resolveFeatureFlags(config:unknown):FeatureFlags {
    if(Object.prototype.hasOwnProperty.call(source,key)&&typeof source[key]==="boolean")flags[key]=source[key] as boolean;
   }
  }
+ if(!flags.instantApps){flags.ourShop=false;flags.tamilDocs=false;}
+ if(!flags.tamilDocs){flags.tamilDocsDictation=false;flags.tamilDocsReadAloud=false;}
  if(!flags.login){flags.registration=false;flags.cloudSync=false;flags.profiles=false;}
  if(flags.artifactLibrary)flags.artifactWorkspace=true;
  return flags;

@@ -78,6 +78,40 @@ Target endpoint /mcp, using MCP Streamable HTTP and shared tool registry/executi
 ### Development workflow
 Every development turn must produce a meaningful commit unless genuinely blocked. "Next" continues the next pending implementation. Inspect existing code, preserve working features, run CI and fix failures, report commit and verification status. Do not claim production completion without evidence.
 
+
+## Expandable tool catalogue and mandatory MCP delivery
+
+Decision: 200 Instant Tools is an initial milestone, not a cap. Expand the catalogue based on distinct practical use cases. The 540 AI tools are also an initial catalogue, not an architectural limit.
+
+All Instant Tools and AI Tools must have stable IDs, versioned input/output schemas, bilingual metadata, capability and privacy declarations, centralized enable/disable controls, and a shared execution contract. Website, Open API and MCP adapters must reuse the same implementation rather than duplicate business logic.
+
+MCP delivery is mandatory: expose enabled tools via Streamable HTTP at /mcp, implement tools/list and tools/call, validate inputs, enforce quotas and execution limits, and return structured results. Use pagination for large catalogues. Browser-only implementations require a portable execution core or a secure server-side adapter before they count as MCP-ready; never silently upload local files. File operations need explicit consent, bounded artifact transfer, expiry and isolation. Interactive UI tools require meaningful callable operations rather than exposing UI state as an MCP tool.
+
+Batch 05 must track implemented, tested, MCP-ready and deployed counts separately. Batch 18 remains the full protocol integration and verification milestone, but new tools must be designed for MCP compatibility immediately. No tool may be described as MCP-ready until its callable implementation and protocol tests pass. Preserve free access and centralized configuration; apply abuse protection without requiring website login for ordinary local tools.
+
+### Official tool terminology
+Use only Instant Tools (உடனடி கருவிகள்) and AI Tools (AI கருவிகள்) as product-level tool categories across UI, navigation, search, MCP metadata, Open API, admin and documentation. Do not introduce Local Tools, Local Utilities, Instant Apps or AI Apps as alternative product names. Functional subcategories are permitted. Local processing describes execution/privacy, not a product category. Preserve stable tool IDs and existing compatibility contracts during naming migrations.
+
+### Tamil Calendar — unified Instant Tool
+Consolidate all Kaalam, Panchangam and traditional calendar functions into one Tamil Calendar (தமிழ் நாள்காட்டி) Instant Tool, not separate catalogue entries. Include Tamil/Gregorian dates, location-specific sunrise/sunset and moonrise/moonset, Rahu Kalam, Yamagandam, Gulikai, tithi, nakshatra, yoga, karana, traditional auspicious times, festivals, fasting days and official holidays. Reuse astronomy-engine where appropriate; verify Tamil solar month boundaries, sidereal convention, sunrise-based observances and location/timezone handling against reliable references. Clearly distinguish astronomical calculations, traditional conventions and sourced holiday data. Do not fabricate auspicious dates or unverified festival rules. Provide one bilingual calendar UI and one MCP tool with structured date/location inputs and selectable sections, using a shared calculation core. Verify before publication.
+
+
+## Tamil Library / தமிழ் நூலகம் — Batch 15 extension
+
+Add a dedicated Tamil Library within En Tamizhagam, with search-first discovery across EnTamilNadu. Preserve the existing batch numbering and complete the active Tamil Calendar work first. See [Tamil Library specification](TAMIL-LIBRARY.md).
+
+- Phase 1: Thirukkural, all 1,330 verses and 133 chapters, with verified reusable source and edition provenance.
+- Phase 2: Aathichudi, Kondrai Vendhan, Naladiyar, Tolkappiyam, Silappathikaram, Manimekalai, Purananuru, Akananuru and Kamba Ramayanam, subject to source and rights verification.
+- Native structured reader: original Tamil, simple Tamil explanation, English translation, chapter/verse navigation, bilingual search, audio, local bookmarks and progress, share cards, daily Kural, quizzes and memorisation.
+- Free access without login; centralized publication controls; shared structured corpus and citation-aware MCP retrieval. Clearly separate original text, editorial translations and AI explanations. No default bulk tool listing; books are library content, not additional Instant Tool counts.
+- Acceptance gates: verified source and license per edition, completeness and identifier validation, bilingual reader/search tests, accessibility, MCP retrieval tests and deployment verification.
+- Status: planned; corpus and reader not yet implemented.
+
+
+## Batch 05 extension — தமிழ் ஜாதகம் and திருமணப் பொருத்தம்
+
+After completing Tamil Calendar, implement two dedicated Instant Tools: Tamil Jathagam (complete 16 divisional charts, Bhava, planetary details, Dasha/Bhukti, Ashtakavarga, Shadbala, traditional Yogas/Doshas) and Tamil marriage compatibility (ten Poruthams, optional separate Ashtakoota, Nadi, Sevvai Dosham and Dasha Sandhi). Shared verified astronomical engine, birthplace/timezone handling, Tamil-first reader, printable charts, privacy-preserving processing, free access, centralized controls and mandatory MCP integration. See [Tamil Jathagam specification](TAMIL-JATHAGAM.md). Status: planned, implementation and verification pending. No change to batch numbering.
+
 ## Revised platform architecture — approved direction
 Public platform: free anonymous AI chat and login-free MCP-compatible tools; public slug pages remain anonymously readable. My Desktop: Google-authenticated native workspace with all enabled public tools plus all authenticated personal/business tools. Administrative infrastructure remains separately role-protected. One shared registry and implementation per tool; classify authentication, public/desktop visibility, execution mode, MCP scope, storage and permissions. Enforce access server-side, not just UI. Browser-only tools require a compatible MCP execution path before public release; no private vault access via public MCP.
 

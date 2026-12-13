@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {textToolRegistry,executeTextTool} from "../lib/text-tool-registry";
+assert.equal(textToolRegistry.length,22);
+assert.equal(new Set(textToolRegistry.map(t=>t.name)).size,22);
+assert.deepEqual(executeTextTool("words",{input:"தமிழ் மொழி"}),{value:"2"});
+assert.deepEqual(executeTextTool("digits-ta",{input:"123"}),{value:"௧௨௩"});
+assert.deepEqual(executeTextTool("c-f",{input:"0"}),{value:"32 °F"});
+for(const args of [null,[],{}, {input:1},{input:"a",extra:true},{input:"a".repeat(8193)}])assert.throws(()=>executeTextTool("words",args));
+assert.throws(()=>executeTextTool("unknown",{input:"a"}));
+console.log("Text MCP regression checks passed");
