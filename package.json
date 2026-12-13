@@ -12,7 +12,8 @@
     "validate:catalog": "tsx scripts/validate-catalog.ts",
     "test:features": "tsx scripts/test-feature-flags.ts",
     "test:calendar": "tsx scripts/test-tamil-calendar.ts",
-    "test:shop-storage": "tsx scripts/test-our-shop-storage.ts"
+    "test:shop-storage": "tsx scripts/test-our-shop-storage.ts",
+    "test:desktop": "tsc --strict --skipLibCheck --target ES2020 --module commonjs --outDir tests/desktop/build app/my-desktop/window-geometry.ts app/my-desktop/window-state.ts app/my-desktop/launcher-preferences.ts && node tests/desktop/window-geometry.test.cjs && node tests/desktop/window-state.test.cjs && node tests/desktop/launcher-preferences.test.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
