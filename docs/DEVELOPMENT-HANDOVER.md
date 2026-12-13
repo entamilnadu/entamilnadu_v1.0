@@ -140,3 +140,17 @@ POS is a dedicated My Desktop business application integrated with Our Shop. Reu
 Sequencing: finish desktop foundations, establish unified engine contracts and privacy/routing tests before integrating additional AI-enabled applications; then Model Manager/runtime adapters, Shared/TNACC and Cloud integration. POS follows private workspace and inventory foundations. Preserve all prior backlog items and free access except paid public slug registration.
 
 Development workflow supersedes older per-turn commit/PR and deployment instructions: GitHub main only, consolidated major batches, no deployment work. Test where possible, record unavailable full build/CI honestly; do not mark unverified acceptance complete. Never force push. 
+
+## Browser-first decision and Mouli reuse
+
+Next.js/TypeScript is the sole browser runtime. Preserve Flutter sources for later native mobile development under flutter/; no Flutter build, embedding or companion dependency in this phase. Inspect Kanmani, One2 and Intent OS archives before porting relevant Dart logic. AI Model Manager is a subsystem of lib/ai-engine, with a dedicated My Desktop UI, not a competing engine.
+
+Source inspected: mouli_p2p_os_real.zip, mouli_p2p_os/lib/agent/mouli_local_agent.dart (model installation state, progress, local GGUF and LAN inference) and lib/p2p/p2p_mesh_engine.dart (PeerPacket, Ed25519 identity, UDP discovery, WebRTC). Native filesystem, llamadart and UDP cannot be copied directly into browser code. Use browser runtime adapters, verified model manifests and authenticated signaling; never trust truncated peer IDs or unverified packets.
+
+- [ ] B07.01 My Connect: shared authenticated peer identity, signaling and replay protection.
+- [ ] B07.02 Browser WebRTC messaging and explicitly accepted voice/video calls; TURN fallback.
+- [ ] B07.03 Encrypted local history, file transfer, screen sharing, consent and isolation.
+- [ ] B07.04 Tamil-first desktop integration, feature flags and security/browser tests.
+- [ ] B07.05 Preserve audited native sources and web/mobile parity matrix for later mobile phase.
+
+Initial Model Manager lifecycle contract added under lib/ai-engine/model-manager.ts; runtime adapters, verified downloads, UI and tests remain pending. No full build verification.
