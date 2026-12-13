@@ -12,6 +12,7 @@ export async function PATCH(req:NextRequest){const flags=await getFeatureFlags()
  if(!user)return Response.json({error:"Sign in required."},{status:401});
  const body=updateSchema.safeParse(await req.json().catch(()=>null));
  if(!body.success)return Response.json({error:"Invalid chat update."},{status:400});
+ if(body.data.is_saved!==undefined&&!flags.bookmarks)return Response.json({error:"Bookmarks disabled"},{status:403,headers:{"Cache-Control":"no-store"}});
  const {id,...changes}=body.data;
  const update={...changes,updated_at:new Date().toISOString()};
  const {data,error}=await supabase.from("chat_threads").update(update).eq("id",id).eq("user_id",user.id).select("id,title,messages,is_saved").maybeSingle();
