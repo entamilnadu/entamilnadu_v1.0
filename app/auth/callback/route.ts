@@ -1,8 +1,8 @@
-import {FEATURE_DEFAULTS as flags} from "@/lib/feature-flags";
+import {getFeatureFlags} from "@/lib/server-feature-flags";
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 
-export async function GET(req:Request){if(!(flags.login))return Response.json({error:"Feature disabled"},{status:403,headers:{"Cache-Control":"no-store"}});
+export async function GET(req:Request){const flags=await getFeatureFlags();if(!(flags.login))return Response.json({error:"Feature disabled"},{status:403,headers:{"Cache-Control":"no-store"}});
  const url=new URL(req.url);
  const code=url.searchParams.get("code");
  const requestedNext=url.searchParams.get("next")||"/";
