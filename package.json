@@ -9,7 +9,8 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "seed:tools": "tsx scripts/generate-500-tools.ts",
-    "validate:catalog": "tsx scripts/validate-catalog.ts"
+    "validate:catalog": "tsx scripts/validate-catalog.ts",
+    "test:features": "tsx scripts/test-feature-flags.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
