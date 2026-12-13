@@ -19,3 +19,23 @@ drop policy if exists feature_gate_artifacts on public.artifacts;
 create policy feature_gate_artifacts on public.artifacts as restrictive for all to authenticated
  using (public.platform_feature_enabled('login') and public.platform_feature_enabled('artifactLibrary') and public.platform_feature_enabled('cloudSync'))
  with check (public.platform_feature_enabled('login') and public.platform_feature_enabled('artifactLibrary') and public.platform_feature_enabled('cloudSync'));
+
+-- Preserve existing bookmarks while preventing new bookmark changes when disabled.
+create or replace function public.guard_chat_bookmarks()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+ if not public.platform_feature_enabled('bookmarks') then
+  if TG_OP = 'INSERT' then
+   if new.is_saved is true then raise exception 'Bookmarks disabled' using errcode='42501'; end if;
+  elsif new.is_saved is distinct from old.is_saved then
+   raise exception 'Bookmarks disabled' using errcode='42501';
+  end if;
+ end if;
+ return new;
+end;
+$$;
+revoke all on function public.guard_chat_bookmarks() from public;
+drop trigger if exists guard_chat_bookmarks on public.chat_threads;
+create trigger guard_chat_bookmarks before insert or update on public.chat_threads
+for each row execute function public.guard_chat_bookmarks();
