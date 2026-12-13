@@ -51,7 +51,7 @@ export default function HomePage(){
  useEffect(()=>{try{localStorage.setItem("entamilnadu-threads",JSON.stringify(threads.filter(t=>!t.remote&&!t.syncPending).slice(0,30)));}catch{}},[threads]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setDirectory(v=>!v)}if(e.key==="Escape"){setDirectory(false);setMobileNav(false);setAuthOpen(false)}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[]);
  const deferredQuery=useDeferredValue(query);
- const deferredUniversalQuery=useDeferredValue(universalQuery);
+
  const tools=useMemo(()=>!directory?[]:TOOL_CATALOG.filter(t=>(category==="all"||t.category===category)&&(!deferredQuery||[t.titleTa,t.titleEn,t.description].some(v=>v.toLowerCase().includes(deferredQuery.toLowerCase())))).slice(0,120),[directory,category,deferredQuery]);
  useEffect(()=>{if(!directory)return;const controller=new AbortController();setToolLoading(true);fetch(`/api/tools?q=${encodeURIComponent(query)}&category=${encodeURIComponent(category)}&limit=120`,{signal:controller.signal}).then(async response=>{if(!response.ok)throw new Error("Tool search unavailable");const data=await response.json();setRemoteTools(Array.isArray(data.tools)?data.tools:null);setToolSource(data.source||"local");}).catch(error=>{if(error.name!=="AbortError")setRemoteTools(null);}).finally(()=>{if(!controller.signal.aborted)setToolLoading(false);});return()=>controller.abort();},[directory,query,category]);
  const visibleTools=remoteTools??tools;
@@ -160,6 +160,7 @@ export default function HomePage(){
  const [universalOpen,setUniversalOpen]=useState(false);
  const [personalLibrary,setPersonalLibrary]=useState(false);
  const [universalQuery,setUniversalQuery]=useState("");
+ const deferredUniversalQuery=useDeferredValue(universalQuery);
  const [universalFilter,setUniversalFilter]=useState("all");
  useEffect(()=>{setUniversalOpen(false);setUniversalQuery("");setPersonalLibrary(false);},[authUser?.email]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(launchFlags.personalLibrary&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setPersonalLibrary(false);setUniversalFilter("all");setUniversalOpen(v=>!v);}else if(e.key==="Escape")setUniversalOpen(false);};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);},[]);
