@@ -10,4 +10,7 @@ for(const key of ["registration","cloudSync","profiles"] as const){
 }
 assert.equal(resolveFeatureFlags(Object.create({login:true})).login,false);
 assert.equal(Object.keys(resolveFeatureFlags({extra:true})).length,Object.keys(FEATURE_DEFAULTS).length);
+assert.equal(resolveFeatureFlags({artifactWorkspace:true}).artifactLibrary,false);
+assert.equal(resolveFeatureFlags({artifactLibrary:true}).artifactWorkspace,true);
+assert.equal(resolveFeatureFlags(null).artifactWorkspace,false);
 console.log("Feature policy regression tests passed");
