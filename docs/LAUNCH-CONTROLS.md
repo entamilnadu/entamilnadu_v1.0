@@ -5,3 +5,8 @@ In Supabase Auth settings disable new user signups for launch; client shouldCrea
 Admin at /admin: load, edit, save; stale revisions must return 409. Restore defaults is unsaved until Save.
 Acceptance: test anonymous chat, disabled guest chat, disabled tool slug, each library gate, direct authenticated database access with two accounts, audit record, stale save, config outage fallback, local chat persistence and no cloud requests when disabled.
 Projects is reserved, not implemented. Shared admin token does not provide individual identity or distributed rate limiting. Live migration and browser tests are required before release.
+
+## Registration hook and release checks
+Apply registration-hook.sql after feature-security.sql, then configure public.hook_before_user_created as the Before User Created Auth hook. Keep dashboard signups disabled until the hook is configured and tested. Test new signup with both flags on, each flag off, and existing-user login. The hook does not replace existing-user login restrictions.
+Artifact workspace defaults off independently of persistent library; enabling library implies workspace. Test workspace-only mode without local artifact writes or cloud requests. Test bookmark changes through both API and direct database access, including ordinary updates to previously bookmarked chats.
+Run pnpm test:features and CI. Admin UI auto-lock is not server token expiry; failed-auth response throttling uses Upstash when configured, otherwise process-local memory.
