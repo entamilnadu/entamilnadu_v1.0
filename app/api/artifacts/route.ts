@@ -1,16 +1,17 @@
+import {FEATURE_DEFAULTS as flags} from "@/lib/feature-flags";
 import {NextRequest} from "next/server";
 import {z} from "zod";
 import {createClient} from "@/lib/supabase/server";
 import {artifactSchema as schema} from "@/lib/artifact-validation";
 const fields="id,name,content,versions,updated_at";
-export async function GET(){
+export async function GET(){if(!(flags.login && flags.artifactLibrary && flags.cloudSync))return Response.json({error:"Feature disabled"},{status:403,headers:{"Cache-Control":"no-store"}});
  const db=await createClient();if(!db)return Response.json({error:"Storage unavailable"},{status:503});
  const {data:{user}}=await db.auth.getUser();if(!user)return Response.json({error:"Sign in required"},{status:401});
  const {data,error}=await db.from("artifacts").select(fields).eq("user_id",user.id).order("updated_at",{ascending:false}).limit(100);
  if(error)return Response.json({error:"Could not load artifacts"},{status:500});
  return Response.json({artifacts:data},{headers:{"Cache-Control":"no-store"}});
 }
-export async function PUT(req:NextRequest){
+export async function PUT(req:NextRequest){if(!(flags.login && flags.artifactLibrary && flags.cloudSync))return Response.json({error:"Feature disabled"},{status:403,headers:{"Cache-Control":"no-store"}});
  const db=await createClient();if(!db)return Response.json({error:"Storage unavailable"},{status:503});
  const {data:{user}}=await db.auth.getUser();if(!user)return Response.json({error:"Sign in required"},{status:401});
  const parsed=schema.safeParse(await req.json().catch(()=>null));if(!parsed.success)return Response.json({error:"Invalid artifact"},{status:400});
@@ -21,7 +22,7 @@ export async function PUT(req:NextRequest){
  if(error)return Response.json({error:"Could not save artifact"},{status:500});
  return Response.json({artifact:data});
 }
-export async function DELETE(req:NextRequest){
+export async function DELETE(req:NextRequest){if(!(flags.login && flags.artifactLibrary && flags.cloudSync))return Response.json({error:"Feature disabled"},{status:403,headers:{"Cache-Control":"no-store"}});
  const db=await createClient();if(!db)return Response.json({error:"Storage unavailable"},{status:503});
  const {data:{user}}=await db.auth.getUser();if(!user)return Response.json({error:"Sign in required"},{status:401});
  const parsed=z.object({id:z.string().uuid()}).safeParse(await req.json().catch(()=>null));if(!parsed.success)return Response.json({error:"Invalid artifact ID"},{status:400});
