@@ -1,9 +1,10 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {FEATURE_DEFAULTS,resolveFeatureFlags,type FeatureFlags,type FeatureKey} from "@/lib/feature-flags";
 export default function AdminPage(){
  const [audit,setAudit]=useState<{id:number;previous_flags:Record<string,boolean>;new_flags:Record<string,boolean>;changed_at:string}[]>([]);
  const [revision,setRevision]=useState(""),[token,setToken]=useState(""),[flags,setFlags]=useState<FeatureFlags|null>(null),[busy,setBusy]=useState(false),[status,setStatus]=useState("");
+ useEffect(()=>{if(!flags)return;const timer=window.setTimeout(()=>{setToken("");setFlags(null);setAudit([]);setRevision("");setStatus("Session locked. Enter token again.");},15*60*1000);return()=>window.clearTimeout(timer);},[flags,revision]);
  async function loadAudit(){setBusy(true);try{const r=await fetch("/api/admin/features?audit=1",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(!r.ok)throw Error("Audit unavailable");setAudit((await r.json()).events);}catch{setStatus("Audit unavailable");}finally{setBusy(false);}}
  async function request(save:boolean){
  setBusy(true);setStatus("");
