@@ -3,7 +3,7 @@
 export const FEATURE_DEFAULTS = {
  guestChat:true, aiTools:true, instantApps:true, languageSelector:true, tanglish:true,
  registration:false, login:false, chatHistory:false, personalLibrary:false,
- projects:false, bookmarks:false, documentLibrary:false, artifactLibrary:false,
+ projects:false, bookmarks:false, documentLibrary:false, artifactWorkspace:false, artifactLibrary:false,
  cloudSync:false, profiles:false, donations:false
 } as const;
 export type FeatureKey=keyof typeof FEATURE_DEFAULTS;
@@ -17,5 +17,6 @@ export function resolveFeatureFlags(config:unknown):FeatureFlags {
   }
  }
  if(!flags.login){flags.registration=false;flags.cloudSync=false;flags.profiles=false;}
+ if(flags.artifactLibrary)flags.artifactWorkspace=true;
  return flags;
 }
