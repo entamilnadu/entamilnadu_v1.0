@@ -39,7 +39,7 @@ Passing CI, browser and mobile tests, production provider inference, database mi
 
 ## Active batch register (revised scope)
 
-Target: 540 AI tools + 200 distinct functional Instant Tools = 740 tools. This is a target, not a shipped count. All tools are intended to support MCP. Preserve existing phase priorities and release gates above.
+Target: 540 AI tools + 200 distinct functional Instant Tools = 740 tools, plus desktop personal and business applications. Only login-free tools eligible for public MCP remain outside Desktop; authenticated tools migrate inside. This is a target, not a shipped count. All tools are intended to support MCP. Preserve existing phase priorities and release gates above.
 
 | Batch | Scope | Status |
 |---|---|---|
@@ -61,6 +61,8 @@ Target: 540 AI tools + 200 distinct functional Instant Tools = 740 tools. This i
 | 16 | TNACC | Deferred; foundation committed |
 | 17 | Open API infrastructure | Weather prototype committed; infrastructure pending |
 | 18 | Universal MCP | Pending |
+| 19 | My Desktop, authenticated apps, encrypted IndexedDB and Google Drive backup | Planned |
+| 20 | Public slug publishing and paid registration | Planned |
 
 ### Batch 05 acceptance
 Dedicated accessible icon-based interfaces, Tamil/English labels, real functionality, validation and tests. No placeholder apps, duplicate conversion pairs or static lists counted as separate apps. Local processing by default; disclose external API calls.
@@ -75,3 +77,15 @@ Target endpoint /mcp, using MCP Streamable HTTP and shared tool registry/executi
 
 ### Development workflow
 Every development turn must produce a meaningful commit unless genuinely blocked. "Next" continues the next pending implementation. Inspect existing code, preserve working features, run CI and fix failures, report commit and verification status. Do not claim production completion without evidence.
+
+## Revised platform architecture — approved direction
+Public platform: free anonymous AI chat and login-free MCP-compatible tools; public slug pages remain anonymously readable. My Desktop: Google-authenticated native workspace with all enabled public tools plus all authenticated personal/business tools. Administrative infrastructure remains separately role-protected. One shared registry and implementation per tool; classify authentication, public/desktop visibility, execution mode, MCP scope, storage and permissions. Enforce access server-side, not just UI. Browser-only tools require a compatible MCP execution path before public release; no private vault access via public MCP.
+
+### Batch 19 — My Desktop
+19.1 Inventory existing authenticated routes and reusable retro-mac-os, One2 and Kanmani source modules; verify licensing and functionality. 19.2 Shared tool registry and migration mapping. 19.3 Google identity, account isolation and session lifecycle. 19.4 Encrypted IndexedDB (AES-GCM, passphrase/recovery key, authenticated records, locking, migrations). 19.5 Native desktop shell retaining retro window manager, dock, launcher, menus, multitasking and mobile full-screen apps; reuse entamilnadu terracotta #B85032, background #F9F8F6, text #1F1E1D, existing Tamil/English typography. 19.6 Expose all enabled tools through shared registry. 19.7 Migrate authenticated library, projects, documents, artifacts and persistent workspace features with safe redirects and data preservation. 19.8 Integrate Oru Shop and audited One2/Kanmani business modules, notes, files and accounts. 19.9 Optional Google Drive appDataFolder encrypted versioned backup/restore, separate consent, conflict detection, manual export and recovery tests; local IndexedDB remains authoritative, no concurrent sync initially. 19.10 Scoped private MCP and explicit consent for AI access to unlocked data. 19.11 Offline, mobile, accessibility, security and end-to-end tests. Central flags default off until verified. No mandatory cloud backup or paid desktop features.
+
+### Batch 20 — Public slug publishing
+Reuse audited One2 storefront, discovery, catalogue, enquiry and order patterns. Proposed /s/[slug] route. Verified ownership, reserved names, atomic reservation, server-side paid entitlement, renewal/expiry and payment webhook verification. Publish only explicitly selected public projections, never private vault contents. Private applications continue working after expiry. All software and tools free; only public slug registration is paid. Price, renewal period and payment activation require user approval. Donations, if retained, are voluntary and not access fees.
+
+### Sequencing and release gates
+Finish Batch 05 validation and core security/release gates before enabling Desktop or paid slugs. Batch 11 authenticated workspace work is absorbed into Batch 19; Batch 18 MCP must implement the public/private boundary and coordinate with Batch 19. Preserve deferred features and existing data. Public tool eligibility requires login-free operation and verified MCP compatibility. Detailed desktop architecture is maintained in docs/MY-DESKTOP-ARCHITECTURE.md on the development branch until consolidation. No claim of implemented or deployed features from this plan update.
