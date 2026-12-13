@@ -9,3 +9,5 @@ Implemented persistent non-sensitive launcher pins, bounded preference validatio
 Wired existing geometry and lifecycle tests plus new launcher preference regression tests into pnpm test:desktop. Generated test output ignored. Test command not executed in this environment.
 
 Reused existing Supabase browser client for desktop session display and account-change window reset. Client identity is presentation only, not authorization. Existing local app data and pins are not account-isolated; vault, login alerts, server authorization and tests remain pending.
+
+Scoped launcher pins to guest or authenticated account ID; prevent stale preference writes across session transitions and block opening windows while identity loads. Legacy global pins deliberately not migrated to avoid cross-account copying. This is preference separation, not secure storage; app data and vault remain pending. Regression assertions added, not executed.

@@ -7,3 +7,8 @@ assert.deepEqual(togglePin(['chat'],'chat'),[]);
 assert.deepEqual(togglePin(['chat'],'docs'),['chat','docs']);
 assert.deepEqual(togglePin(['chat'],'../bad'),['chat']);
 console.log('Launcher preference regression checks passed');
+
+const {pinStorageKey}=require('./build/launcher-preferences.js');
+assert.notEqual(pinStorageKey(null),pinStorageKey('guest'));
+assert.notEqual(pinStorageKey('a'),pinStorageKey('b'));
+assert.notEqual(pinStorageKey('a:b'),pinStorageKey('a%3Ab'));

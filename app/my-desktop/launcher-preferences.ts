@@ -6,3 +6,7 @@ export function normalizePins(value:unknown):string[]{
 export function togglePin(pins:string[],id:string):string[]{
  return pins.includes(id)?pins.filter(p=>p!==id):normalizePins([...pins,id]);
 }
+
+export function pinStorageKey(accountId:string|null):string{
+ return 'desktop-pins-v2:'+ (accountId===null?'guest':'account:'+encodeURIComponent(accountId));
+}
