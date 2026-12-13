@@ -11,3 +11,5 @@ Wired existing geometry and lifecycle tests plus new launcher preference regress
 Reused existing Supabase browser client for desktop session display and account-change window reset. Client identity is presentation only, not authorization. Existing local app data and pins are not account-isolated; vault, login alerts, server authorization and tests remain pending.
 
 Scoped launcher pins to guest or authenticated account ID; prevent stale preference writes across session transitions and block opening windows while identity loads. Legacy global pins deliberately not migrated to avoid cross-account copying. This is preference separation, not secure storage; app data and vault remain pending. Regression assertions added, not executed.
+
+Added no-store server-verified desktop session endpoint using existing Supabase server client and desktop/login feature gates. Browser session hook now resolves identity through that endpoint, cancels stale requests and clears identity while checking. This does not authorize other app APIs or encrypt storage. Build and live session tests pending.
