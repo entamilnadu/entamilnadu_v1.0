@@ -162,3 +162,8 @@ Source inspected: mouli_p2p_os_real.zip, mouli_p2p_os/lib/agent/mouli_local_agen
 - [ ] B07.05 Preserve audited native sources and web/mobile parity matrix for later mobile phase.
 
 Initial Model Manager lifecycle contract added under lib/ai-engine/model-manager.ts; runtime adapters, verified downloads, UI and tests remain pending. No full build verification.
+
+
+## Current execution order (supersedes earlier sequencing)
+
+See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authoritative W01–W07 and deferred D01 execution groups. Start W01 desktop/identity/security foundations next. W02 AI Model Manager has only initial lifecycle and capability/integrity primitives committed; all runtime acceptance remains pending. Preserve original backlog IDs and requirements.

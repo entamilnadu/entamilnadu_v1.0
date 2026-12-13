@@ -1,0 +1,23 @@
+# Authoritative browser-first execution batches
+
+Updated 2026-12-13. This execution order supersedes all older batch sequencing, paused-phase labels and immediate-next-action instructions. Original backlog IDs and acceptance requirements remain intact; the W IDs are execution groups, not replacements. All work is pending unless explicitly evidenced. No feature is considered complete merely because a contract exists.
+
+| Batch | Scope | Original backlog mapping | Source candidates (inspect before reuse) | Acceptance |
+|---|---|---|---|---|
+| W01 | Desktop, identity and security foundation | B01.01–07, B01.09–11, B03.01–03, B06.02, B06.04 | Retro Desktop, desktop-batch-stage2, Phone-Login-Alerts, One2 | Window lifecycle, registry, bilingual UI, account isolation, vault and admin gates; regression tests. |
+| W02 | Unified AI Engine including Model Manager | B04.01–02, B04.09–14, B01.08 | Topstar AI, ai-model-aggregators, Mouli P2P Dart agent, existing orchestrator | Single gateway, privacy policy, strict four modes, approved catalogue, verified downloads, offline inference and desktop manager; shared mode disabled until W06. |
+| W03 | My Connect and private workspace | B07.01–04, B03.04, B03.11 | Mouli P2P, Intent OS, Kanmani, Retro Desktop | Authenticated signaling, consent, WebRTC, encrypted history, file/screen sharing, private MCP authorization and workspace migration. |
+| W04 | Public tools, Tamil content and MCP | B02.01–11, B05.01–04, B04.03 | My Tools Hub, OpenWidgets, Topstar AI, existing calendar and MCP | Shared tool contracts, verified content, catalogue, Tamil calendar/Jathagam/library/docs, public MCP and Open API; count actual working tools. |
+| W05 | Commerce, POS and publishing | B03.05–10, B03.12, B05.05–06 | One2, Kanmani, OpenWidgets, UPI Direct, v0 UPI Direct | Shared inventory/ledger, POS, business modules, storefront, private/public projection, payment verification; paid slug activation requires approval. |
+| W06 | TNACC and shared compute | B04.04–08 | tnacc/ existing code, model aggregators, mouli_blr1_do_setup | Audit migrations, enrollment, signed config, approved registry, safe runtime, college pilot; enable Shared only after live verification. |
+| W07 | En Tamizhagam and browser acceptance | B05.07–08, B06.01, B06.03, B06.07 | entamilnadu_daily, existing web repository | District feed, provenance, stale handling, full regression/security/accessibility and browser acceptance; no automatic publishing without approval. |
+| D01 | Deferred deployment and native mobile | B06.05–06, B07.05 | All original Flutter/Dart archives | No deployment work or native build until explicitly authorized; preserve sources and parity mapping. |
+
+## Execution rules
+
+- Start W01 next. W02 existing model-manager.ts and browser-capabilities.ts are partial foundations only; retain and test them in W02. No inference, downloads or UI verified yet.
+- Complete prerequisites before enabling dependent features. W01 registers disabled app entries; W03 private MCP uses W01 identity and W02 tool policy, while public MCP transport is finalized in W04. W02 Shared is unavailable until W06 acceptance. W05 paid activation and W06 live pilot require external approvals; do not block unrelated development while awaiting them.
+- Browser-only Next.js/TypeScript; port required Dart behavior, not native APIs. Preserve original archives for future flutter/ consolidation. No Flutter runtime dependency. AI Model Manager belongs to the Unified AI Engine and has a dedicated desktop UI. AUTO, Offline, Shared, Cloud remain exact modes.
+- Tamil-first EN/TN toggle, free tools except paid public slug registration, central Super Admin, encryption and user isolation remain mandatory.
+- One consolidated commit per coherent major batch where feasible, not per file or minor change. Stage locally where possible; fetch current main before publishing; never force push. Run targeted tests and full build where available, record unverified checks, keep unverified features gated. No deployment work. Maintain a source-to-target mapping and evidence log in each batch.
+- If full local checkout/build is unavailable, record the blocker; do not claim acceptance. Existing backlog remains authoritative for detailed requirements.
