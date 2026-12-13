@@ -1,0 +1,16 @@
+{
+  "runtime": "vllm",
+  "models": [
+    {
+      "model_id": "Qwen/Qwen2.5-7B-Instruct",
+      "served_model_name": "tnacc-chat",
+      "image": "vllm/vllm-openai:approved-tag",
+      "max_concurrent_requests": 4
+    }
+  ],
+  "policies": {
+    "allow_public_inference": false,
+    "allow_training": false,
+    "max_gpu_utilization_percent": 90
+  }
+}

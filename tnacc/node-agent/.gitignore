@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.venv/
+state.json
+desired-config.json
+*.pem
