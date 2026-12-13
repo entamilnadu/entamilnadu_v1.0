@@ -7,3 +7,5 @@ Added shared desktop built-in registry, bilingual built-in search, recent apps, 
 Implemented persistent non-sensitive launcher pins, bounded preference validation, active dock indication and dock minimize/restore using existing reducer. Pins only render for enabled apps. Browser/build tests pending; preferences are browser-local, not account-synced.
 
 Wired existing geometry and lifecycle tests plus new launcher preference regression tests into pnpm test:desktop. Generated test output ignored. Test command not executed in this environment.
+
+Reused existing Supabase browser client for desktop session display and account-change window reset. Client identity is presentation only, not authorization. Existing local app data and pins are not account-isolated; vault, login alerts, server authorization and tests remain pending.
