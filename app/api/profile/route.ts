@@ -1,8 +1,9 @@
+import {FEATURE_DEFAULTS as flags} from "@/lib/feature-flags";
 import {NextRequest} from "next/server";
 import {z} from "zod";
 import {createClient} from "@/lib/supabase/server";
 
-export async function GET(){
+export async function GET(){if(!(flags.login && flags.profiles))return Response.json({error:"Feature disabled"},{status:403,headers:{"Cache-Control":"no-store"}});
  const supabase=await createClient();
  if(!supabase)return Response.json({error:"Supabase is not configured."},{status:503});
  const {data:{user}}=await supabase.auth.getUser();
@@ -12,7 +13,7 @@ export async function GET(){
  return Response.json({profile:data??{id:user.id,email:user.email??"",full_name:"",preferred_register:"pechu"}});
 }
 
-export async function PATCH(req:NextRequest){
+export async function PATCH(req:NextRequest){if(!(flags.login && flags.profiles))return Response.json({error:"Feature disabled"},{status:403,headers:{"Cache-Control":"no-store"}});
  const supabase=await createClient();
  if(!supabase)return Response.json({error:"Supabase is not configured."},{status:503});
  const {data:{user}}=await supabase.auth.getUser();
