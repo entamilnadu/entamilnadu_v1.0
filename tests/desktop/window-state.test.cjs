@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {windowReducer:r,initialWindowState,activeWindow}=require('./build/window-state.js');
+let s=initialWindowState;const allowed=['chat','docs','shop','a','b','c'];const bounds={width:800,height:600};
+const act=a=>s=r(s,a);const open=id=>act({type:'open',id,allowed,bounds});
+open('chat');open('docs');open('chat');assert.equal(s.windows.length,2);assert.equal(activeWindow(s),'chat');
+act({type:'minimize',id:'chat'});assert.equal(activeWindow(s),'docs');open('chat');assert.equal(activeWindow(s),'chat');
+act({type:'close',id:'chat'});assert.equal(activeWindow(s),'docs');open('forbidden');assert.equal(s.windows.length,1);
+for(const id of allowed)open(id);assert.equal(s.recent.length,5);assert.equal(new Set(s.recent).size,5);
+act({type:'maximize',id:'docs'});assert.equal(s.windows.find(w=>w.id==='docs').max,true);
+act({type:'reconcile',allowed:['docs'],bounds:{width:100,height:80}});assert.equal(s.windows.length,1);assert.equal(s.windows[0].w,100);assert.deepEqual(s.recent,['docs']);
+for(let i=0;i<10000;i++)open('chat');assert.ok(Math.max(...s.windows.map(w=>w.z))<=s.windows.length);
+console.log('Window lifecycle regression checks passed (including 10,000 repeated opens)');
