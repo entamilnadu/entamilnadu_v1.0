@@ -1,0 +1,21 @@
+// Shared feature policy. Until a trusted server-side configuration is wired,
+// advanced features must remain disabled. Never use client flags as authorization.
+export const FEATURE_DEFAULTS = {
+ guestChat:true, aiTools:true, instantApps:true, languageSelector:true, tanglish:true,
+ registration:false, login:false, chatHistory:false, personalLibrary:false,
+ projects:false, bookmarks:false, documentLibrary:false, artifactLibrary:false,
+ cloudSync:false, profiles:false, donations:false
+} as const;
+export type FeatureKey=keyof typeof FEATURE_DEFAULTS;
+export type FeatureFlags=Record<FeatureKey,boolean>;
+export function resolveFeatureFlags(config:unknown):FeatureFlags {
+ const flags:FeatureFlags={...FEATURE_DEFAULTS};
+ if(config && typeof config==="object"){
+  const source=config as Record<string,unknown>;
+  for(const key of Object.keys(flags) as FeatureKey[]){
+   if(Object.prototype.hasOwnProperty.call(source,key)&&typeof source[key]==="boolean")flags[key]=source[key] as boolean;
+  }
+ }
+ if(!flags.login){flags.registration=false;flags.cloudSync=false;flags.profiles=false;}
+ return flags;
+}
