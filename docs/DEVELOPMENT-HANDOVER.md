@@ -45,6 +45,8 @@ Unchecked means pending implementation, integration or verification; it does not
 - [ ] B01.09 Audit central admin flags, dependencies, server enforcement and default-off preview
 - [ ] B01.10 Run desktop regression tests in CI; full build and browser tests
 
+- [ ] B01.11 Register AI Model Manager and POS as dedicated gated desktop applications; coordinate B04.13 and B03.12
+
 ### B02 Tools and content
 
 - [ ] B02.01 Inventory actual 540 AI catalogue entries and functional Instant Tools; track implemented/tested/MCP-ready/deployed separately
@@ -73,6 +75,8 @@ Unchecked means pending implementation, integration or verification; it does not
 - [ ] B03.10 Obtain approval for slug pricing, renewal and payment activation; all other tools remain free
 - [ ] B03.11 Private MCP consent, scope and unlocked-data access tests
 
+- [ ] B03.12 Reuse OpenWidgets POS; integrate Our Shop inventory, billing, cashier, ledger and receipts; verify atomicity, privacy and offline behavior
+
 ### B04 AI and TNACC
 
 - [ ] B04.01 Audit Topstar AI and model aggregator sources; central provider configuration, routing, timeout, fallback, quotas and monitoring
@@ -83,6 +87,13 @@ Unchecked means pending implementation, integration or verification; it does not
 - [ ] B04.06 Connect TNACC to central admin configuration and model registry; college onboarding and federated governance
 - [ ] B04.07 Implement audited runtime adapter, model serving health, SSRF protection, credential rotation/mTLS, fair-use quotas, alerting and retention
 - [ ] B04.08 College pilot, institutional agreements, model licenses, privacy/acceptable-use review; verify live nodes before routing
+
+- [ ] B04.09 Unified engine contracts and migration of existing gateway/orchestration; shared registry and policy
+- [ ] B04.10 Client/server data washing, consent, context isolation, tool authorization and privacy tests
+- [ ] B04.11 AUTO / Offline / Shared / Cloud routing and strict isolation tests
+- [ ] B04.12 Offline runtime adapters, capability detection, model catalogue and verified downloads
+- [ ] B04.13 My Desktop Model Manager, mobile layout, local storage lifecycle and offline inference tests
+- [ ] B04.14 Migrate all AI applications to shared engine; verify no competing gateways
 
 ### B05 APIs, MCP, payments and En Tamizhagam
 
@@ -110,3 +121,22 @@ Unchecked means pending implementation, integration or verification; it does not
 - [x] Desktop pure geometry/lifecycle modules and regression test files merged.
 - [x] TNACC onboarding/control-plane branch merged.
 - [ ] Reverify all above against current main and original sources; no fresh CI or live deployment confirmation.
+
+
+## Approved extension — Unified AI Engine, Model Manager and POS
+
+Status: planned; no implementation or runtime acceptance implied.
+
+One logical AI engine with portable client and server execution cores under lib/ai-engine. All AI-enabled applications, chat, desktop/mobile, Open API and MCP use its shared contracts. Consolidate existing lib/orchestrator.ts, Topstar AI lib/routing/engine.ts and model aggregator lib/platform/ai/provider-interface.ts after compatibility audit; do not maintain competing gateways.
+
+Exact user-facing modes: AUTO, Offline, Shared, Cloud. AUTO prefers Offline → Shared → Cloud when suitable and permitted by explicit privacy policy. Offline never transmits inference inputs or depends on a server; Shared uses approved TNACC/shared resources only; Cloud uses approved cloud providers only. No silent cross-mode fallback. Show actual execution mode and model. Apply policy before routing and again before tool execution.
+
+Engine modules: gateway, data washing, context, orchestration, policy, registry, routing, runtime adapters, tools, security and telemetry. Data washing includes input validation, normalization, minimization, sensitive-data detection/redaction and explicit consent before external transmission; preserve meaning, do not claim perfect anonymization, fail closed where required. Keep private context local by default, isolate users, avoid raw prompt logging, protect credentials server-side, validate untrusted model/tool outputs. Shared registry records capabilities, modality, language, license, runtime, resource requirements and health. Super Admin controls approved catalogue, provider configuration and policies; users control local downloads and default model.
+
+My Desktop hosts a bilingual AI Model Manager, also usable in mobile layout. Detect available capabilities where APIs permit; otherwise ask or show unknown. Recommend compatible quantized open-weight models based on RAM, storage, GPU, runtime and context requirements; verify licenses. Download with consent, progress, resume where supported, manifest/hash verification, storage management, deletion and runtime status. Browser WebGPU/WebLLM and native llama.cpp/Ollama/MLC are candidates, not confirmed integrations. Browser storage can be evicted; native integration may require a companion app. No model binaries in GitHub or Supabase. Offline acceptance requires inference after disconnect, no external request, and clear errors when unavailable. All modes and Model Manager free, subject to resource availability/fair use.
+
+POS is a dedicated My Desktop business application integrated with Our Shop. Reuse openwidgets-main (2).zip POS implementation (candidate lib/erp/pos/pos-service.ts; verify exact source and dependencies before import), One2 storefront and Kanmani billing/GST logic where compatible. Use shared inventory, cashier sessions, sales, receipts, payment records, ledger and reports; no duplicate stock or ledger systems. Enforce encrypted private storage, account isolation, atomic/idempotent stock and ledger updates, refunds/voids and audit trail. Test offline operation, reconciliation and authorization; do not publish private POS data or expose via public MCP.
+
+Sequencing: finish desktop foundations, establish unified engine contracts and privacy/routing tests before integrating additional AI-enabled applications; then Model Manager/runtime adapters, Shared/TNACC and Cloud integration. POS follows private workspace and inventory foundations. Preserve all prior backlog items and free access except paid public slug registration.
+
+Development workflow supersedes older per-turn commit/PR and deployment instructions: GitHub main only, consolidated major batches, no deployment work. Test where possible, record unavailable full build/CI honestly; do not mark unverified acceptance complete. Never force push. 
