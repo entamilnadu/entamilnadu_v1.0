@@ -14,6 +14,11 @@ async function main(){
  assert.deepEqual(await a.loadShop(snapshot,key),{products:[]});
  await a.saveShop(snapshot,key,{products:[1]});
  await assert.rejects(a.saveShop(snapshot,key,{products:[2]}));
+ const backup=a.exportBackup(snapshot);
+ await assert.rejects(b.inspectBackup(backup,"test-password-123"));
+ const inspected=await a.inspectBackup(backup,"test-password-123");
+ const restored=await a.restoreShop(inspected.snapshot,inspected.key,2,()=>{});
+ assert.deepEqual(await a.loadShop(restored,key),{products:[]});
  assert.throws(()=>accountShopStorage(""));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

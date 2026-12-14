@@ -1,4 +1,4 @@
-import {encryptShopRecord,decryptShopRecord,type ShopEnvelope,type Sealed} from "./crypto";
+import {unlockShop,encryptShopRecord,decryptShopRecord,type ShopEnvelope,type Sealed} from "./crypto";
 export type StoredShop={version:1;revision:number;envelope:ShopEnvelope;data:Sealed};
 const DB="entamilnadu-our-shop-account-v1",STORE="vault";
 export function accountShopStorage(owner:string){
@@ -20,10 +20,20 @@ async function restoreShop(snapshot:StoredShop,key:CryptoKey,expectedRevision:nu
  validate(value);
  const revision=Math.max(snapshot.revision,expectedRevision??0)+1;
  if(!Number.isSafeInteger(revision))throw new Error("Invalid backup revision");
- const next:StoredShop={version:1,revision,envelope:snapshot.envelope,data:await encryptShopRecord(key,"snapshot:"+revision,value)};
+ const next:StoredShop={version:1,revision,envelope:snapshot.envelope,data:await encryptShopRecord(key,context(revision),value)};
  await write(next,expectedRevision);
  return next;
 }
 
- return {readShop,createShop,saveShop,loadShop,replaceEnvelope,requestShopPersistence,restoreShop};
+ async function inspectBackup(file:Blob,password:string){
+ if(file.size>20*1024*1024)throw new Error("Backup too large");
+ const backup=JSON.parse(await file.text());
+ if(backup?.format!=="account-shop-v1"||backup.owner!==owner)throw new Error("Wrong backup account");
+ const snapshot=backup.snapshot as StoredShop;
+ const key=await unlockShop(snapshot.envelope,password);
+ const value=await loadShop(snapshot,key);
+ return {snapshot,key,value};
+ }
+ function exportBackup(snapshot:StoredShop){const blob=new Blob([JSON.stringify({format:"account-shop-v1",owner,snapshot})],{type:"application/json"});if(blob.size>20*1024*1024)throw new Error("Backup too large");return blob;}
+ return {inspectBackup,exportBackup,readShop,createShop,saveShop,loadShop,replaceEnvelope,requestShopPersistence,restoreShop};
 }
