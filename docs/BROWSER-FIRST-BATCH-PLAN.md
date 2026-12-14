@@ -135,3 +135,9 @@ Fixed document test UUID and supported restoring encrypted document records from
 - Supabase account transitions now clear the previous account's in-memory threads/messages, abort the active generation, increment an account epoch and ignore late stream, chat-save, retry-sync and delete-all results from an older epoch. Cross-tab storage events are accepted only for the current account key; profile refreshes are also checked against the current user ID.
 - Added deterministic helper tests for per-account keys, guest isolation and stale response epochs; wired them into `test:desktop-identity`. This is a browser-side data-isolation improvement, not live two-account browser acceptance. W01 remains open.
 - GitHub Actions validation is pending on the pull request. No Vercel deployment, flags, migrations, secrets or external service changes.
+
+
+## 2026-12-14 — W01 Chat backup account-transition guard
+
+- Chat backup import rejects stale asynchronous file reads when the verified account epoch changes before restore. This is a defense-in-depth guard alongside account-scoped local thread keys and stale-stream/save protections.
+- B01.10 advanced in code; B01.07 and B01.10 remain open pending integrated browser/device acceptance. Do not treat unit/CI coverage as two-account acceptance.

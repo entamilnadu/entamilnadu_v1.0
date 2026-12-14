@@ -437,3 +437,10 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - Supabase account transitions now clear the previous account's in-memory threads/messages, abort the active generation, increment an account epoch and ignore late stream, chat-save, retry-sync and delete-all results from an older epoch. Cross-tab storage events are accepted only for the current account key; profile refreshes are also checked against the current user ID.
 - Added deterministic helper tests for per-account keys, guest isolation and stale response epochs; wired them into `test:desktop-identity`. This is a browser-side data-isolation improvement, not live two-account browser acceptance. W01 remains open.
 - GitHub Actions validation is pending on the pull request. No Vercel deployment, flags, migrations, secrets or external service changes.
+
+
+## 2026-12-14 — W01 local Chat account isolation follow-up
+
+- Main baseline: `5d1534555fecb93510ef40a0ec59481f28235474`; CI run `49308220740` completed successfully.
+- Follow-up hardening: Chat backup import now captures the account epoch before asynchronous file reading and discards the import if the verified account context changes before parsing/restoration. This prevents a backup selected under one account from being applied after an account transition.
+- Validation status: no local checkout/browser available in this run; rely on the post-commit CI result for automated coverage. Live two-account, multi-tab, storage-denial/quota and physical-browser acceptance remain open. No feature gates or migrations changed.
