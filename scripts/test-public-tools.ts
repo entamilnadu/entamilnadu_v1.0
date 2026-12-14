@@ -29,7 +29,14 @@ async function main(){
  const rpc=(body:unknown)=>handlePublicMcpMessage(body);
  const init=rpc({jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:MCP_VERSION}});
  assert.equal((init.body as any).result.protocolVersion,MCP_VERSION);
- assert.equal((rpc({jsonrpc:"2.0",id:2,method:"tools/list"}).body as any).result.tools.length,PUBLIC_EXECUTION_TOOLS.length);
+ const firstPage=(rpc({jsonrpc:"2.0",id:2,method:"tools/list"}).body as any).result;
+ assert.equal(firstPage.tools.length,Math.min(50,PUBLIC_EXECUTION_TOOLS.length));
+ assert.equal(firstPage.nextCursor,PUBLIC_EXECUTION_TOOLS.length>50?"50":undefined);
+ const secondPage=(rpc({jsonrpc:"2.0",id:21,method:"tools/list",params:{cursor:firstPage.nextCursor}}).body as any).result;
+ assert.equal(secondPage.tools.length,Math.min(50,Math.max(0,PUBLIC_EXECUTION_TOOLS.length-50)));
+ assert.equal(new Set([...firstPage.tools,...secondPage.tools].map((t:any)=>t.name)).size,firstPage.tools.length+secondPage.tools.length);
+ assert.equal((rpc({jsonrpc:"2.0",id:22,method:"tools/list",params:{cursor:"01"}}).body as any).error.code,-32602);
+ assert.equal((rpc({jsonrpc:"2.0",id:23,method:"tools/list",params:{cursor:"999999"}}).body as any).error.code,-32602);
  assert.equal((rpc({jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"numeric.percentage-change",arguments:{values:[10,20]}}}).body as any).result.structuredContent.value,"100");
  assert.equal((rpc({jsonrpc:"2.0",id:4,method:"tools/call",params:{name:"text.words",arguments:{input:"தமிழ் வணக்கம்"}}}).body as any).result.isError,false);
  assert.equal((rpc({jsonrpc:"2.0",id:5,method:"tools/call",params:{name:"numeric.percentage-change",arguments:{values:[0,1]}}}).body as any).result.isError,true);

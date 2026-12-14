@@ -25,7 +25,14 @@ export function handlePublicMcpMessage(data:unknown):McpOutcome{
   return {status:200,body:result(id,{protocolVersion:MCP_VERSION,capabilities:{tools:{listChanged:false}},serverInfo:{name:"entamilnadu-public-tools",version:"1.0.0"},instructions:"Only deterministic public calculations, Tamil text and unit tools. No private workspace or network access."})};
  }
  if(m.method==="ping")return {status:200,body:result(id,{})};
- if(m.method==="tools/list")return {status:200,body:result(id,{tools:PUBLIC_EXECUTION_TOOLS.map(({example,...tool})=>tool)})};
+ if(m.method==="tools/list"){
+  const params=m.params;
+  if(params!==undefined&&(!params||typeof params!=="object"||Array.isArray(params)))return {status:200,body:error(id,-32602,"Invalid tools/list parameters")};
+  const cursor=(params as Record<string,unknown>|undefined)?.cursor??"0";
+  if(typeof cursor!=="string"||!/^(0|[1-9]\\d{0,5})$/.test(cursor)||Number(cursor)>PUBLIC_EXECUTION_TOOLS.length)return {status:200,body:error(id,-32602,"Invalid tools/list cursor")};
+  const start=Number(cursor),end=Math.min(start+50,PUBLIC_EXECUTION_TOOLS.length);
+  return {status:200,body:result(id,{tools:PUBLIC_EXECUTION_TOOLS.slice(start,end).map(({example,...tool})=>tool),...(end<PUBLIC_EXECUTION_TOOLS.length?{nextCursor:String(end)}:{})})};
+ }
  if(m.method==="tools/call"){
   if(!m.params||typeof m.params!=="object")return {status:200,body:error(id,-32602,"Missing tool arguments")};
   const params=m.params as Record<string,unknown>;

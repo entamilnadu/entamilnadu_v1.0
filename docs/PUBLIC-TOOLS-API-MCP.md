@@ -16,7 +16,7 @@ The browser demo is /instant-tools-api when the API gate and durable limiter are
 
 ## Public MCP
 POST /api/mcp supports stateless Streamable HTTP JSON-response subset, protocol 2025-11-25. Include Accept: application/json, text/event-stream and Content-Type: application/json, with matching optional Mcp-Protocol-Version: 2025-11-25.
-Supported methods: initialize, ping, tools/list, tools/call. notifications/initialized returns HTTP 202 and no body. All other methods return JSON-RPC errors. There are no sessions, GET/SSE streams, private MCP, prompts, remote resource loading or arbitrary tools. This endpoint does **not** claim compatibility with the separate 2026-07-28 wire protocol.
+Supported methods: initialize, ping, tools/list, tools/call. tools/list returns at most 50 tools per page and uses the opaque string nextCursor as the next request's params.cursor; the final page omits nextCursor. notifications/initialized returns HTTP 202 and no body. All other methods return JSON-RPC errors. There are no sessions, GET/SSE streams, private MCP, prompts, remote resource loading or arbitrary tools. This endpoint does **not** claim compatibility with the separate 2026-07-28 wire protocol.
 
 ## Security, tests and current blockers
 HTTP bodies are bounded at 16 KiB and validated, public text inputs at 8 KiB, and outputs at 16 KiB. Unknown/extra fields, nonfinite numbers, malformed JSON, cross-site browser Origins, unsupported protocol headers and oversized requests are rejected. Responses are no-store and do not include CORS wildcards. The existing Redis quota is 100 requests per client identifier per day; an infrastructure-side trustworthy client IP is still a prerequisite for production abuse resistance.
