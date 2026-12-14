@@ -4,7 +4,7 @@ import {useEffect,useState,useRef} from "react";
 import {tanglishSuggestions,TANGLISH_NOTICE} from "@/lib/tanglish";
 import {documentSchema,listDocuments,saveDocument,type TamilDocument} from "@/lib/tamil-docs/storage";
 import {accountDocumentStorage} from "@/lib/tamil-docs/account-storage";
-type TamilDocsProps={language?:"ta"|"en";dictation?:boolean;readAloud?:boolean;accountId?:string;dataKey?:CryptoKey};
+type TamilDocsProps={language?:"ta"|"en";dictation?:boolean;readAloud?:boolean;accountId?:string;dataKey?:CryptoKey;sessionActive?:()=>boolean};
 /** A new unlocked encryption key always remounts the editor, clearing prior document state. */
 const keyIds=new WeakMap<CryptoKey,number>();
 let nextKeyId=0;
@@ -15,8 +15,8 @@ export default function TamilDocs(props:TamilDocsProps){
  if(!accountId||accountId.length>128||!dataKey)return <p role="alert">{props.language==="en"?"Unlock your account vault to open documents.":"ஆவணங்களைத் திறக்க கணக்குப் பெட்டகத்தைத் திறக்கவும்."}</p>;
  return <TamilDocsEditor key={"account:"+accountId+":"+keyIdentity(dataKey)} {...props}/>;
 }
-function TamilDocsEditor({language="ta",dictation=false,readAloud=false,accountId,dataKey}:TamilDocsProps){
- const [persistence]=useState(()=>accountId===undefined?{listDocuments,saveDocument}:accountDocumentStorage(accountId,dataKey!));
+function TamilDocsEditor({language="ta",dictation=false,readAloud=false,accountId,dataKey,sessionActive}:TamilDocsProps){
+ const [persistence]=useState(()=>accountId===undefined?{listDocuments,saveDocument}:accountDocumentStorage(accountId,dataKey!,sessionActive));
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [docs,D]=useState<TamilDocument[]>([]),[doc,S]=useState<TamilDocument|null>(null),[dirty,Q]=useState(false),[busy,B]=useState(false),[ready,R]=useState(false),[error,E]=useState("");
  const running=useRef(false);

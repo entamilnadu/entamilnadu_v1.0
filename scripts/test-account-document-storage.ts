@@ -28,5 +28,18 @@ async function main(){
  const wrong=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
  await assert.rejects(accountDocumentStorage("a",wrong).listDocuments());
  assert.deepEqual(await accountDocumentStorage("b",wrong).listDocuments(),[]);
+ let active=true;
+ const protectedStore=accountDocumentStorage("guarded",key,()=>active);
+ const guardedDoc={...doc,id:crypto.randomUUID()};
+ active=false;
+ await assert.rejects(protectedStore.listDocuments(),/locked/);
+ await assert.rejects(protectedStore.saveDocument(guardedDoc,null),/locked/);
+ active=true;
+ await protectedStore.saveDocument(guardedDoc,null);
+ active=false;
+ await assert.rejects(protectedStore.listDocuments(),/locked/);
+ await assert.rejects(protectedStore.saveDocument({...guardedDoc,text:"no write"},0),/locked/);
+ active=true;
+ assert.equal((await protectedStore.listDocuments())[0].text,guardedDoc.text);
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
