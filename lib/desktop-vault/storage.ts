@@ -9,3 +9,22 @@ async function write(next:VaultSnapshot,expected:number|null){const id=ownerKey(
 export async function createVault(owner:string,envelope:VaultEnvelope,key:CryptoKey,value:unknown){const next:VaultSnapshot={version:1,owner:ownerKey(owner),revision:1,envelope,data:await encryptVaultRecord(key,context(owner,1),value)};await write(next,null);return next;}
 export async function loadVault(owner:string,current:VaultSnapshot,key:CryptoKey){if(current.owner!==owner||current.version!==1||!Number.isSafeInteger(current.revision)||current.revision<1)throw new Error("Invalid vault snapshot");return decryptVaultRecord(key,context(owner,current.revision),current.data);}
 export async function saveVault(owner:string,current:VaultSnapshot,key:CryptoKey,value:unknown){await loadVault(owner,current,key);const revision=current.revision+1;if(!Number.isSafeInteger(revision))throw new Error("Invalid revision");const next={...current,revision,data:await encryptVaultRecord(key,context(owner,revision),value)};await write(next,current.revision);return next;}
+
+/** Replace wrapping credentials without changing the data key. Caller must authenticate first. */
+export async function replaceVaultEnvelope(owner:string,current:VaultSnapshot,envelope:VaultEnvelope,key:CryptoKey){
+ const value=await loadVault(owner,current,key);
+ return saveVault(owner,{...current,envelope},key,value);
+}
+/** Restore only after explicit user confirmation and successful authenticated decryption. */
+export async function restoreVault(owner:string,snapshot:VaultSnapshot,key:CryptoKey,expectedRevision:number|null,validate:(value:unknown)=>void){
+ const value=await loadVault(owner,snapshot,key);
+ validate(value);
+ const revision=Math.max(snapshot.revision,expectedRevision??0)+1;
+ if(!Number.isSafeInteger(revision))throw new Error("Invalid backup revision");
+ const next:VaultSnapshot={version:1,owner:ownerKey(owner),revision,envelope:snapshot.envelope,data:await encryptVaultRecord(key,context(owner,revision),value)};
+ await write(next,expectedRevision);
+ return next;
+}
+export async function requestVaultPersistence(){
+ try{return await navigator.storage.persisted()||await navigator.storage.persist();}catch{return false;}
+}

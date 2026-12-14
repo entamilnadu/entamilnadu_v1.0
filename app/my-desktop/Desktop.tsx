@@ -10,9 +10,15 @@ import {normalizePins,togglePin,pinStorageKey} from './launcher-preferences';
 import {desktopRegistry,matchesApp} from './app-registry';
 import {dragWindow,resizeWindow} from './window-geometry';
 export default function Desktop({initialFlags}:{initialFlags:FeatureFlags}){
- const [flags,setFlags]=useState(initialFlags),[lang,setLang]=useState<"ta"|"en">("ta"),[menu,setMenu]=useState(false),[query,setQuery]=useState(""),[category,setCategory]=useState("");
- const [windowState,dispatch]=useReducer(windowReducer,initialWindowState),wins=windowState.windows;
+ const [flags,setFlags]=useState(initialFlags);
  const identity=useDesktopAccount(flags.login);
+ useEffect(()=>{let live=true;async function refresh(){try{const r=await fetch("/api/features",{cache:"no-store"});if(!r.ok)throw Error();if(live)setFlags(resolveFeatureFlags(await r.json()));}catch{if(live)setFlags(resolveFeatureFlags(null));}}const timer=setInterval(refresh,15000);return()=>{live=false;clearInterval(timer);};},[]);
+ if(!identity.ready)return <main className="p-8" aria-busy="true">கணக்கு சரிபார்க்கப்படுகிறது / Checking session</main>;
+ return <DesktopSession key={identity.account?"account:"+identity.account.id:"guest"} flags={flags} identity={identity}/>;
+}
+function DesktopSession({flags,identity}:{flags:FeatureFlags;identity:ReturnType<typeof useDesktopAccount>}){
+ const [lang,setLang]=useState<"ta"|"en">("ta"),[menu,setMenu]=useState(false),[query,setQuery]=useState(""),[category,setCategory]=useState("");
+ const [windowState,dispatch]=useReducer(windowReducer,initialWindowState),wins=windowState.windows;
  const accountKey=identity.ready?(identity.account?.id??'guest'):'loading';
  const storageKey=identity.ready?pinStorageKey(identity.account?.id??null):null;
  const [pinState,setPinState]=useState<{key:string;values:string[]}|null>(null);
@@ -20,11 +26,9 @@ export default function Desktop({initialFlags}:{initialFlags:FeatureFlags}){
  useEffect(()=>{if(!storageKey){setPinState(null);return;}let values=['chat','tools'];try{const raw=localStorage.getItem(storageKey);if(raw!==null)values=normalizePins(JSON.parse(raw));}catch{}setPinState({key:storageKey,values});},[storageKey]);
  function changePin(id:string){if(!storageKey||pinState?.key!==storageKey)return;const values=togglePin(pinState.values,id);setPinState({key:storageKey,values});try{localStorage.setItem(storageKey,JSON.stringify(values));}catch{}}
  const active=activeWindow(windowState);
- useEffect(()=>{cleanup.current?.();dispatch({type:'reconcile',allowed:[],bounds:{width:800,height:600}});setMenu(false);setQuery('');setCategory('');},[accountKey]);
  const area=useRef<HTMLDivElement>(null),cleanup=useRef<(()=>void)|null>(null);
  const tr=(ta:string,en:string)=>lang==="ta"?ta:en;
  useEffect(()=>{try{if(localStorage.getItem("desktop-language")==="en")setLang("en");}catch{}},[]);
- useEffect(()=>{let live=true;async function refresh(){try{const r=await fetch("/api/features",{cache:"no-store"});if(!r.ok)throw Error();if(live)setFlags(resolveFeatureFlags(await r.json()));}catch{if(live)setFlags(resolveFeatureFlags(null));}}const timer=setInterval(refresh,15000);return()=>{live=false;clearInterval(timer);};},[]);
  const apps=desktopRegistry.filter(a=>a.enabled(flags)).map(a=>({id:a.id as string,name:tr(a.ta,a.en),search:a.ta+" "+a.en,icon:a.icon}));
  const tools=flags.instantApps?desktopToolCatalogue.filter(t=>t.id!=="our-shop"&&t.id!=="tamil-docs").map(t=>({id:"tool:"+t.id,name:t.title,search:t.group,group:t.group,icon:Wrench})):[];const allApps=[...apps,...tools];const categories=[...new Set(tools.map(t=>t.group))];
 
