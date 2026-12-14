@@ -177,26 +177,53 @@ export class VaultSession {
  * This is cooperation between same-origin tabs, not defense against malicious scripts.
  */
 export type VaultLockChannel=Pick<BroadcastChannel,"postMessage"|"addEventListener"|"removeEventListener"|"close">;
+const vaultLockChannelName=(owner:string)=>"entamilnadu-desktop-vault-lock-v1:"+encodeURIComponent(owner);
+const vaultLockStorageKey=(owner:string)=>"entamilnadu-desktop-vault-lock-v1:"+encodeURIComponent(owner);
 export function bindVaultCrossTabLock(
  session:VaultSession,
  factory:(name:string)=>VaultLockChannel|null=(name)=>typeof BroadcastChannel==="undefined"?null:new BroadcastChannel(name)
 ){
+ const name=vaultLockChannelName(session.ownerId);
  let channel:VaultLockChannel|null=null;
- try{channel=factory("entamilnadu-desktop-vault-lock-v1:"+encodeURIComponent(session.ownerId));}catch{return ()=>{};}
- if(!channel)return ()=>{};
- const link=channel;
- let suppressed=false,disposed=false;
- const onMessage=(event:MessageEvent)=>{
-  if(disposed||!event.data||typeof event.data!=="object"||event.data.type!=="lock")return;
+ try{channel=factory(name);}catch{}
+ if(channel){
+  const link=channel;
+  let suppressed=false,disposed=false;
+  const onMessage=(event:MessageEvent)=>{
+   if(disposed||!event.data||typeof event.data!=="object"||event.data.type!=="lock")return;
+   suppressed=true;
+   try{session.lock();}finally{suppressed=false;}
+  };
+  link.addEventListener("message",onMessage);
+  const unsubscribe=session.subscribeLock(()=>{
+   if(!disposed&&!suppressed)try{link.postMessage({type:"lock"});}catch{}
+  });
+  return ()=>{
+   disposed=true;unsubscribe();link.removeEventListener("message",onMessage);link.close();
+  };
+ }
+ // Best-effort fallback for browsers without BroadcastChannel. Storage events are
+ // delivered only to other tabs; the owner-scoped payload contains no account data.
+ let storage:Storage;
+ try{storage=window.localStorage;}catch{return ()=>{};}
+ let disposed=false,suppressed=false,sequence=0;
+ const onStorage=(event:StorageEvent)=>{
+  if(disposed||event.key!==vaultLockStorageKey(session.ownerId)||!event.newValue)return;
+  try{
+   const message:unknown=JSON.parse(event.newValue);
+   if(!message||typeof message!=="object"||(message as {type?:unknown}).type!=="lock")return;
+  }catch{return;}
   suppressed=true;
   try{session.lock();}finally{suppressed=false;}
  };
- link.addEventListener("message",onMessage);
+ try{window.addEventListener("storage",onStorage);}catch{return ()=>{};}
  const unsubscribe=session.subscribeLock(()=>{
-  if(!disposed&&!suppressed)try{link.postMessage({type:"lock"});}catch{}
+  if(disposed||suppressed)return;
+  try{storage.setItem(vaultLockStorageKey(session.ownerId),JSON.stringify({type:"lock",nonce:Date.now().toString(36)+":"+(++sequence)}));}catch{}
  });
  return ()=>{
-  disposed=true;unsubscribe();link.removeEventListener("message",onMessage);link.close();
+  disposed=true;unsubscribe();
+  try{window.removeEventListener("storage",onStorage);}catch{}
  };
 }
 /** Attach only in a mounted account shell. onLock must clear all decrypted UI state. */

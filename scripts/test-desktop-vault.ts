@@ -235,6 +235,44 @@ async function main(){
  assert.equal(unrelatedTab.unlocked,true,"Lock events are owner scoped");
  assert.deepEqual(transmitted,[{type:"lock"}],"No keys, document titles, passwords or account payloads may cross tabs");
  stopA();stopB();stopUnrelated();unlisten();
+ // If BroadcastChannel is unavailable, the owner-scoped storage-event fallback
+ // still revokes same-account tabs without echoing a lock back to the sender.
+ const savedWindow=Object.getOwnPropertyDescriptor(globalThis,"window");
+ const savedLocalStorage=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+ const peers=[new EventTarget(),new EventTarget()];
+ const values=new Map<string,string>();
+ for(const peer of peers){
+  const peerStorage={setItem:(key:string,value:string)=>{
+   values.set(key,value);
+   for(const target of peers)if(target!==peer){
+    const event=new Event("storage");
+    Object.defineProperties(event,{key:{value},newValue:{value},storageArea:{value:peerStorage}});
+    target.dispatchEvent(event);
+   }
+  }};
+  Object.defineProperty(peer,"localStorage",{configurable:true,value:peerStorage});
+ }
+ const fallbackA=new VaultSession("account-fallback"),fallbackB=new VaultSession("account-fallback"),fallbackOther=new VaultSession("account-fallback-other");
+ await fallbackA.unlock(tabPassword);await fallbackB.unlock(tabPassword);await fallbackOther.unlock(tabPassword);
+ try{
+  Object.defineProperty(globalThis,"window",{configurable:true,value:peers[0]});
+  const unbindA=bindVaultCrossTabLock(fallbackA,()=>null);
+  Object.defineProperty(globalThis,"window",{configurable:true,value:peers[1]});
+  const unbindB=bindVaultCrossTabLock(fallbackB,()=>null);
+  const unbindOther=bindVaultCrossTabLock(fallbackOther,()=>null);
+  fallbackA.lock();
+  assert.equal(fallbackB.unlocked,false,"Storage-event fallback must revoke same-account tab");
+  assert.equal(fallbackOther.unlocked,true,"Storage-event fallback must remain account scoped");
+  const fallbackPayload=[...values.entries()];
+  assert.equal(fallbackPayload.length,1);
+  assert.match(fallbackPayload[0][0],/account-fallback$/);
+  assert.deepEqual(JSON.parse(fallbackPayload[0][1]).type,"lock");
+  assert.equal(Object.keys(JSON.parse(fallbackPayload[0][1])).sort().join(","),"nonce,type");
+  unbindA();unbindB();unbindOther();
+ }finally{
+  if(savedWindow)Object.defineProperty(globalThis,"window",savedWindow);else Reflect.deleteProperty(globalThis,"window");
+  if(savedLocalStorage)Object.defineProperty(globalThis,"localStorage",savedLocalStorage);else Reflect.deleteProperty(globalThis,"localStorage");
+ }
  // Hidden tabs, pagehide and browser freeze release keys without user input.
  const previousDoc=Object.getOwnPropertyDescriptor(globalThis,"document");
  const previousWindow=Object.getOwnPropertyDescriptor(globalThis,"window");
