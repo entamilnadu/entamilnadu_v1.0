@@ -245,3 +245,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Feed item IDs are now reserved only after publication, verification and expiry checks pass. A future/expired first occurrence can no longer suppress a later eligible revision with the same ID.
 - Added a regression fixture with a future-dated duplicate preceding a valid corrected notice. The parser must retain the valid notice and count the rejected future entry as filtered.
 - This is parser/test coverage only; it does not change external feed content or publishing. W07 still requires reliable source updates, editorial review, full district coverage and browser E2E.
+
+
+## 2026-12-14 — W03 signed signaling inbox
+- Added authenticated same-origin My Connect signal send/poll/ack APIs, signed P-256 envelopes, sender registry verification, timestamp/schema bounds, recipient identity checks, duplicate sequence/nonce rejection and two-minute queue expiry. Supabase migration is manual and service-role-only.
+- Added Tamil/English signed ping/pong connection test UI after the account identity is registered. No chat or media content is sent by this UI. Offer/answer/ICE/hangup payload schemas are bounded for a later WebRTC phase; no WebRTC is claimed. B07.01–02 advanced, not complete. Flags remain OFF.

@@ -1,0 +1,17 @@
+# My Connect — signed signaling inbox (W03 partial)
+
+## Current flow
+1. Both accounts must have the existing My Connect identity registered. The identity private key remains AES-GCM encrypted in the local Desktop vault; the server registry contains only public SPKI and fingerprint.
+2. A signed signal is bound to the sender's authenticated Supabase user ID and registered fingerprint. The API checks a strict payload schema, P-256 signature, two-minute timestamp window, registered recipient, and request origin.
+3. The server queues the envelope for at most two minutes. The service-role-only table rejects duplicate sender sequence numbers and nonces. Recipient polling returns the sender's registered public key; the client verifies the signature and replay guard before displaying the request.
+4. The recipient acknowledges the inbox row. Expired rows are also deleted during inbox reads.
+
+## Privacy and boundaries
+- Current UI sends only a ping and an explicit pong acknowledgment. No chat message, document content, private key, audio, video or screen content is sent.
+- The queue is transient signaling metadata, not a message-history database. A server operator can observe the envelope and account identifiers. Fingerprints should be compared through another trusted channel before accepting a peer.
+- Offer, answer, ICE and hangup envelope shapes are bounded and validated for a future WebRTC negotiation phase. No WebRTC peer connection, TURN relay, media call, file transfer or screen sharing is implemented here.
+- The route requires the existing My Connect, login, Desktop and encrypted-vault flags plus the existing Desktop vault preview gate. All remain disabled by default.
+- Apply supabase/my-connect-signals.sql manually only after reviewing the existing Supabase schema. This batch does not apply migrations, configure credentials, or enable feature flags.
+
+## Tests
+pnpm test:my-connect covers encrypted account identity, signature verification, replay rejection, signal payload schema, timestamp freshness, offer bounds, ICE candidate bounds and rejection of extra fields. GitHub CI is the execution authority for this batch; live two-account browser acceptance remains pending.

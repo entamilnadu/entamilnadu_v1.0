@@ -566,3 +566,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Added a best-effort account-scoped localStorage storage-event fallback when BroadcastChannel is unavailable or cannot be constructed. The lock signal contains no user data or key material; storage exceptions are fail-soft and never prevent local locking. Deterministic fallback tests cover same-account revocation and other-account isolation.
 - Browser/device verification remains pending; fallback is cooperative and cannot guarantee revocation in a suspended/killed tab. All feature gates remain unchanged.
 
+
+
+## 2026-12-14 — W03 signed short-lived peer signaling foundation
+- Reused the existing account-vault encrypted P-256 peer identity, server public-key registry, signature canonicalization and replay guard. Added an authenticated same-origin signaling inbox with signed ping/pong and bounded offer/answer/ICE/hangup envelope contracts. Server validates sender account, registered fingerprint, signature, timestamp, payload schema and recipient registration; unique sender sequence/nonce constraints reject duplicate submissions.
+- Signaling rows are service-role-only, have a two-minute expiry and are deleted after recipient acknowledgment or on expired-inbox cleanup. No chat content, private key, SDP/media or message history is persisted by the current UI; current UI only exercises ping/pong. The API contract accepts bounded WebRTC signaling envelopes for the next client phase, but no WebRTC call is claimed.
+- Added a manual Supabase migration, bilingual account-ID ping/pong UI, fingerprint comparison warning and deterministic signature/replay/schema tests. My Connect flags and Desktop vault preview remain default OFF; migration is not applied. Live two-account browser test and WebRTC/ICE/TURN/media remain pending.

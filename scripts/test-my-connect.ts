@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {createVaultKeys} from "../lib/desktop-vault/crypto";
 import {ensurePeerIdentity,signPeerEnvelope,verifyPeerEnvelope,clearPeerIdentity} from "../lib/my-connect/peer-identity";
 import {PeerReplayGuard,verifyAndAcceptPeerEnvelope} from "../lib/my-connect/replay-guard";
+import {peerSignalBodySchema,peerSignalEnvelopeSchema,verifyPeerSignalEnvelope} from "../lib/my-connect/signaling";
 async function main(){
  const ownerA="11111111-1111-4111-8111-111111111111",ownerB="22222222-2222-4222-8222-222222222222";
  const vaultA=await createVaultKeys("my-connect-test-password-a"),vaultB=await createVaultKeys("my-connect-test-password-b");
@@ -26,6 +27,20 @@ async function main(){
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,guard),true);
  const old=await signPeerEnvelope(identityA,3,{type:"expired"},Date.now()-180000);
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,old,guard),false);
+ const ping=await signPeerEnvelope(identityA,4,{type:"ping"});
+ assert.equal(peerSignalEnvelopeSchema.safeParse(ping).success,true);
+ assert.equal(peerSignalBodySchema.parse(ping.payload.body).type,"ping");
+ const signalingGuard=new PeerReplayGuard();
+ assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ping,signalingGuard),true);
+ assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ping,signalingGuard),false,"A signed signal cannot be replayed");
+ const expiredPing=await signPeerEnvelope(identityA,5,{type:"ping"},Date.now()-180000);
+ assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,expiredPing,new PeerReplayGuard()),false);
+ const offer=await signPeerEnvelope(identityA,6,{type:"offer",callId:"123e4567-e89b-42d3-a456-426614174099",sdp:"v=0\\r\\n"});
+ assert.equal(peerSignalEnvelopeSchema.safeParse(offer).success,true);
+ assert.equal(peerSignalEnvelopeSchema.safeParse({...offer,payload:{...offer.payload,body:{type:"offer",callId:"bad",sdp:"v=0"}}}).success,false);
+ assert.equal(peerSignalEnvelopeSchema.safeParse({...offer,payload:{...offer.payload,body:{type:"ice",callId:"123e4567-e89b-42d3-a456-426614174099",candidate:"x".repeat(4097),sdpMid:null,sdpMLineIndex:0}}}).success,false);
+ assert.equal(peerSignalEnvelopeSchema.safeParse({...offer,payload:{...offer.payload,body:{type:"ping",extra:"unexpected"}}}).success,false);
+ assert.equal(peerSignalEnvelopeSchema.safeParse({...offer,signature:"not-a-signature"}).success,false);
  const otherKey=await createVaultKeys("my-connect-wrong-vault-password");
  await assert.rejects(()=>ensurePeerIdentity(ownerA,otherKey.key,()=>true));
  await assert.rejects(()=>ensurePeerIdentity(ownerA,vaultA.key,()=>false));

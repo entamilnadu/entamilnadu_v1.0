@@ -358,3 +358,8 @@ No workstream is complete solely because code, contracts, unit tests or CI exist
 - Main application now validates district IDs against the canonical 38-district list, bounds streamed feed reads to 512 KiB (not just the optional Content-Length), rejects future feed timestamps and invalid source URLs, and filters duplicate/future/unverified/expired items without allowing one malformed entry to hide the valid remainder.
 - The UI exposes district coverage, missing districts, statewide item count, source-domain count, freshness warnings and the source hostname on each notice. Tests cover 38-district completeness, source URL rules, duplicate IDs, expiry, future timestamps, malformed-item isolation and streamed size limits.
 - W07 remains partial: the external daily feed still needs verified content, primary-source/editorial review, daily publishing reliability, full district coverage and live browser E2E acceptance. The separate daily repository was not modified and no publishing schedule was enabled.
+
+
+## 2026-12-14 — W03 signed short-lived signaling
+- Added an authenticated, same-origin, bounded signaling inbox for signed My Connect envelopes. It checks account identity, registered P-256 fingerprint, signature, freshness, strict signal schema and recipient registration. Database uniqueness blocks replayed sequence/nonce; rows are service-role-only and expire after two minutes.
+- B07.01/B07.02 advanced partially. The bilingual UI currently tests connectivity with signed ping/pong only. Offer/answer/ICE/hangup envelope validation is prepared, but WebRTC negotiation, TURN, calls, messaging, file/screen sharing, live two-account browser acceptance and migration application remain open. No feature flags enabled or deployment initiated.

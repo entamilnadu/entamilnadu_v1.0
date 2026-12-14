@@ -1,12 +1,14 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import type {VaultSession} from "@/lib/desktop-vault/session";
-import {ensurePeerIdentity} from "@/lib/my-connect/peer-identity";
+import {ensurePeerIdentity,type PeerIdentity} from "@/lib/my-connect/peer-identity";
+import MyConnectSignalPanel from "./MyConnectSignalPanel";
 import PrivateMcpConsentPanel from "./PrivateMcpConsentPanel";
 type PublicIdentity={publicKey:string;fingerprint:string};
 export default function MyConnectPanel({owner,vaultKey,session,epoch,language,privateMcpEnabled}:{owner:string;vaultKey:CryptoKey;session:VaultSession;epoch:number;language:"ta"|"en";privateMcpEnabled:boolean}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [identity,setIdentity]=useState<PublicIdentity|null>(null);
+ const localIdentity=useRef<PeerIdentity|null>(null);
  const [status,setStatus]=useState<"loading"|"unregistered"|"registered"|"rotation"|"error">("loading");
  const [consent,setConsent]=useState(false);
  const [message,setMessage]=useState("");
@@ -17,11 +19,12 @@ export default function MyConnectPanel({owner,vaultKey,session,epoch,language,pr
   let active=true;
   const controller=new AbortController();
   request.current=controller;
-  setIdentity(null);setStatus("loading");setConsent(false);setMessage("");
+  localIdentity.current=null;setIdentity(null);setStatus("loading");setConsent(false);setMessage("");
   async function initialize(){
    try{
     const peer=await ensurePeerIdentity(owner,vaultKey,()=>session.isCurrentEpoch(epoch));
     if(!active||!session.isCurrentEpoch(epoch))return;
+    localIdentity.current=peer;
     const local={publicKey:peer.publicKey,fingerprint:peer.fingerprint};
     setIdentity(local);
     // Read the registry first. Publishing even a public key is an account-linked identity action.
@@ -77,7 +80,8 @@ export default function MyConnectPanel({owner,vaultKey,session,epoch,language,pr
   {status==="registered"&&message&&<p role="status" className="text-sm">{message}</p>}
   {status==="error"&&<p role="alert" className="text-sm">{message}</p>}
   {status==="rotation"&&message&&<p role="status" className="text-sm">{message}</p>}
+  {status==="registered"&&localIdentity.current&&<MyConnectSignalPanel owner={owner} identity={localIdentity.current} session={session} epoch={epoch} language={language}/>}
   {privateMcpEnabled?<PrivateMcpConsentPanel owner={owner} vaultKey={vaultKey} session={session} epoch={epoch} language={language}/>:<p className="text-xs">{tr("தனிப்பட்ட MCP ஒப்புதல் அம்சம் சூப்பர் நிர்வாகியால் முடக்கப்பட்டுள்ளது.","Private MCP consent is disabled by the Super Admin.")}</p>}
-  <p className="text-xs">{tr("இது அடையாள அடித்தளம் மட்டுமே. Signaling, peer discovery, WebRTC செய்தி/குரல்/வீடியோ, கோப்பு அல்லது திரைப் பகிர்வு இன்னும் இயக்கப்படவில்லை. தனிப்பட்ட விசை எப்போதும் சேவையகத்துக்கு அனுப்பப்படாது.","This is the identity foundation only. Signaling, peer discovery, WebRTC messaging/voice/video, file transfer and screen sharing are not enabled yet. The private key is never sent to the server.")}</p>
+  <p className="text-xs">{tr("இணைப்பு சோதனை கையொப்பமிட்ட குறுகியகால ping/pong மட்டுமே. WebRTC ஊடகம், chat, கோப்பு/திரைப் பகிர்வு இன்னும் செயல்படுத்தப்படவில்லை. தனிப்பட்ட விசை எப்போதும் சேவையகத்துக்கு அனுப்பப்படாது.","Connection testing currently uses signed short-lived ping/pong only. WebRTC media, chat, file transfer and screen sharing are not implemented. The private key is never sent to the server.")}</p>
  </section>;
 }
