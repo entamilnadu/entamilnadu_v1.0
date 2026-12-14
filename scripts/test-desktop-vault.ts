@@ -3,6 +3,7 @@ import "fake-indexeddb/auto";
 import {webcrypto} from "node:crypto";
 import {createVaultKeys,unlockVault,changeVaultPassword} from "../lib/desktop-vault/crypto";
 import {createVault,loadVault,saveVault,readVault,restoreVault,replaceVaultEnvelope} from "../lib/desktop-vault/storage";
+import {exportVaultBackup,inspectVaultBackup} from "../lib/desktop-vault/backup";
 import {VaultSession} from "../lib/desktop-vault/session";
 if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
 async function main(){
@@ -16,6 +17,12 @@ async function main(){
  await assert.rejects(loadVault("account-a",{...initial,revision:2},key));
  const updated=await saveVault("account-a",initial,key,{note:"updated"});
  await assert.rejects(saveVault("account-a",initial,key,{}));
+ const backup=exportVaultBackup(updated);
+ assert.ok(!(await backup.text()).includes("updated"));
+ await assert.rejects(inspectVaultBackup("account-b",backup,password));
+ await assert.rejects(inspectVaultBackup("account-a",backup,"wrong"));
+ assert.deepEqual((await inspectVaultBackup("account-a",backup,password)).value,{note:"updated"});
+ await assert.rejects(inspectVaultBackup("account-a",new Blob(["{}"]),password));
  const rotated=await changeVaultPassword(envelope,recoveryKey,nextPassword,true);
  const replaced=await replaceVaultEnvelope("account-a",updated,rotated,key);
  await assert.rejects(unlockVault(replaced.envelope,password));
