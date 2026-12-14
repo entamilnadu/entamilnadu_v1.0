@@ -9,10 +9,12 @@ export default function VaultSettings({owner,language}:{owner:string;language:"t
  const [exists,setExists]=useState<boolean|null>(null),[password,setPassword]=useState(""),[confirm,setConfirm]=useState("");
  const [draft,setDraft]=useState<Draft|null>(null),[ack,setAck]=useState(false),[unlocked,setUnlocked]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  const [recover,setRecover]=useState(false),[newPassword,setNewPassword]=useState("");
+ const [importing,setImporting]=useState(false),[file,setFile]=useState<File|null>(null);
+ const [restore,setRestore]=useState<Awaited<ReturnType<VaultSession["prepareRestore"]>>|null>(null);
  const live=useRef(false),generation=useRef(0);
  useEffect(()=>{
   live.current=true;
-  const detach=bindVaultLock(session,()=>{generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);});
+  const detach=bindVaultLock(session,()=>{generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);});
   readVault(owner).then(v=>{if(live.current)setExists(!!v);}).catch(()=>{if(live.current)setError(true);});
   return ()=>{live.current=false;generation.current++;detach();};
  },[owner,session]);
@@ -27,6 +29,27 @@ export default function VaultSettings({owner,language}:{owner:string;language:"t
    else{const pending=session.prepareInitialization(secret,{version:1}),g=generation.current;const next=await pending;if(live.current&&g===generation.current)setDraft(next);}
   }catch{if(live.current)setError(true);}
   finally{if(live.current)setBusy(false);}
+ }
+ async function download(){
+  try{const blob=await session.exportBackup();if(!live.current||!session.unlocked)return;
+   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="desktop-vault-encrypted.json";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch{if(live.current)setError(true);}
+ }
+ async function inspect(){
+  if(!file||busy)return;
+  setBusy(true);setError(false);
+  try{const pending=session.prepareRestore(file,password,value=>{
+   if(!value||typeof value!=="object"||Array.isArray(value)||(value as {version?:unknown}).version!==1)throw Error("Unsupported vault data");
+  }),g=generation.current;const next=await pending;if(live.current&&g===generation.current)setRestore(next);}
+  catch{if(live.current)setError(true);}
+  finally{if(live.current)setBusy(false);}
+ }
+ async function applyRestore(){
+  if(!restore||busy)return;
+  setBusy(true);setError(false);
+  try{await restore.commit(true);}
+  catch{if(live.current)setError(true);}
+  finally{if(live.current){session.lock();try{const current=await readVault(owner);if(live.current)setExists(!!current);}catch{if(live.current)setError(true);}if(live.current)setBusy(false);}}
  }
  async function reset(){
   if(busy||newPassword.length<12||newPassword!==confirm){setError(true);return;}
@@ -47,7 +70,7 @@ export default function VaultSettings({owner,language}:{owner:string;language:"t
  <h3 className="font-semibold">{tr("மறையாக்கப் பெட்டகம்","Encrypted vault")}</h3>
  <p>{tr("சோதனை அம்சம். முக்கியத் தகவல்களைச் சேமிக்க வேண்டாம்.","Experimental. Do not store sensitive data.")}</p>
  {error&&<p role="alert">{tr("செயல் தோல்வியடைந்தது. மீண்டும் முயலவும்.","Operation failed. Check credentials or reopen settings.")}</p>}
- {exists===null?<p>{tr("சரிபார்க்கப்படுகிறது","Checking storage")}</p>:unlocked?<button onClick={()=>session.lock()}>{tr("பூட்டு","Lock vault")}</button>:draft?<div className="space-y-2">
+ {exists===null?<p>{tr("சரிபார்க்கப்படுகிறது","Checking storage")}</p>:unlocked?<div><button onClick={()=>session.lock()}>{tr("பூட்டு","Lock vault")}</button>{" "}<button onClick={()=>void download()}>{tr("காப்புப்பிரதி பதிவிறக்கு","Download encrypted backup")}</button></div>:restore?<div className="space-y-2"><p>{tr("காப்புப்பிரதியை மீட்டமைக்கவா? தற்போதைய தரவு மாற்றப்படும்.","Restore this backup? Existing vault data will be replaced.")}</p><p>{tr("காப்புப்பிரதியின் கடவுச்சொல் மீண்டும் பயன்படும்.","The backup password will become active.")}</p><button disabled={busy} onClick={()=>void applyRestore()}>{tr("உறுதிசெய்","Confirm restore")}</button>{" "}<button disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></div>:importing?<form onSubmit={e=>{e.preventDefault();void inspect();}} className="space-y-2"><input type="file" accept=".json,application/json" aria-label={tr("காப்புப்பிரதி","Backup file")} onChange={e=>setFile(e.target.files?.[0]??null)} required disabled={busy}/><label className="block">{tr("காப்புப்பிரதி கடவுச்சொல்","Backup password")}<input type="password" className="block w-full border p-2" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label><button disabled={busy||!file} type="submit">{tr("சரிபார்","Inspect backup")}</button>{" "}<button type="button" disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></form>:draft?<div className="space-y-2">
  <p>{tr("மீட்புச் சாவியை பாதுகாப்பாகச் சேமிக்கவும்.","Save this recovery key securely before continuing.")}</p>
  <code className="block break-all select-all">{draft.recoveryKey}</code>
  <label className="block"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/> {tr("சாவியைச் சேமித்தேன்","I saved the recovery key")}</label>
@@ -61,6 +84,7 @@ export default function VaultSettings({owner,language}:{owner:string;language:"t
  <label className="block">{tr("கடவுச்சொல்","Vault password")}<input className="block w-full border p-2" type="password" autoComplete={exists?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label>
  {!exists&&<label className="block">{tr("கடவுச்சொல்லை உறுதிசெய் (12 எழுத்துகள்)","Confirm password (12 characters minimum)")}<input className="block w-full border p-2" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required disabled={busy}/></label>}
  <button disabled={busy} type="submit">{exists?tr("திற","Unlock"):tr("தயார் செய்","Prepare vault")}</button>
+ <button type="button" disabled={busy} onClick={()=>{session.lock();setImporting(true);}}>{tr("காப்புப்பிரதியை மீட்டமை","Restore encrypted backup")}</button>{" "}
  {exists&&<button type="button" disabled={busy} onClick={()=>{session.lock();setRecover(true);}}>{tr("கடவுச்சொல் மறந்துவிட்டதா?","Forgot vault password?")}</button>}
  </form>}
  </section>;

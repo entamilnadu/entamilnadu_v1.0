@@ -1,5 +1,6 @@
+import {exportVaultBackup,inspectVaultBackup} from "./backup";
 import {unlockVault,createVaultKeys,changeVaultPassword} from "./crypto";
-import {createVault,replaceVaultEnvelope,readVault,loadVault,saveVault,type VaultSnapshot} from "./storage";
+import {createVault,restoreVault,replaceVaultEnvelope,readVault,loadVault,saveVault,type VaultSnapshot} from "./storage";
 
 /** One instance per mounted, verified account. Never persist the key. */
 export class VaultSession {
@@ -39,6 +40,25 @@ export class VaultSession {
   if(epoch!==this.epoch)throw new Error("Session locked");
   this.key=key;this.snapshot=snapshot;this.deadline=Date.now()+this.idleMs;
   return value;
+ }
+ async exportBackup(){
+  if(!this.unlocked||!this.snapshot)throw new Error("Vault locked");
+  return exportVaultBackup(this.snapshot);
+ }
+ async prepareRestore(file:Blob,password:string,validate:(value:unknown)=>void){
+  this.lock();
+  const epoch=this.epoch;
+  const current=await readVault(this.owner);
+  const inspected=await inspectVaultBackup(this.owner,file,password);
+  validate(inspected.value);
+  if(epoch!==this.epoch)throw new Error("Session locked");
+  let used=false;
+  return {revision:inspected.snapshot.revision,replacesExisting:!!current,commit:async(confirmed:boolean)=>{
+   if(!confirmed||used||epoch!==this.epoch)throw new Error("Restore cancelled");
+   used=true;
+   await restoreVault(this.owner,inspected.snapshot,inspected.key,current?.revision??null,validate);
+   if(epoch!==this.epoch)throw new Error("Session locked during restore");
+  }};
  }
  async resetPassword(secret:string,newPassword:string,recover=false){
   this.lock();
