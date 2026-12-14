@@ -57,6 +57,9 @@ export default function ExternalWasmPanel({owner,language,manifest,mode,onReadyC
    await currentApproval(control.signal);
    if(!session.current?.isOpen()||control.signal.aborted||task!==generation.current)throw Error("Worker closed");
    const result=await executeInference<string>({mode,sensitivity:"private",offlineReady:true,sharedApproved:false,cloudApproved:false,consentNetwork:false},input,control.signal,{Offline:session.current});
+   if(!live.current||control.signal.aborted||task!==generation.current)return;
+   // A model revoked during execution must not publish its output to the Desktop.
+   await currentApproval(control.signal);
    if(live.current&&!control.signal.aborted&&task===generation.current)setOutput(result);
   }catch(e){
    if(live.current&&task===generation.current){

@@ -53,7 +53,7 @@ export async function prepareApprovedWasm(owner:string,manifest:ApprovedModel,ap
  return {isOpen:()=>!closed,close,async run(text,requestSignal){
   if(!text.trim()||new TextEncoder().encode(text).length>2048)throw Error("WASM prompt must be 1–2048 bytes");
   const result=await ask("run",text,requestSignal);
-  if(result.length>8192)throw Error("WASM response too large");
+  if(result.length>8192){close();throw Error("WASM response too large");}
   return result;
  }};
 }

@@ -62,3 +62,9 @@ Fixed document test UUID and supported restoring encrypted document records from
 - The bilingual Desktop WASM panel now checks server approval **again after** potentially slow worker compilation, before showing readiness. A revoked model, hidden tab, explicit cancel, or failed request closes the worker, aborts ongoing work, clears ephemeral prompt/output, and invalidates older async completions with a generation token. Inference remains offline only (AUTO/Offline) with no network prompt transmission.
 - Extended `scripts/test-ai-wasm.ts` to reject forged model labels/URLs before creating a worker and to cover abort while worker initialization is pending. Existing CI test gate covers full regression.
 - Advanced W02 B04.01, B04.09–14; no milestone marked complete. Browser/device and revoked-model live provider acceptance, actual ONNX/GGUF/LLM inference and TNACC Shared remain pending. No feature flags enabled, no SQL migrations or Vercel deployment.
+
+## 2026-12-14 — W02 offline WASM completion authorization
+- Previous commit `471d4e67` added live source approval before and after worker initialization, prompt cancellation, generation-revocation handling, plus forged-manifest tests.
+- This batch also revalidates Super Admin catalogue **after each execution** before displaying worker output. Permission removed mid-request therefore fails closed; cached bytes alone never grant continuing approval. No user prompt is transmitted by the approval GET.
+- Oversized WASM worker output now terminates the worker session before propagating the error; the existing bilingual UI unloads a failed session and clears transient input/output. W02 B04.01 and B04.09–14 advanced; still no general ONNX/GGUF runner or live TNACC Shared compute.
+- Local dependency test/build unavailable; GitHub CI is the verification gate. Feature flags not changed, Vercel not invoked, and no migration applied.
