@@ -275,3 +275,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - `one2Storefront` is a new default-OFF Super Admin flag dependent on `ourShop`, `instantApps`, `login` and `myDesktop`. Public routes and authenticated management APIs check the server-resolved flag. Payment status remains `unpaid`; seller order transitions cannot change it. No payment collection, settlement verification, refund or inventory mutation is claimed.
 - Added `scripts/test-storefront-orders.ts` for schema/RLS/role/tenant/payment separation and order-transition/quantity/slug policy checks, and wired `pnpm test:storefront` into CI. This is source-level regression coverage; no live Supabase migration, Redis, browser, buyer/seller account or payment provider was exercised. The migration is NOT applied and the feature flag remains OFF.
 - Backlog: B03.06, B03.08 and B03.09 advanced partially, not complete. Remaining: migration review/application; storefront-to-private-inventory synchronization; membership invitation/removal and staff-role management UI; paid slug entitlements/renewals; tracking, delivery and enquiry workflows; verified payment/refund webhooks; browser acceptance and operational monitoring.
+
+
+## 2026-12-15 — W05 catalog lifecycle progression
+- Seller catalog now supports authenticated manager edits and deactivate/reactivate operations without deleting historical item records. Public order creation continues to select only active items and snapshots item name/type/price, preserving existing order history when catalog details change.
+- B03.06/B03.09 advanced; no completion claim pending manual migration, live RLS validation and browser buyer/seller acceptance.
