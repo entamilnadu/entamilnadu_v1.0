@@ -51,6 +51,28 @@ export async function hasAccountDocumentRecords(owner:string):Promise<boolean>{
   };
  });
 }
-export async function requestVaultPersistence(){
- try{return await navigator.storage.persisted()||await navigator.storage.persist();}catch{return false;}
+export type VaultStorageManagerLike={persisted?:()=>Promise<boolean>;persist?:()=>Promise<boolean>;estimate?:()=>Promise<{quota?:number;usage?:number}>};
+export type VaultStorageStatus={persisted:boolean|null;quota:number|null;usage:number|null;available:number|null};
+function storageManager(injected?:VaultStorageManagerLike):VaultStorageManagerLike|undefined{
+ if(injected)return injected;
+ try{return typeof navigator!=="undefined"?navigator.storage:undefined;}catch{return undefined;}
+}
+/** Read browser storage protection and capacity without touching encrypted records. */
+export async function inspectVaultStorage(injected?:VaultStorageManagerLike):Promise<VaultStorageStatus>{
+ const manager=storageManager(injected);
+ if(!manager)return {persisted:null,quota:null,usage:null,available:null};
+ let persisted:boolean|null=null,quota:number|null=null,usage:number|null=null;
+ try{if(manager.persisted)persisted=await manager.persisted();}catch{}
+ try{const estimate=manager.estimate?await manager.estimate():{};
+  if(typeof estimate.quota==="number"&&Number.isFinite(estimate.quota)&&estimate.quota>=0)quota=Math.floor(estimate.quota);
+  if(typeof estimate.usage==="number"&&Number.isFinite(estimate.usage)&&estimate.usage>=0)usage=Math.floor(estimate.usage);
+ }catch{}
+ return {persisted,quota,usage,available:quota!==null&&usage!==null?Math.max(0,quota-usage):null};
+}
+/** Must be called from an explicit user gesture; browsers may decline the request. */
+export async function requestVaultPersistence(injected?:VaultStorageManagerLike):Promise<boolean>{
+ const manager=storageManager(injected);
+ if(!manager?.persist)return false;
+ try{if(manager.persisted&&await manager.persisted())return true;}catch{}
+ try{return await manager.persist();}catch{return false;}
 }

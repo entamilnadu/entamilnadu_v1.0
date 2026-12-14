@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {VaultSession,bindVaultLock} from "@/lib/desktop-vault/session";
-import {readVault,hasAccountDocumentRecords} from "@/lib/desktop-vault/storage";
+import {readVault,hasAccountDocumentRecords,inspectVaultStorage,requestVaultPersistence,type VaultStorageStatus} from "@/lib/desktop-vault/storage";
 type Draft=Awaited<ReturnType<VaultSession["prepareInitialization"]>>;
 export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDocuments=false}:{owner:string;language:"ta"|"en";onDocumentKey?:(key:CryptoKey|null,session?:VaultSession)=>void;hasUnsavedDocuments?:boolean}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
@@ -12,6 +12,7 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  const [importing,setImporting]=useState(false),[file,setFile]=useState<File|null>(null);
  const [restore,setRestore]=useState<Awaited<ReturnType<VaultSession["prepareRestore"]>>|null>(null);
  const [restoreBlocked,setRestoreBlocked]=useState(false);
+ const [storageStatus,setStorageStatus]=useState<VaultStorageStatus|null>(null),[storageBusy,setStorageBusy]=useState(false),[storageMessage,setStorageMessage]=useState("");
  const [docFile,setDocFile]=useState<File|null>(null);
  const [docDraft,setDocDraft]=useState<Awaited<ReturnType<VaultSession["prepareDocumentImport"]>>|null>(null);
  const [docMessage,setDocMessage]=useState("");
@@ -25,6 +26,23 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
   readVault(owner).then(v=>{if(live.current)setExists(!!v);}).catch(()=>{if(live.current)setError(true);});
   return ()=>{live.current=false;generation.current++;detach();onDocumentKey?.(null);};
  },[owner,session]);
+ useEffect(()=>{
+  if(!unlocked){setStorageStatus(null);setStorageMessage("");return;}
+  let active=true;
+  void inspectVaultStorage().then(status=>{if(active)setStorageStatus(status);});
+  return ()=>{active=false;};
+ },[unlocked]);
+ async function protectStorage(){
+  if(storageBusy)return;
+  const epoch=session.accessEpoch;if(epoch===null)return;
+  setStorageBusy(true);setStorageMessage("");
+  try{
+   const granted=await requestVaultPersistence();
+   const status=await inspectVaultStorage();
+   if(live.current&&session.isCurrentEpoch(epoch)){setStorageStatus(status);setStorageMessage(granted?tr("இந்த உலாவி சேமிப்பை நீக்காமல் பாதுகாக்க முயலும்; காப்புப்பிரதி இன்னும் அவசியம்.","The browser will try to retain this site data; backups are still required."):tr("உலாவி நிரந்தர சேமிப்பை வழங்கவில்லை. மறையாக்கக் காப்பைத் தனியாக வைத்திருங்கள்.","The browser did not grant persistent storage. Keep an encrypted backup separately."));}
+  }finally{if(live.current)setStorageBusy(false);}
+ }
+ function formatStorageBytes(value:number|null){if(value===null)return tr("தெரியவில்லை","Unavailable");if(value<1024*1024)return Math.round(value/1024)+" KB";return (value/(1024*1024)).toFixed(1)+" MB";}
  async function submit(){
   if(busy||exists===null)return;
   const secret=password;
@@ -160,6 +178,15 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  <button type="button" disabled={busy||hasUnsavedDocuments} onClick={()=>void downloadDocuments()}>{tr("மறையாக்க ஆவண காப்பு","Download encrypted documents")}</button>
  <button type="button" disabled={busy||hasUnsavedDocuments} onClick={()=>void downloadComplete()}>{tr("முழு மறையாக்கக் காப்பு","Download complete encrypted backup")}</button>
  </div>
+ <section className="rounded-lg border border-line p-3 text-sm" aria-label={tr("உலாவி சேமிப்பு நிலை","Browser storage status")}>
+  <p className="font-medium">{tr("உலாவி சேமிப்பு பாதுகாப்பு","Browser storage protection")}</p>
+  <p>{tr("நிலையான சேமிப்பு: ","Persistent storage: ")}{storageStatus?.persisted===true?tr("வழங்கப்பட்டது","Granted"):storageStatus?.persisted===false?tr("வழங்கப்படவில்லை","Not granted"):tr("ஆதரவு இல்லை / தெரியவில்லை","Unsupported / unknown")}</p>
+  <p>{tr("பயன்பாடு / மதிப்பிடப்பட்ட இடம்: ","Usage / estimated quota: ")}{formatStorageBytes(storageStatus?.usage??null)} / {formatStorageBytes(storageStatus?.quota??null)}</p>
+  <p>{tr("மதிப்பிடப்பட்ட மீதம்: ","Estimated available: ")}{formatStorageBytes(storageStatus?.available??null)}</p>
+  <button type="button" disabled={storageBusy||storageStatus?.persisted===true} onClick={()=>void protectStorage()}>{storageBusy?tr("சரிபார்க்கிறது…","Checking…"):tr("சேமிப்பைப் பாதுகாக்கக் கோரு","Request persistent storage")}</button>
+  {storageMessage&&<p role="status">{storageMessage}</p>}
+  <p className="text-xs text-mutedink">{tr("உலாவி இந்தக் கோரிக்கையை நிராகரிக்கலாம் அல்லது பின்னர் தரவை நீக்கலாம். இது காப்புப்பிரதிக்கு மாற்றாகாது.","Browsers may deny this request or still clear data later. This is not a backup.")}</p>
+ </section>
  <p className="text-sm">{tr("சேமிக்கப்படாத ஆவண மாற்றங்களை முதலில் சேமிக்கவும். மீட்பு அதே கணக்கு மற்றும் கடவுச்சொல்லுடன் மட்டுமே இயலும்.","Save pending document edits first. Recovery requires the same account and vault password.")}</p>
  {hasUnsavedDocuments&&<p role="status">{tr("சேமிக்காத ஆவணங்கள் உள்ளதால் ஆவணக் காப்பு நிறுத்தப்பட்டுள்ளது.","Document backups disabled until unsaved edits are saved.")}</p>}
  {docMessage&&<p role="status">{docMessage}</p>}

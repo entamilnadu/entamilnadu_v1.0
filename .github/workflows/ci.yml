@@ -21,6 +21,7 @@ jobs:
       - run: pnpm exec tsx scripts/test-csv.ts
       - run: pnpm test:desktop
       - run: pnpm test:desktop-vault
+      - run: pnpm test:desktop-storage
       - run: pnpm test:desktop-identity
       - run: pnpm test:my-connect
       - run: pnpm test:private-mcp

@@ -15,6 +15,7 @@
     "test:shop-storage": "tsx scripts/test-our-shop-storage.ts",
     "test:desktop": "tsc --strict --skipLibCheck --target ES2020 --module commonjs --outDir tests/desktop/build app/my-desktop/window-geometry.ts app/my-desktop/window-state.ts app/my-desktop/launcher-preferences.ts && node tests/desktop/window-geometry.test.cjs && node tests/desktop/window-state.test.cjs && node tests/desktop/launcher-preferences.test.cjs && pnpm test:desktop-tool-policy",
     "test:desktop-vault": "tsx scripts/test-desktop-vault.ts",
+    "test:desktop-storage": "tsx scripts/test-desktop-storage.ts",
     "test:account-documents": "tsx scripts/test-account-document-storage.ts",
     "test:account-shop": "tsx scripts/test-account-shop-storage.ts",
     "test:desktop-tool-policy": "tsx scripts/test-desktop-tool-policy.ts",

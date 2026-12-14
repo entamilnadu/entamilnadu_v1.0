@@ -175,3 +175,9 @@ W05 additional work: append-only manual refund journal, stock/net-sales/cashbook
 - Added complete-package encrypted document retry under the existing unlocked vault after interrupted recovery; current AES-GCM key must authenticate the archive; no document overwrite or public upload.
 - Source mapping: existing `lib/desktop-vault/session.ts`, `lib/tamil-docs/account-backup.ts`, `lib/tamil-docs/account-storage.ts` and `app/my-desktop/VaultSettings.tsx`; no new platform or DB tables. B03.02–03 and B01.07/B06.01 advanced; real browser/device recovery remains pending. No flags or Vercel changes.
 - Local dependency install, TypeScript, full Next.js build and browser E2E unavailable in the execution container (GitHub clone network denied). CI verdict must be checked after consolidated push.
+
+
+## 2026-12-14 — W01 browser storage eviction and capacity controls
+- Connected the existing storage-persistence helper to encrypted Desktop vault settings as an explicit user-gesture action. The UI reports whether the browser granted persistent storage and displays best-effort origin usage/quota estimates; unsupported APIs, denied requests and estimate failures degrade to an unknown state.
+- The request is never automatic and does not change encryption, account authorization or feature flags. The UI explicitly warns that persistence is not a backup and browsers may still evict data; the existing encrypted complete-backup flow remains required.
+- Added deterministic tests for granted/denied/already-persisted requests, unavailable APIs, quota failures, malformed estimates and exhausted quota; added the suite to GitHub CI. Real browser eviction/quota behavior and device acceptance remain pending.

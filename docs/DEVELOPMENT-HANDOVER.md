@@ -554,3 +554,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Feed item IDs are now reserved only after publication, verification and expiry checks pass. A future/expired first occurrence can no longer suppress a later eligible revision with the same ID.
 - Added a regression fixture with a future-dated duplicate preceding a valid corrected notice. The parser must retain the valid notice and count the rejected future entry as filtered.
 - This is parser/test coverage only; it does not change external feed content or publishing. W07 still requires reliable source updates, editorial review, full district coverage and browser E2E.
+
+
+## 2026-12-14 — W01 browser storage durability controls
+- Added explicit, bilingual persistent-storage request and best-effort quota/usage diagnostics to the existing encrypted Desktop vault settings. The request is user initiated; no automatic browser prompt or feature-gate change. Unsupported/denied APIs are handled without blocking vault access.
+- Browser persistence is only an eviction-resistance request, not a guarantee or backup. The UI directs users to retain the existing ciphertext-only complete recovery package. No server upload, schema, migration, OAuth or Vercel deployment.
+- Added scripts/test-desktop-storage.ts and CI step pnpm test:desktop-storage for persistence grant/denial, idempotence, unavailable APIs, estimate failures and quota exhaustion. GitHub CI after this commit is the required validation; real browser quota/eviction and cross-device recovery remain outstanding.
