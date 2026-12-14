@@ -527,3 +527,11 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Added a bounded GGUF v2/v3 fixed-header parser before Wllama receives the downloaded model. Rejects truncated/invalid magic, unsupported versions and pathological tensor/metadata counts; SHA-256 remains incremental and the complete immutable Super Admin manifest is still revalidated.
 - Expanded `scripts/test-ai-gguf.ts` with valid v3, truncated header, unsupported version, pathological count and wrong-version fixtures. These are deterministic synthetic fixtures, not model-quality or browser tests.
 - W02 B04.09–14 advanced; real model download/inference, cancellation under browser memory pressure, Tamil/English quality, OPFS eviction and device acceptance remain open. No catalogue approval, flag change, SQL migration or deployment.
+
+## 2026-12-14 — W04 dual-era Streamable HTTP implementation
+- Baseline main: 4055cf619afd8fc6c476db1e2650851447ac5ba1; post-W03 main CI run 49329196970 passed both jobs.
+- Current MCP protocol moved to 2026-07-28 modern per-request metadata; retained 2025-11-25 legacy initialize compatibility. Added server/discover, required version/client-capability metadata, MCP-Protocol-Version/Mcp-Method/Mcp-Name header matching and specification errors -32020/-32022.
+- tools/call now streams a final JSON-RPC result as request-scoped SSE; tools/list/discover/ping return JSON. Legacy mode remains stateless (no session ID minted); GET and DELETE return 405. Current 2026 protocol is stateless by design.
+- Public MCP endpoint now supports non-credentialed CORS for browser clients; REST API remains same-origin. Redis quota and feature flags remain required.
+- CI tests cover modern/legacy requests, version negotiation, header mismatch, discovery, SSE, CORS, pagination and security. No live MCP Inspector test yet. Resources, prompts, subscriptions and private MCP transport remain unsupported. W04 remains partial.
+

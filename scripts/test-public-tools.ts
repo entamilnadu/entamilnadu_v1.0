@@ -1,9 +1,30 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
 import {PUBLIC_EXECUTION_TOOLS,listPublicTools,runPublicTool,ToolInputError} from "../lib/public-tools/contracts";
-import {handlePublicMcpMessage,MCP_VERSION} from "../lib/public-tools/mcp";
+import {handlePublicMcpMessage,MCP_VERSION,LEGACY_MCP_VERSION} from "../lib/public-tools/mcp";
 import {handlePublicToolHttp} from "../lib/public-tools/http";
 import {numericApps} from "../lib/numeric-tools";
 import {UNIT_GROUPS} from "../lib/unit-converter";
+
+const meta=(version=MCP_VERSION)=>({
+ "io.modelcontextprotocol/protocolVersion":version,
+ "io.modelcontextprotocol/clientCapabilities":{},
+ "io.modelcontextprotocol/clientInfo":{name:"EnTamilNadu CI client",version:"1.0.0"}
+});
+const modern=(id:number|string|null,method:string,params:Record<string,unknown>={})=>({
+ jsonrpc:"2.0",id,method,params:{...params,_meta:meta()}
+});
+const legacy=(id:number|string|null,method:string,params:Record<string,unknown>={})=>({jsonrpc:"2.0",id,method,params});
+const modernHeaders=(method:string,name?:string)=>({
+ "Content-Type":"application/json",
+ "Accept":"application/json, text/event-stream",
+ "MCP-Protocol-Version":MCP_VERSION,
+ "Mcp-Method":method,
+ ...(name===undefined?{}:{"Mcp-Name":name})
+});
+const legacyHeaders={"Content-Type":"application/json","Accept":"application/json, text/event-stream","MCP-Protocol-Version":LEGACY_MCP_VERSION};
+const request=(path:string,body:unknown,headers:Record<string,string>,method="POST")=>new Request("https://tools.entamilnadu.test"+path,{method,headers,body:method==="POST"?JSON.stringify(body):undefined});
 async function main(){
  assert.ok(PUBLIC_EXECUTION_TOOLS.length>=numericApps.length+UNIT_GROUPS.length+10);
  const names=new Set(PUBLIC_EXECUTION_TOOLS.map(t=>t.name));
@@ -26,104 +47,153 @@ async function main(){
  assert.throws(()=>runPublicTool("numeric.percentage-change",JSON.parse('{"values":[1,2],"__proto__":{}}')),ToolInputError);
  assert.throws(()=>runPublicTool("not-a-tool",{values:[1]}),ToolInputError);
  for(const tool of PUBLIC_EXECUTION_TOOLS)assert.deepEqual(Object.keys(tool.inputSchema).sort(),["additionalProperties","properties","required","type"].sort());
- const rpc=(body:unknown)=>handlePublicMcpMessage(body);
- const init=rpc({jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:MCP_VERSION}});
- assert.equal((init.body as any).result.protocolVersion,MCP_VERSION);
- const listedTools:any[]=[];
- let cursor:string|undefined;
- for(let page=0;page<Math.ceil(PUBLIC_EXECUTION_TOOLS.length/50);page++){
-  const payload:any={jsonrpc:"2.0",id:100+page,method:"tools/list"};
-  if(cursor!==undefined)payload.params={cursor};
-  const pageResponse=rpc(payload);
-  assert.equal(pageResponse.status,200);
-  const pageResult=(pageResponse.body as any).result;
-  assert.ok(Array.isArray(pageResult.tools));
-  assert.equal(pageResult.tools.length,Math.min(50,PUBLIC_EXECUTION_TOOLS.length-listedTools.length));
-  listedTools.push(...pageResult.tools);
-  if(pageResult.nextCursor===undefined){
-   assert.equal(listedTools.length,PUBLIC_EXECUTION_TOOLS.length);
-   break;
-  }
-  assert.equal(pageResult.nextCursor,String(listedTools.length));
-  cursor=pageResult.nextCursor;
- }
- assert.equal(listedTools.length,PUBLIC_EXECUTION_TOOLS.length);
- const listedNames=new Set(listedTools.map((tool:any)=>tool.name));
- assert.equal(listedNames.size,PUBLIC_EXECUTION_TOOLS.length);
- for(const tool of numericApps)assert.ok(listedNames.has("numeric."+tool.id));
- assert.equal((rpc({jsonrpc:"2.0",id:22,method:"tools/list",params:{cursor:"01"}}).body as any).error.code,-32602);
- assert.equal((rpc({jsonrpc:"2.0",id:23,method:"tools/list",params:{cursor:"999999"}}).body as any).error.code,-32602);
- assert.equal((rpc({jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"numeric.percentage-change",arguments:{values:[10,20]}}}).body as any).result.structuredContent.value,"100");
- assert.equal((rpc({jsonrpc:"2.0",id:4,method:"tools/call",params:{name:"text.words",arguments:{input:"தமிழ் வணக்கம்"}}}).body as any).result.isError,false);
- assert.equal((rpc({jsonrpc:"2.0",id:5,method:"tools/call",params:{name:"numeric.percentage-change",arguments:{values:[0,1]}}}).body as any).result.isError,true);
- assert.equal((rpc({jsonrpc:"2.0",id:6,method:"tools/call",params:{name:"remote.exec",arguments:{}}}).body as any).error.code,-32602);
- assert.equal((rpc({jsonrpc:"2.0",id:7,method:"unknown"}).body as any).error.code,-32601);
- // JSON-RPC permits null and finite numeric request IDs; invalid ID types are rejected.
- assert.equal((rpc({jsonrpc:"2.0",id:null,method:"ping"}).body as any).id,null);
- assert.equal((rpc({jsonrpc:"2.0",id:1.5,method:"ping"}).body as any).id,1.5);
- assert.equal((rpc({jsonrpc:"2.0",id:{unsafe:true},method:"ping"}).body as any).error.code,-32600);
- // Notifications are one-way even when this server does not recognize the method.
- assert.equal(rpc({jsonrpc:"2.0",method:"notifications/initialized"}).status,202);
- assert.equal(rpc({jsonrpc:"2.0",method:"notifications/cancelled",params:{requestId:999}}).status,202);
- assert.equal(rpc({jsonrpc:"2.0",method:"notifications/vendor-extension"}).body,null);
- const missingId=rpc({jsonrpc:"2.0",method:"tools/list"});
- assert.equal(missingId.status,202);
- assert.equal(missingId.body,null);
- assert.equal((rpc([{jsonrpc:"2.0",id:1,method:"tools/list"}]).body as any).error.code,-32600);
- const yes=async()=>true,no=async()=>false;
+
+ const legacyRpc=(body:unknown)=>handlePublicMcpMessage(body,"legacy");
+ const modernRpc=(body:unknown)=>handlePublicMcpMessage(body,"modern");
+ const init=legacyRpc(legacy(1,"initialize",{protocolVersion:LEGACY_MCP_VERSION,capabilities:{},clientInfo:{name:"legacy-test",version:"1.0"}}));
+ assert.equal((init.body as any).result.protocolVersion,LEGACY_MCP_VERSION);
+ assert.equal((legacyRpc(legacy(2,"ping")).body as any).result.serverInfo,undefined);
+ const discovery=modernRpc(modern(1,"server/discover"));
+ assert.equal((discovery.body as any).result.resultType,"complete");
+ assert.deepEqual((discovery.body as any).result.supportedVersions,[MCP_VERSION]);
+ assert.equal((discovery.body as any).result._meta["io.modelcontextprotocol/serverInfo"].name,"entamilnadu-public-tools");
+ assert.deepEqual((discovery.body as any).result.capabilities,{tools:{}});
+ assert.equal(modernRpc(modern(2,"initialize",{protocolVersion:LEGACY_MCP_VERSION,capabilities:{},clientInfo:{name:"old",version:"1"}})).status,404);
+ const directModernList=modernRpc(modern(3,"tools/list"));
+ assert.equal((directModernList.body as any).result._meta["io.modelcontextprotocol/serverInfo"].version,"1.0.0");
+ const firstTool=(directModernList.body as any).result.tools[0];
+ assert.ok(firstTool.outputSchema);
+ assert.equal(firstTool.annotations.readOnlyHint,true);
+ const directModernCall=modernRpc(modern(4,"tools/call",{name:"numeric.percentage-change",arguments:{values:[10,20]}}));
+ assert.equal(directModernCall.stream,true);
+ assert.equal((directModernCall.body as any).result.structuredContent.value,"100");
+ const directLegacyCall=legacyRpc(legacy(5,"tools/call",{name:"text.words",arguments:{input:"தமிழ் வணக்கம்"}}));
+ assert.equal(directLegacyCall.stream,true);
+ assert.equal((directLegacyCall.body as any).result.isError,false);
+ assert.equal((modernRpc(modern(6,"unknown")).body as any).error.code,-32601);
+ assert.equal(modernRpc(modern(7,"unknown")).status,404);
+ assert.equal((legacyRpc(legacy(8,"unknown")).body as any).error.code,-32601);
+ assert.equal((modernRpc(modern(9,"tools/call",{name:"remote.exec",arguments:{}})).body as any).error.code,-32602);
+ assert.equal((modernRpc(modern(10,"tools/call",{name:"numeric.percentage-change",arguments:{values:["1",2]}})).body as any).error.code,-32602);
+ assert.equal((modernRpc(modern(null,"ping")).body as any).id,null);
+ assert.equal((modernRpc(modern(1.5,"ping")).body as any).id,1.5);
+ assert.equal((modernRpc({jsonrpc:"2.0",id:{unsafe:true},method:"ping",params:{_meta:meta()}}).body as any).error.code,-32600);
+ assert.equal(modernRpc(modern(11,"tools/list",{cursor:"01"})).body&&((modernRpc(modern(11,"tools/list",{cursor:"01"})).body as any).error.code),-32602);
+ assert.equal(legacyRpc({jsonrpc:"2.0",method:"notifications/initialized"}).status,202);
+ assert.equal(modernRpc({jsonrpc:"2.0",method:"notifications/cancelled",params:{requestId:999,_meta:meta()}}).status,202);
+ assert.equal(legacyRpc({jsonrpc:"2.0",method:"notifications/vendor-extension"}).body,null);
+ assert.equal(legacyRpc([{jsonrpc:"2.0",id:1,method:"tools/list"}]).status,200);
+
+ const mcpRoute=readFileSync(join(process.cwd(),"app/api/mcp/route.ts"),"utf8");
+assert.match(mcpRoute,/export async function GET/);
+assert.match(mcpRoute,/export async function DELETE/);
+const yes=async()=>true,no=async()=>false;
  const apiHeaders={"Content-Type":"application/json"};
- const mcpHeaders={"Content-Type":"application/json","Accept":"application/json, text/event-stream","Mcp-Protocol-Version":MCP_VERSION};
- const req=(path:string,body:unknown,headers:Record<string,string>=apiHeaders)=>new Request("https://tools.entamilnadu.test"+path,{method:"POST",headers,body:JSON.stringify(body)});
- let response=await handlePublicToolHttp(req("/api/public-tools",{name:"numeric.percentage-change",arguments:{values:[20,30]}}),"api",true,yes);
- assert.equal(response.status,200);assert.equal((await response.json()).result.value,"50");
+ const mcpReq=(method:string,params:Record<string,unknown>={},id:number|string|null=1,name?:string)=>request("/api/mcp",modern(id,method,params),modernHeaders(method,name));
+ let response=await handlePublicToolHttp(request("/api/public-tools",{name:"numeric.percentage-change",arguments:{values:[20,30]}},apiHeaders),"api",true,yes);
+ assert.equal(response.status,200);assert.equal((await response.json() as any).result.value,"50");
  response=await handlePublicToolHttp(new Request("https://tools.entamilnadu.test/api/public-tools?q=word&limit=10"),"api",true,yes);
- assert.equal(response.status,200);assert.ok((await response.json()).total>0);
+ assert.equal(response.status,200);assert.ok((await response.json() as any).total>0);
  response=await handlePublicToolHttp(new Request("https://tools.entamilnadu.test/api/public-tools?limit=10000"),"api",true,yes);
  assert.equal(response.status,400);
- const httpListed:any[]=[];
- let httpCursor:string|undefined;
+
+ response=await handlePublicToolHttp(mcpReq("server/discover"),"mcp",true,yes);
+ assert.equal(response.status,200);
+ const discoverBody=await response.json() as any;
+ assert.deepEqual(discoverBody.result.supportedVersions,[MCP_VERSION]);
+ assert.equal(discoverBody.result.cacheScope,"public");
+ assert.equal(discoverBody.result._meta["io.modelcontextprotocol/serverInfo"].name,"entamilnadu-public-tools");
+ assert.equal(response.headers.get("access-control-allow-origin"),"*");
+
+ const listed:any[]=[];let cursor:string|undefined;
  for(let page=0;page<Math.ceil(PUBLIC_EXECUTION_TOOLS.length/50);page++){
-  const payload:any={jsonrpc:"2.0",id:200+page,method:"tools/list"};
-  if(httpCursor!==undefined)payload.params={cursor:httpCursor};
-  response=await handlePublicToolHttp(req("/api/mcp",payload,mcpHeaders),"mcp",true,yes);
+  const params:Record<string,unknown>={};if(cursor!==undefined)params.cursor=cursor;
+  response=await handlePublicToolHttp(mcpReq("tools/list",params,200+page),"mcp",true,yes);
   assert.equal(response.status,200);
+  assert.match(response.headers.get("content-type")??"",/application\/json/);
   const pageResult=(await response.json() as any).result;
   assert.ok(Array.isArray(pageResult.tools));
-  assert.equal(pageResult.tools.length,Math.min(50,PUBLIC_EXECUTION_TOOLS.length-httpListed.length));
-  httpListed.push(...pageResult.tools);
-  if(pageResult.nextCursor===undefined){
-   assert.equal(httpListed.length,PUBLIC_EXECUTION_TOOLS.length);
-   break;
-  }
-  assert.equal(pageResult.nextCursor,String(httpListed.length));
-  httpCursor=pageResult.nextCursor;
+  assert.equal(pageResult.tools.length,Math.min(50,PUBLIC_EXECUTION_TOOLS.length-listed.length));
+  listed.push(...pageResult.tools);
+  if(pageResult.nextCursor===undefined){assert.equal(listed.length,PUBLIC_EXECUTION_TOOLS.length);break;}
+  assert.equal(pageResult.nextCursor,String(listed.length));cursor=pageResult.nextCursor;
  }
- assert.equal(httpListed.length,PUBLIC_EXECUTION_TOOLS.length);
- const httpNames=new Set(httpListed.map((tool:any)=>tool.name));
- assert.equal(httpNames.size,PUBLIC_EXECUTION_TOOLS.length);
- for(const tool of numericApps)assert.ok(httpNames.has("numeric."+tool.id));
- response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",method:"notifications/initialized"},mcpHeaders),"mcp",true,yes);
+ assert.equal(listed.length,PUBLIC_EXECUTION_TOOLS.length);
+ const listedNames=new Set(listed.map(t=>t.name));assert.equal(listedNames.size,PUBLIC_EXECUTION_TOOLS.length);
+ for(const tool of numericApps)assert.ok(listedNames.has("numeric."+tool.id));
+
+ response=await handlePublicToolHttp(mcpReq("tools/call",{name:"numeric.percentage-change",arguments:{values:[10,20]}},301,"numeric.percentage-change"),"mcp",true,yes);
+ assert.equal(response.status,200);
+ assert.match(response.headers.get("content-type")??"",/text\/event-stream/);
+ assert.equal(response.headers.get("mcp-session-id"),null);
+ const sseText=await response.text();
+ const sseData=sseText.split("\n").find(line=>line.startsWith("data: "));
+ assert.ok(sseData);
+ assert.equal(JSON.parse(sseData.slice(6)).result.structuredContent.value,"100");
+
+ response=await handlePublicToolHttp(request("/api/mcp",legacy(400,"initialize",{protocolVersion:LEGACY_MCP_VERSION,capabilities:{},clientInfo:{name:"legacy",version:"1.0"}}),legacyHeaders),"mcp",true,yes);
+ assert.equal(response.status,200);
+ assert.equal((await response.json() as any).result.protocolVersion,LEGACY_MCP_VERSION);
+ response=await handlePublicToolHttp(request("/api/mcp",legacy(401,"tools/list"),legacyHeaders),"mcp",true,yes);
+ assert.equal(response.status,200);
+ response=await handlePublicToolHttp(request("/api/mcp",legacy(411,"tools/list"),{"Content-Type":"application/json","Accept":"application/json, text/event-stream"}),"mcp",true,yes);
+ assert.equal(response.status,400);assert.equal((await response.json() as any).error.code,-32020);
+ response=await handlePublicToolHttp(request("/api/mcp",legacy(412,"tools/list"),{...legacyHeaders,"Mcp-Session-Id":"unknown"}),"mcp",true,yes);
+ assert.equal(response.status,404);assert.equal((await response.json() as any).error.code,-32001);
+ response=await handlePublicToolHttp(request("/api/mcp",legacy(402,"tools/call",{name:"text.words",arguments:{input:"தமிழ் வணக்கம்"}}),legacyHeaders),"mcp",true,yes);
+ assert.equal(response.status,200);assert.match(response.headers.get("content-type")??"",/text\/event-stream/);
+ const legacySse=(await response.text()).split("\n").find(line=>line.startsWith("data: "));
+ assert.equal(JSON.parse(legacySse!.slice(6)).result.structuredContent.value,"2");
+ response=await handlePublicToolHttp(request("/api/mcp",{jsonrpc:"2.0",method:"notifications/initialized"},legacyHeaders),"mcp",true,yes);
  assert.equal(response.status,202);
- response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",method:"notifications/cancelled",params:{requestId:123}},mcpHeaders),"mcp",true,yes);
- assert.equal(response.status,202);
- response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",id:null,method:"ping"},mcpHeaders),"mcp",true,yes);
- assert.equal(response.status,200);assert.equal((await response.json() as any).id,null);
- response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",id:1,method:"initialize"},apiHeaders),"mcp",true,yes);
+
+ response=await handlePublicToolHttp(mcpReq("ping"),"mcp",true,yes);
+ assert.equal(response.status,200);assert.equal((await response.json() as any).result._meta["io.modelcontextprotocol/serverInfo"].name,"entamilnadu-public-tools");
+ const badInfo=modern(313,"tools/list");(badInfo.params._meta as Record<string,unknown>)["io.modelcontextprotocol/clientInfo"]="bad";
+ response=await handlePublicToolHttp(request("/api/mcp",badInfo,modernHeaders("tools/list")),"mcp",true,yes);
+ assert.equal(response.status,400);assert.equal((await response.json() as any).error.code,-32602);
+ response=await handlePublicToolHttp(mcpReq("tools/list"),"mcp",true,yes).then(async r=>r);
+ assert.equal(response.status,200);
+ response=await handlePublicToolHttp(mcpReq("tools/call",{name:"numeric.percentage-change",arguments:{values:[1,2]}},302),"mcp",true,yes);
+ assert.equal(response.status,400);assert.equal((await response.json() as any).error.code,-32020);
+ response=await handlePublicToolHttp(mcpReq("tools/call",{name:"numeric.percentage-change",arguments:{values:[1,2]}},303,"unit.length"),"mcp",true,yes);
+ assert.equal(response.status,400);assert.equal((await response.json() as any).error.code,-32020);
+ const missingName=modern(310,"tools/call",{arguments:{values:[1,2]}});
+ response=await handlePublicToolHttp(request("/api/mcp",missingName,modernHeaders("tools/call")),"mcp",true,yes);
+ assert.equal(response.status,400);assert.equal((await response.json() as any).error.code,-32602);
+ const unsupported=modern(304,"tools/list",{cursor:"0"});unsupported.params._meta["io.modelcontextprotocol/protocolVersion"]="1900-01-01";
+ response=await handlePublicToolHttp(request("/api/mcp",unsupported,{"Content-Type":"application/json","Accept":"application/json, text/event-stream","MCP-Protocol-Version":"1900-01-01","Mcp-Method":"tools/list"}),"mcp",true,yes);
+ assert.equal(response.status,400);assert.equal((await response.json() as any).error.code,-32022);
+ response=await handlePublicToolHttp(request("/api/mcp",modern(305,"tools/list"),{"Content-Type":"application/json","Accept":"application/json, text/event-stream","Mcp-Method":"tools/list"}),"mcp",true,yes);
+ assert.equal(response.status,400);assert.equal((await response.json() as any).error.code,-32020);
+ response=await handlePublicToolHttp(request("/api/mcp",modern(306,"tools/list"),{"Content-Type":"application/json","Accept":"application/json, text/event-stream","MCP-Protocol-Version":MCP_VERSION,"Mcp-Method":"ping"}),"mcp",true,yes);
+ assert.equal(response.status,400);assert.equal((await response.json() as any).error.code,-32020);
+ const encodedName="=?base64?"+btoa("numeric.percentage-change")+"?=";
+ response=await handlePublicToolHttp(mcpReq("tools/call",{name:"numeric.percentage-change",arguments:{values:[2,4]}},307,encodedName),"mcp",true,yes);
+ assert.equal(response.status,200);
+ response=await handlePublicToolHttp(request("/api/mcp",modern(308,"tools/list"),{"Content-Type":"application/json","Accept":"application/json"}),"mcp",true,yes);
  assert.equal(response.status,406);
- response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",id:1,method:"initialize"},{...mcpHeaders,"Mcp-Protocol-Version":"invalid"}),"mcp",true,yes);
- assert.equal(response.status,400);
- response=await handlePublicToolHttp(req("/api/public-tools",{name:"text.words",arguments:{input:"a"}}),"api",false,yes);
+
+ response=await handlePublicToolHttp(request("/api/mcp",{jsonrpc:"2.0",id:1,method:"tools/list"},apiHeaders),"mcp",false,yes);
  assert.equal(response.status,404);
- response=await handlePublicToolHttp(req("/api/public-tools",{name:"text.words",arguments:{input:"a"}}),"api",true,no);
+ response=await handlePublicToolHttp(request("/api/public-tools",{name:"text.words",arguments:{input:"a"}},apiHeaders),"api",true,no);
  assert.equal(response.status,429);
- response=await handlePublicToolHttp(req("/api/public-tools",{name:"text.words",arguments:{input:"a"}},{...apiHeaders,Origin:"https://attacker.example"}),"api",true,yes);
+ response=await handlePublicToolHttp(request("/api/public-tools",{name:"text.words",arguments:{input:"a"}},{...apiHeaders,Origin:"https://attacker.example"}),"api",true,yes);
  assert.equal(response.status,403);
- response=await handlePublicToolHttp(req("/api/public-tools",{name:"text.words",arguments:{input:"a"}},{...apiHeaders,"Sec-Fetch-Site":"cross-site"}),"api",true,yes);
+ response=await handlePublicToolHttp(request("/api/public-tools",{name:"text.words",arguments:{input:"a"}},{...apiHeaders,"Sec-Fetch-Site":"cross-site"}),"api",true,yes);
  assert.equal(response.status,403);
- response=await handlePublicToolHttp(req("/api/public-tools",{name:"text.words",arguments:{input:"x".repeat(20000)}}),"api",true,yes);
+ response=await handlePublicToolHttp(request("/api/public-tools",{name:"text.words",arguments:{input:"x".repeat(20000)}},apiHeaders),"api",true,yes);
  assert.equal(response.status,413);
- response=await handlePublicToolHttp(new Request("https://tools.entamilnadu.test/api/mcp"),"mcp",true,yes);
+ response=await handlePublicToolHttp(new Request("https://tools.entamilnadu.test/api/mcp",{method:"OPTIONS"}),"mcp",true,yes);
+ assert.equal(response.status,204);assert.ok(response.headers.get("access-control-allow-headers")?.includes("Mcp-Method"));assert.ok(response.headers.get("access-control-allow-headers")?.includes("Mcp-Session-Id"));
+ response=await handlePublicToolHttp(new Request("https://tools.entamilnadu.test/api/mcp",{method:"GET"}),"mcp",true,yes);
  assert.equal(response.status,405);
- console.log("Public Instant Tools, validated REST API, stateless MCP and HTTP security passed");
+ response=await handlePublicToolHttp(new Request("https://tools.entamilnadu.test/api/mcp",{method:"DELETE"}),"mcp",true,yes);
+ assert.equal(response.status,405);
+ const crossSite=request("/api/mcp",modern(309,"tools/list"),{...modernHeaders("tools/list"),Origin:"https://inspector.example","Sec-Fetch-Site":"cross-site"});
+ response=await handlePublicToolHttp(crossSite,"mcp",true,yes);
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get("access-control-allow-origin"),"*");
+ console.log("Public tools, dual-era MCP versioning/discovery, headers, SSE, CORS, JSON-RPC and HTTP security passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

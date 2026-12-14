@@ -220,3 +220,10 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Added a bounded GGUF v2/v3 fixed-header parser before Wllama receives the downloaded model. Rejects truncated/invalid magic, unsupported versions and pathological tensor/metadata counts; SHA-256 remains incremental and the complete immutable Super Admin manifest is still revalidated.
 - Expanded `scripts/test-ai-gguf.ts` with valid v3, truncated header, unsupported version, pathological count and wrong-version fixtures. These are deterministic synthetic fixtures, not model-quality or browser tests.
 - W02 B04.09–14 advanced; real model download/inference, cancellation under browser memory pressure, Tamil/English quality, OPFS eviction and device acceptance remain open. No catalogue approval, flag change, SQL migration or deployment.
+
+## 2026-12-14 — W04 dual-era Streamable HTTP implementation
+- Upgraded the current MCP protocol to 2026-07-28 and retained 2025-11-25 legacy initialize compatibility. Modern requests validate per-request `_meta` protocolVersion/clientCapabilities, the matching MCP-Protocol-Version header, Mcp-Method and tools/call Mcp-Name (including base64 sentinel encoding); unsupported versions and header mismatches use the specification error codes.
+- Added mandatory server/discover with current supported version, tools capability and serverInfo metadata. Modern result metadata includes serverInfo. tools/call returns request-scoped SSE; discovery/list/ping return JSON. Legacy initialize and stateless calls remain supported; GET/DELETE return 405 and no session ID is minted.
+- Added non-credentialed CORS for the public MCP endpoint only, allowing browser clients/Inspector while keeping REST API same-origin. Rate limiting and feature flags remain in force.
+- No resources/prompts/subscriptions, no private MCP transport, no protocol sessions, no user data. CI tests cover both eras, headers, version negotiation, discovery, SSE, CORS, pagination and HTTP errors. Live third-party Inspector acceptance remains outstanding.
+

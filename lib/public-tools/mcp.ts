@@ -1,51 +1,60 @@
 import {PUBLIC_EXECUTION_TOOLS,runPublicTool,ToolInputError} from "./contracts";
-
-/** MCP Streamable HTTP JSON response subset, 2025-11-25. No SSE, sessions or private tools. */
-export const MCP_VERSION="2025-11-25";
-type RpcId=string|number|null;
-type ParsedRpcId=RpcId|undefined;
-function result(id:RpcId,value:unknown){return {jsonrpc:"2.0",id,result:value};}
-function error(id:RpcId,code:number,message:string){return {jsonrpc:"2.0",id,error:{code,message}};}
+export const MCP_VERSION="2026-07-28";
+export const LEGACY_MCP_VERSION="2025-11-25";
+export const MCP_SUPPORTED_VERSIONS=[MCP_VERSION] as const;
+export const MCP_SERVER_INFO={name:"entamilnadu-public-tools",version:"1.0.0"} as const;
+type RpcId=string|number|null;type ParsedRpcId=RpcId|undefined;
+export type McpEra="modern"|"legacy";
+export type McpOutcome={status:200|202|404;body:unknown|null;stream?:boolean};
+const SERVER_META={"io.modelcontextprotocol/serverInfo":MCP_SERVER_INFO};
+function result(id:RpcId,value:unknown,modern=false){
+ if(modern&&value&&typeof value==="object"&&!Array.isArray(value)){const v=value as Record<string,unknown>;return {jsonrpc:"2.0",id,result:{...v,_meta:{...(v._meta&&typeof v._meta==="object"?v._meta as object:{}),...SERVER_META}}};}
+ return {jsonrpc:"2.0",id,result:value};
+}
+function error(id:RpcId,code:number,message:string,data?:unknown){return {jsonrpc:"2.0",id,error:{code,message,...(data===undefined?{}:{data})}};}
 function identifier(raw:Record<string,unknown>):ParsedRpcId{
  if(!Object.prototype.hasOwnProperty.call(raw,"id"))return undefined;
- if(raw.id===null)return null;
- if(typeof raw.id==="string"&&raw.id.length<=80)return raw.id;
- if(typeof raw.id==="number"&&Number.isFinite(raw.id))return raw.id;
- return undefined;
+ if(raw.id===null)return null;if(typeof raw.id==="string"&&raw.id.length<=80)return raw.id;
+ if(typeof raw.id==="number"&&Number.isFinite(raw.id))return raw.id;return undefined;
 }
-export type McpOutcome={status:200|202;body:unknown|null};
-export function handlePublicMcpMessage(data:unknown):McpOutcome{
- if(!data||typeof data!=="object"||Array.isArray(data))return {status:200,body:error(null,-32600,"Invalid request")};
- const m=data as Record<string,unknown>,id=identifier(m);
- const hasId=Object.prototype.hasOwnProperty.call(m,"id");
- if(m.jsonrpc!=="2.0"||typeof m.method!=="string"||m.method.length>80||m.params!==undefined&&(!m.params||typeof m.params!=="object"||Array.isArray(m.params))||hasId&&id===undefined)return {status:200,body:error(id??null,-32600,"Invalid JSON-RPC request")};
- // JSON-RPC notifications never receive a response, including unknown notification methods.
- if(!hasId)return {status:202,body:null};
+function object(value:unknown):value is Record<string,unknown>{return !!value&&typeof value==="object"&&!Array.isArray(value);}
+function modernParamsValid(params:unknown):boolean{
+ if(!object(params)||!object(params._meta))return false;const meta=params._meta;
+ return meta["io.modelcontextprotocol/protocolVersion"]===MCP_VERSION&&object(meta["io.modelcontextprotocol/clientCapabilities"]);
+}
+function serverDiscovery(id:RpcId){return result(id,{
+ resultType:"complete",supportedVersions:[...MCP_SUPPORTED_VERSIONS],capabilities:{tools:{}},
+ instructions:"This server exposes deterministic public numeric, unit-conversion and selected Tamil/Unicode text tools. Inputs are bounded and validated. It does not access user accounts, private documents, files, location, remote APIs or execute arbitrary commands.",
+ ttlMs:3600000,cacheScope:"public",_meta:SERVER_META
+},true);}
+export function handlePublicMcpMessage(data:unknown,era:McpEra="legacy"):McpOutcome{
+ if(!object(data))return {status:200,body:error(null,-32600,"Invalid request")};
+ const m=data,id=identifier(m),hasId=Object.prototype.hasOwnProperty.call(m,"id");
+ if(!hasId&&m.jsonrpc==="2.0"&&typeof m.method==="string"&&m.method.length<=80)return {status:202,body:null};
+ if(m.jsonrpc!=="2.0"||typeof m.method!=="string"||m.method.length>80||m.params!==undefined&&!object(m.params)||hasId&&id===undefined)return {status:200,body:error(id??null,-32600,"Invalid JSON-RPC request")};
+ const params=object(m.params)?m.params:{};
+ if(era==="modern"&&!modernParamsValid(params))return {status:200,body:error(id??null,-32602,"Modern MCP requests require protocolVersion and clientCapabilities metadata")};
  const responseId:RpcId=id===undefined?null:id;
+ if(m.method==="server/discover"){if(era!=="modern")return {status:404,body:error(responseId,-32601,"Method not found")};return {status:200,body:serverDiscovery(responseId)};}
  if(m.method==="initialize"){
-  const params=m.params as {protocolVersion?:unknown}|undefined;
-  if(m.params!==undefined&&(!params||typeof params!=="object"||Array.isArray(params)))return {status:200,body:error(responseId,-32602,"Invalid initialization")};
-  return {status:200,body:result(responseId,{protocolVersion:MCP_VERSION,capabilities:{tools:{listChanged:false}},serverInfo:{name:"entamilnadu-public-tools",version:"1.0.0"},instructions:"Only deterministic public calculations, Tamil text and unit tools. No private workspace or network access."})};
+  if(era!=="legacy")return {status:404,body:error(responseId,-32601,"Method not found")};
+  if(typeof params.protocolVersion!=="string"||!object(params.capabilities)||!object(params.clientInfo))return {status:200,body:error(responseId,-32602,"Invalid legacy initialization parameters")};
+  if(params.protocolVersion!==LEGACY_MCP_VERSION)return {status:200,body:error(responseId,-32602,"Unsupported legacy protocol version",{supported:[LEGACY_MCP_VERSION],requested:params.protocolVersion})};
+  return {status:200,body:result(responseId,{protocolVersion:LEGACY_MCP_VERSION,capabilities:{tools:{listChanged:false}},serverInfo:MCP_SERVER_INFO,instructions:"Only deterministic public numeric, unit-conversion and selected Tamil/Unicode text tools. No private workspace or network access."})};
  }
- if(m.method==="ping")return {status:200,body:result(responseId,{})};
+ if(m.method==="ping")return {status:200,body:result(responseId,{},era==="modern")};
  if(m.method==="tools/list"){
-  const params=m.params;
-  if(params!==undefined&&(!params||typeof params!=="object"||Array.isArray(params)))return {status:200,body:error(responseId,-32602,"Invalid tools/list parameters")};
-  const cursor=(params as Record<string,unknown>|undefined)?.cursor??"0";
+  const cursor=params.cursor??"0";
   if(typeof cursor!=="string"||!/^(0|[1-9][0-9]{0,5})$/.test(cursor)||Number(cursor)>PUBLIC_EXECUTION_TOOLS.length)return {status:200,body:error(responseId,-32602,"Invalid tools/list cursor")};
   const start=Number(cursor),end=Math.min(start+50,PUBLIC_EXECUTION_TOOLS.length);
-  return {status:200,body:result(responseId,{tools:PUBLIC_EXECUTION_TOOLS.slice(start,end).map(({example,...tool})=>tool),...(end<PUBLIC_EXECUTION_TOOLS.length?{nextCursor:String(end)}:{})})};
+  const outputSchema={type:"object",properties:{kind:{type:"string",enum:["number","conversion","text"]},value:{type:"string"},unit:{type:"string"}},required:["kind","value","unit"],additionalProperties:false};
+  const tools=PUBLIC_EXECUTION_TOOLS.slice(start,end).map(({example,...tool})=>({...tool,annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},outputSchema}));
+  return {status:200,body:result(responseId,{tools,...(end<PUBLIC_EXECUTION_TOOLS.length?{nextCursor:String(end)}:{})},era==="modern")};
  }
  if(m.method==="tools/call"){
-  if(!m.params||typeof m.params!=="object")return {status:200,body:error(responseId,-32602,"Missing tool arguments")};
-  const params=m.params as Record<string,unknown>;
-  try{
-   const output=runPublicTool(params.name,params.arguments);
-   return {status:200,body:result(responseId,{content:[{type:"text",text:output.value+(output.unit?" "+output.unit:"")}],structuredContent:output,isError:false})};
-  }catch(e){
-   if(e instanceof ToolInputError)return {status:200,body:error(responseId,-32602,e.message)};
-   return {status:200,body:result(responseId,{content:[{type:"text",text:"Invalid or out-of-range public tool input"}],isError:true})};
-  }
+  if(typeof params.name!=="string"||!Object.prototype.hasOwnProperty.call(params,"arguments"))return {status:200,body:error(responseId,-32602,"Missing tool name or arguments")};
+  try{const output=runPublicTool(params.name,params.arguments);return {status:200,stream:true,body:result(responseId,{content:[{type:"text",text:output.value+(output.unit?" "+output.unit:"")}],structuredContent:output,isError:false},era==="modern")};}
+  catch(e){if(e instanceof ToolInputError)return {status:200,body:error(responseId,-32602,e.message)};return {status:200,stream:true,body:result(responseId,{content:[{type:"text",text:"Invalid or out-of-range public tool input"}],isError:true},era==="modern")};}
  }
- return {status:200,body:error(responseId,-32601,"Method not found")};
+ return {status:era==="modern"?404:200,body:error(responseId,-32601,"Method not found")};
 }
