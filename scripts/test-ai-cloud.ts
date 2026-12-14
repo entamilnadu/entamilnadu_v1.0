@@ -78,6 +78,24 @@ async function main(){
  response=await handleCloudInference(new Request(origin+"/api/ai/infer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(valid),signal:abort.signal}),deps);
  assert.equal(response.status,502);
  assert.equal(providers,baselineProviders,"Cancelled request never invokes provider");
+ // Cancellation after quota approval but before the provider returns must also fail closed.
+ const raceAbort=new AbortController();
+ const pendingQuota=handleCloudInference(
+  new Request(origin+"/api/ai/infer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(valid),signal:raceAbort.signal}),
+  {...deps,quota:async()=>{raceAbort.abort();return true;}}
+ );
+ assert.equal((await pendingQuota).status,502);
+ assert.equal(providers,baselineProviders);
+ // No upstream connection may open when the abort precedes provider resolution.
+ let lateProviderCalled=false;
+ const closed=new AbortController();
+ closed.abort();
+ response=await handleCloudInference(
+  new Request(origin+"/api/ai/infer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(valid),signal:closed.signal}),
+  {...deps,infer:async()=>{lateProviderCalled=true;return stream(providerEvents,doneEvent);}}
+ );
+ assert.equal(response.status,502);
+ assert.equal(lateProviderCalled,false);
 
  const parser=createCloudStreamDecoder();
  assert.deepEqual(parser.push('data: {"choices":[{"delta":{"content":"வண'),{text:"",done:false});
@@ -103,9 +121,18 @@ async function main(){
  response=await handleCloudInference(request(valid),{...deps,infer:async(_p,_r,signal)=>{requestSignal=signal;return controlled;}});
  await response.body!.cancel();
  assert.equal((requestSignal as AbortSignal|null)?.aborted,true);
+ await new Promise<void>(resolve=>setImmediate(resolve));
  assert.equal(cancelledSource,true);
- const badProvider=await handleCloudInference(request(valid),{...deps,infer:async()=>stream('data: {"error":{"message":"SECRET"}}\\n\\n')});
+ const badProvider=await handleCloudInference(request(valid),{...deps,infer:async()=>stream('data: {"error":{"message":"SECRET"}}\n\n')});
  await assert.rejects(badProvider.text(),/Cloud stream interrupted/);
+ const malformed=await handleCloudInference(request(valid),{...deps,infer:async()=>stream("data: not-json\n\n")});
+ await assert.rejects(malformed.text(),/Cloud stream interrupted/);
+ // The verified terminal event must discard any subsequent untrusted provider bytes.
+ const trailing=await handleCloudInference(request(valid),{...deps,infer:async()=>stream(providerEvents+doneEvent+'data: {"error":{"message":"SECRET AFTER DONE"}}\n\n')});
+ assert.equal(await trailing.text(),providerEvents+doneEvent);
+ // A raw incomplete event is never forwarded, even before the provider ends.
+ const partial=await handleCloudInference(request(valid),{...deps,infer:async()=>stream("data: INCOMPLETE")});
+ await assert.rejects(partial.text(),/Cloud stream interrupted/);
  const overLimit=new ReadableStream<Uint8Array>({start(c){c.enqueue(new Uint8Array(CLOUD_STREAM_LIMIT+1));c.close();}});
  const oversized=relayCloudEvents(overLimit,new AbortController());
  await assert.rejects(new Response(oversized).text(),/Cloud stream interrupted/);

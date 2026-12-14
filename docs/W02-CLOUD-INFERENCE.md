@@ -25,3 +25,8 @@ Successful requests relay the existing OpenAI-compatible provider's `text/event-
 ## Release blockers
 
 Live provider credential configuration, secure Redis rate limiter deployment, real-browser consent accessibility, Supabase account switch and revoke, actual provider streaming interoperability, provider retention/privacy policy review, abuse/load testing and retention/compliance review remain unverified. Cloud feature is **not enabled**, and no deployment or external provider call was made in the test suite. W02 actual general ONNX/GGUF/LLM inference from downloaded weights and TNACC Shared availability remain incomplete.
+
+## 2026-12-14 — W02 Cloud SSE privacy/cancellation completion
+- The prior run d47be7b0 (CI 49275583040) failed in `test:ai-cloud`: an already-aborted request still invoked the provider. Fixed pre-aborted requests and cancellation during quota resolution; upstream abort handlers are registered with a post-registration abort check.
+- SSE transport now forwards only **fully validated events**, not unchecked raw chunks; corrupt JSON, oversized events, incomplete streams and provider error events abort upstream without forwarding the offending event. Valid [DONE] terminates the stream and strips subsequent bytes. Existing 256-KiB upstream, 8-KiB event, 16-K character, no-store and consent guards remain.
+- Reused existing Cloud route, orchestrator and Redis quota. Expanded deterministic tests for aborted-before-provider, aborted-during-quota, malformed JSON, trailing error after [DONE], and truncated partial SSE payload. W02 B04.02/B04.09–14 advanced; live Redis, actual provider privacy/interoperability and browser acceptance remain open. No feature flags or deployment changed.
