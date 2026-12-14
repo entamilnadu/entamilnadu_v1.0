@@ -23,6 +23,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
  const [wasmReady,setWasmReady]=useState(false);
  const [activeWasm,setActiveWasm]=useState<string|null>(null);
  const controller=useRef<AbortController|null>(null);
+ const modelOperation=useRef(false);
  const lease=useRef(new ApprovedCatalogueLease());
  const alive=useRef(true);
  const idOf=(e:ApprovedModel)=>e.id+"@"+e.revision;
@@ -44,7 +45,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
    setWasmReady(false);
   };
   async function refresh(){
-   if(document.visibilityState!=="visible")return;
+   if(document.visibilityState!=="visible"||modelOperation.current)return;
    const current=++generation;
    // Fail closed while the session is revalidated, not after a stale result returns.
    closeRunner();
@@ -78,10 +79,10 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   };
  },[owner]);
  async function operate(model:ApprovedModel,action:"install"|"remove"){
-  if(busy||!device)return;
+  if(busy||!device||modelOperation.current)return;
   const key=idOf(model);
   if(action==="install"&&!window.confirm(tr("மாதிரி கோப்பை இந்த உலாவியில் பதிவிறக்கவா?","Download verified model bytes into this browser?")))return;
-  const job=new AbortController();controller.current=job;setBusy(key);setError("");
+  const job=new AbortController();modelOperation.current=true;controller.current=job;setBusy(key);setError("");
   try{
    // Revalidate against server authority immediately before modifying cached bytes.
    const latest=await lease.current.refresh(loadCatalogue);
@@ -95,10 +96,17 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
     throw Error("Model approval revoked");
    }
    if(job.signal.aborted)throw Error("Model operation cancelled");
+   // A download can outlive a catalogue refresh interval: require fresh approval
+   // again before reporting the installed bytes as usable.
+   await lease.current.refresh(loadCatalogue);
+   if(!alive.current||job.signal.aborted||!lease.current.contains(model))throw Error("Model approval revoked after operation");
    const current=await runtime.inspect(model);
    if(alive.current&&lease.current.contains(model))setStatus(old=>({...old,[key]:current}));
-  }catch{if(alive.current)setError(tr("மாதிரியை நிறுவ அல்லது அகற்ற முடியவில்லை.","Model installation or removal failed (source, verification, storage or permissions)."));}
-  finally{if(alive.current){setBusy(null);controller.current=null;}}
+  }catch{if(alive.current){
+   setStatus(old=>({...old,[key]:{status:"error",receivedBytes:0,totalBytes:model.bytes}}));
+   setError(tr("மாதிரியை நிறுவ அல்லது அகற்ற முடியவில்லை.","Model installation or removal failed (approval, source, verification, storage or permissions)."));
+  }}
+  finally{modelOperation.current=false;if(alive.current){setBusy(null);controller.current=null;}}
  }
  // Verified cached external weights are NOT an inference adapter. Only a live browser-native session counts.
  const localReady=(browserNativeEnabled&&nativeReady)||(externalWasmEnabled&&wasmReady);

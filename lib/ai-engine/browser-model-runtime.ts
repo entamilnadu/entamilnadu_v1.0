@@ -2,6 +2,23 @@ import {readApprovedModels,sameApprovedArtifact,type ApprovedModel} from "./appr
 import {validManifest,verifyModelBytes} from "./browser-capabilities";
 import type {BrowserModelRuntime,ModelManifest,ModelState} from "./model-manager";
 
+/** Account-and-artifact scoped asynchronous mutex. Prevent remove racing with a late
+ * install and prevent simultaneous installs from duplicating network downloads.
+ * All runtime instances in this browser tab use the same lock.
+ */
+const cacheOperations=new Map<string,Promise<void>>();
+async function withCacheLock<T>(cacheName:string,model:ModelManifest,work:()=>Promise<T>):Promise<T>{
+ const key=cacheName+":"+model.id+":"+model.revision+":"+model.sha256.toLowerCase();
+ const previous=cacheOperations.get(key)??Promise.resolve();
+ let unlock:()=>void=()=>{};
+ const gate=new Promise<void>(resolve=>{unlock=resolve;});
+ const tail=previous.then(()=>gate,()=>gate);
+ cacheOperations.set(key,tail);
+ await previous.catch(()=>{});
+ try{return await work();}
+ finally{unlock();if(cacheOperations.get(key)===tail)cacheOperations.delete(key);}
+}
+
 /** No model payload leaves the browser. The cache contains ONLY authenticated public model bytes.
  * Cache namespaces are account-scoped so installation metadata does not leak across Desktop logins.
  */
@@ -34,6 +51,7 @@ export function createBrowserModelRuntime(owner:string,approved:readonly Approve
  }
  async function install(m:ModelManifest,signal:AbortSignal,onProgress:(state:ModelState)=>void){
   const entry=authorised(m);
+  return withCacheLock(cacheName,m,async()=>{
   if(signal.aborted)throw Error("Model installation cancelled");
   if((await inspect(m)).status==="ready"){onProgress({status:"ready",receivedBytes:m.bytes,totalBytes:m.bytes});return;}
   // Redirects are forbidden: an approved immutable origin may not silently redirect to an unreviewed mirror.
@@ -70,6 +88,7 @@ export function createBrowserModelRuntime(owner:string,approved:readonly Approve
   if(signal.aborted){await out.delete(request(m));throw Error("Model installation cancelled");}
   // The caller can revoke the operation during asynchronous cache persistence.
   onProgress({status:"ready",receivedBytes:m.bytes,totalBytes:m.bytes});
+  });
  }
  async function readVerified(m:ModelManifest):Promise<ArrayBuffer>{
   authorised(m);
@@ -83,6 +102,9 @@ export function createBrowserModelRuntime(owner:string,approved:readonly Approve
   }
   return bytes;
  }
- async function remove(m:ModelManifest){authorised(m);await(await storage()).delete(request(m));}
+ async function remove(m:ModelManifest){
+  authorised(m);
+  await withCacheLock(cacheName,m,async()=>{await(await storage()).delete(request(m));});
+ }
  return {inspect,install,remove,readVerified};
 }

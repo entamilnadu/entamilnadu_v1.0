@@ -91,6 +91,37 @@ await runtime.install(m,new AbortController().signal,()=>{});
 await assert.rejects(runtime.remove(forgedLabel),/approved/);
 await runtime.remove(m);
 assert.equal((await runtime.inspect(m)).status,"absent");
+
+// A delayed browser Cache.put must not resurrect a model removed while install
+// was still in progress. The mutex is shared across separate runtime instances.
+const deferredBytes=new Map<string,Uint8Array>();
+let enteredWrite:()=>void=()=>{},releaseWrite:()=>void=()=>{};
+const writeStarted=new Promise<void>(resolve=>{enteredWrite=resolve;});
+const writeGate=new Promise<void>(resolve=>{releaseWrite=resolve;});
+const deferredCache={
+ match:async(req:Request)=>deferredBytes.has(req.url)?new Response(new Blob([deferredBytes.get(req.url)!.buffer as ArrayBuffer])):undefined,
+ put:async(req:Request,res:Response)=>{enteredWrite();await writeGate;deferredBytes.set(req.url,new Uint8Array(await res.arrayBuffer()));},
+ delete:async(req:Request)=>deferredBytes.delete(req.url)
+};
+Object.defineProperty(globalThis,"caches",{value:{open:async()=>deferredCache},configurable:true});
+const delayed=createBrowserModelRuntime("account-delayed",[m],fakeFetch);
+const cancelled=new AbortController();
+const pendingInstall=delayed.install(m,cancelled.signal,()=>{});
+await writeStarted;
+const pendingRemoval=createBrowserModelRuntime("account-delayed",[m],fakeFetch).remove(m);
+cancelled.abort();releaseWrite();
+await assert.rejects(pendingInstall,/cancelled/);
+await pendingRemoval;
+assert.equal((await delayed.inspect(m)).status,"absent","Late Cache.put cannot resurrect a removed model");
+const beforeConcurrent=downloads;
+await Promise.all([
+ delayed.install(m,new AbortController().signal,()=>{}),
+ createBrowserModelRuntime("account-delayed",[m],fakeFetch).install(m,new AbortController().signal,()=>{})
+]);
+assert.equal(downloads,beforeConcurrent+1,"Concurrent runtime instances must download only once");
+assert.equal((await delayed.inspect(m)).status,"ready");
+await delayed.remove(m);
+assert.equal((await delayed.inspect(m)).status,"absent");
 console.log("AI Engine policy, catalogue, verified cache and lifecycle tests passed");
 
 }
