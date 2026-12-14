@@ -4,7 +4,7 @@ import {useEffect,useState,useRef} from "react";
 import {tanglishSuggestions,TANGLISH_NOTICE} from "@/lib/tanglish";
 import {documentSchema,listDocuments,saveDocument,type TamilDocument} from "@/lib/tamil-docs/storage";
 import {accountDocumentStorage} from "@/lib/tamil-docs/account-storage";
-type TamilDocsProps={language?:"ta"|"en";dictation?:boolean;readAloud?:boolean;accountId?:string;dataKey?:CryptoKey;sessionActive?:()=>boolean};
+type TamilDocsProps={language?:"ta"|"en";dictation?:boolean;readAloud?:boolean;accountId?:string;dataKey?:CryptoKey;sessionActive?:()=>boolean;onPendingChanges?:(pending:boolean)=>void};
 /** A new unlocked encryption key always remounts the editor, clearing prior document state. */
 const keyIds=new WeakMap<CryptoKey,number>();
 let nextKeyId=0;
@@ -15,12 +15,15 @@ export default function TamilDocs(props:TamilDocsProps){
  if(!accountId||accountId.length>128||!dataKey||typeof props.sessionActive!=="function"||!props.sessionActive())return <p role="alert">{props.language==="en"?"Unlock your account vault to open documents.":"ஆவணங்களைத் திறக்க கணக்குப் பெட்டகத்தைத் திறக்கவும்."}</p>;
  return <TamilDocsEditor key={"account:"+accountId+":"+keyIdentity(dataKey)} {...props}/>;
 }
-function TamilDocsEditor({language="ta",dictation=false,readAloud=false,accountId,dataKey,sessionActive}:TamilDocsProps){
+function TamilDocsEditor({language="ta",dictation=false,readAloud=false,accountId,dataKey,sessionActive,onPendingChanges}:TamilDocsProps){
  // The parent rejects missing/locked account sessions; also fail closed here for TypeScript and nested callers.
  const [persistence]=useState(()=>accountId===undefined?{listDocuments,saveDocument}:accountDocumentStorage(accountId,dataKey!,()=>sessionActive?.()===true));
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [docs,D]=useState<TamilDocument[]>([]),[doc,S]=useState<TamilDocument|null>(null),[dirty,Q]=useState(false),[busy,B]=useState(false),[ready,R]=useState(false),[error,E]=useState("");
  const running=useRef(false);
+ // Let the Desktop warn before a minimize/close would discard a private draft.
+ useEffect(()=>{onPendingChanges?.(dirty||busy);},[dirty,busy,onPendingChanges]);
+ useEffect(()=>()=>{onPendingChanges?.(false);},[onPendingChanges]);
  const [auto,A]=useState(true),[size,Z]=useState(16),[voiceActive,V]=useState(false);
  useEffect(()=>{if(!auto||!dirty||busy||voiceActive||error||!doc?.title.trim())return;const timer=setTimeout(()=>void save(),1200);return()=>clearTimeout(timer);},[auto,dirty,busy,voiceActive,error,doc]);
  const editor=useRef<HTMLTextAreaElement>(null);

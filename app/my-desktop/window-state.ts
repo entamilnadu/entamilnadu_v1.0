@@ -6,14 +6,20 @@ export const initialWindowState:WindowState={windows:[],recent:[]};
 export type WindowAction=
  | {type:'open';id:string;allowed:readonly string[];bounds:Bounds}
  | {type:'activate'|'minimize'|'close'|'maximize';id:string}
+ | {type:'cycle'}
  | {type:'geometry';id:string;geometry:Geometry;bounds:Bounds}
  | {type:'reconcile';allowed:readonly string[];bounds:Bounds};
 export function activeWindow(s:WindowState){return s.windows.filter(w=>!w.min).reduce<DesktopWindow|undefined>((top,w)=>!top||w.z>top.z?w:top,undefined)?.id;}
+export function requiresDiscardConfirmation(id:string,pending:boolean){return id==='docs'&&pending;}
 function raise(windows:DesktopWindow[],id:string){
  const ordered=[...windows].sort((a,b)=>a.z-b.z);
  return ordered.filter(w=>w.id!==id).concat(ordered.filter(w=>w.id===id).map(w=>({...w,min:false}))).map((w,i)=>({...w,z:i+1}));
 }
 export function windowReducer(s:WindowState,a:WindowAction):WindowState{
+ if(a.type==='cycle'){
+  const visible=s.windows.filter(w=>!w.min).sort((a,b)=>b.z-a.z);
+  return visible.length<2?s:{...s,windows:raise(s.windows,visible[1].id)};
+ }
  if(a.type==='reconcile')return {windows:s.windows.filter(w=>a.allowed.includes(w.id)).map(w=>({...w,...fitWindow(w,a.bounds)})),recent:s.recent.filter(id=>a.allowed.includes(id))};
  if(a.type==='open'){
   if(!a.allowed.includes(a.id))return s;
