@@ -9,6 +9,8 @@ assert.equal(requiresDiscardConfirmation('docs',true),true);
 assert.equal(requiresDiscardConfirmation('docs',false),false);
 assert.equal(requiresDiscardConfirmation('settings',true),true);
 assert.equal(requiresDiscardConfirmation('settings',false),false);
+assert.equal(requiresDiscardConfirmation('chat',true),true);
+assert.equal(requiresDiscardConfirmation('chat',false),false);
 act({type:'minimize',id:'chat'});assert.equal(activeWindow(s),'docs');open('chat');assert.equal(activeWindow(s),'chat');
 act({type:'close',id:'chat'});assert.equal(activeWindow(s),'docs');open('forbidden');assert.equal(s.windows.length,1);
 for(const id of allowed)open(id);assert.equal(s.recent.length,5);assert.equal(new Set(s.recent).size,5);

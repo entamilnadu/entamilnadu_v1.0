@@ -436,7 +436,7 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - Replaced the global key with `entamilnadu-threads:account:<verified Supabase user UUID>`. Guests use a random per-tab session token stored in `sessionStorage`, so guest history survives reloads within that tab without a shared browser-wide guest key; account transitions rotate the token. The legacy global key is deliberately not migrated, because its previous owner cannot be established safely.
 - Supabase account transitions now clear the previous account's in-memory threads/messages, abort the active generation, increment an account epoch and ignore late stream, chat-save, retry-sync and delete-all results from an older epoch. Cross-tab storage events are accepted only for the current account key; profile refreshes are also checked against the current user ID.
 - Added deterministic helper tests for per-account keys, guest isolation and stale response epochs; wired them into `test:desktop-identity`. This is a browser-side data-isolation improvement, not live two-account browser acceptance. W01 remains open.
-- GitHub Actions validation is pending on the pull request. No Vercel deployment, flags, migrations, secrets or external service changes.
+- GitHub Actions PR run `49307841187` passed both jobs, including the new account-key and stale-epoch tests, full existing suite, strict TypeScript and Next.js build. PR #7 was squash-merged as `5d1534555fecb93510ef40a0ec59481f28235474`; main push run #340 (`49308220740`) also completed successfully. No Vercel deployment, flags, migrations, secrets or external service changes.
 
 
 ## 2026-12-14 — W01 local Chat account isolation follow-up
@@ -444,3 +444,11 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - Main baseline: `5d1534555fecb93510ef40a0ec59481f28235474`; CI run `49308220740` completed successfully.
 - Follow-up hardening: Chat backup import now captures the account epoch before asynchronous file reading and discards the import if the verified account context changes before parsing/restoration. This prevents a backup selected under one account from being applied after an account transition.
 - Validation status: no local checkout/browser available in this run; rely on the post-commit CI result for automated coverage. Live two-account, multi-tab, storage-denial/quota and physical-browser acceptance remain open. No feature gates or migrations changed.
+
+
+## 2026-12-14 — W01 B01.03 direct Desktop Chat integration
+- Baseline `main` `2f367f444cfd880a22d7ded470be0d5c33505ead`; includes the concurrent W01 Chat backup-restore account-epoch guard. Account-scoped local Chat history from PR #7 is present; PR #7 run `49307841187` and main push run #340 (`49308220740`) both passed.
+- Extracted the existing Chat implementation into a shared `ChatWorkspace` component; the homepage remains a thin wrapper around the same component. Desktop mounts it directly as a React component, with no iframe or second chat implementation.
+- Embedded mode fills the window, contains modal/overlay positioning, receives the Desktop language, and reports unsent input, active generation, unsaved active conversation and pending chat sync to the window manager. Closing/minimizing prompts before discarding pending work; unmount aborts the active stream.
+- Chat remains subject to existing guestChat/AI feature gates, verified Supabase session, account-scoped local history and existing server chat route. This is code-level integration; two-account browser acceptance, responsive live UI, remote history sync and cross-tab recovery remain to be verified. W01/B01.03 remain open pending browser acceptance.
+- GitHub Actions PR validation is pending. No feature flags, secrets, migrations, deployments, Vercel activation or external provider changes.

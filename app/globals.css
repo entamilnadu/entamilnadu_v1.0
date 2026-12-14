@@ -2,3 +2,4 @@
 @tailwind components;
 @tailwind utilities;
 :root{color-scheme:light}*{box-sizing:border-box}html,body{min-height:100%}body{margin:0;background:#F9F8F6;color:#1F1E1D;font-family:var(--font-inter),var(--font-tamil),sans-serif}button,textarea,input{font:inherit}.tamil{font-family:var(--font-tamil),sans-serif;line-height:1.85}::selection{background:#ead0c5}.scrollbar-thin{scrollbar-width:thin;scrollbar-color:#d6d1c7 transparent}.focus-ring:focus-visible{outline:2px solid #B85032;outline-offset:3px}
+.desktop-embedded-chat .fixed{position:absolute!important}
