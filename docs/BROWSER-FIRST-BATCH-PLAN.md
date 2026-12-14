@@ -149,3 +149,11 @@ Fixed document test UUID and supported restoring encrypted document records from
 - Embedded mode fills the window, contains modal/overlay positioning, receives the Desktop language, and reports unsent input, active generation, unsaved active conversation and pending chat sync to the window manager. Closing/minimizing prompts before discarding pending work; unmount aborts the active stream.
 - Chat remains subject to existing guestChat/AI feature gates, verified Supabase session, account-scoped local history and existing server chat route. This is code-level integration; two-account browser acceptance, responsive live UI, remote history sync and cross-tab recovery remain to be verified. W01/B01.03 remain open pending browser acceptance.
 - GitHub Actions PR validation is pending. No feature flags, secrets, migrations, deployments, Vercel activation or external provider changes.
+
+
+## 2026-12-14 — W04 MCP JSON-RPC conformance progression
+- Baseline `main` `9f11a465813cabc119b37558b7db72de2e8047f1`; baseline CI run `49310348944` succeeded.
+- The existing public MCP handler now distinguishes absent IDs from valid JSON-RPC `null` IDs, accepts finite numeric IDs, and rejects invalid ID types. Valid notifications always receive no JSON-RPC response (HTTP 202), including unknown notification methods.
+- Tightened optional initialization-parameter validation and added message-handler and HTTP transport regressions. No private tools, session store, SSE endpoint, external network capability or feature activation was introduced.
+- Original B05.03 remains open: stateless JSON Streamable HTTP is still a subset; optional GET SSE/session support, live MCP client interoperability and acceptance remain unverified. No W04 or W07 milestone is marked complete.
+- Local dependencies/build were unavailable. Push CI is required before treating automated checks as passed. No deployment or migration.

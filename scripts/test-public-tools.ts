@@ -58,8 +58,14 @@ async function main(){
  assert.equal((rpc({jsonrpc:"2.0",id:5,method:"tools/call",params:{name:"numeric.percentage-change",arguments:{values:[0,1]}}}).body as any).result.isError,true);
  assert.equal((rpc({jsonrpc:"2.0",id:6,method:"tools/call",params:{name:"remote.exec",arguments:{}}}).body as any).error.code,-32602);
  assert.equal((rpc({jsonrpc:"2.0",id:7,method:"unknown"}).body as any).error.code,-32601);
+ // JSON-RPC permits null and finite numeric request IDs; invalid ID types are rejected.
+ assert.equal((rpc({jsonrpc:"2.0",id:null,method:"ping"}).body as any).id,null);
+ assert.equal((rpc({jsonrpc:"2.0",id:1.5,method:"ping"}).body as any).id,1.5);
+ assert.equal((rpc({jsonrpc:"2.0",id:{unsafe:true},method:"ping"}).body as any).error.code,-32600);
+ // Notifications are one-way even when this server does not recognize the method.
  assert.equal(rpc({jsonrpc:"2.0",method:"notifications/initialized"}).status,202);
- assert.equal(rpc({jsonrpc:"2.0",method:"notifications/initialized"}).body,null);
+ assert.equal(rpc({jsonrpc:"2.0",method:"notifications/cancelled",params:{requestId:999}}).status,202);
+ assert.equal(rpc({jsonrpc:"2.0",method:"notifications/vendor-extension"}).body,null);
  assert.equal((rpc({jsonrpc:"2.0",method:"tools/list"}).body as any).error.code,-32600);
  assert.equal((rpc([{jsonrpc:"2.0",id:1,method:"tools/list"}]).body as any).error.code,-32600);
  const yes=async()=>true,no=async()=>false;
@@ -96,6 +102,10 @@ async function main(){
  for(const tool of numericApps)assert.ok(httpNames.has("numeric."+tool.id));
  response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",method:"notifications/initialized"},mcpHeaders),"mcp",true,yes);
  assert.equal(response.status,202);
+ response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",method:"notifications/cancelled",params:{requestId:123}},mcpHeaders),"mcp",true,yes);
+ assert.equal(response.status,202);
+ response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",id:null,method:"ping"},mcpHeaders),"mcp",true,yes);
+ assert.equal(response.status,200);assert.equal((await response.json() as any).id,null);
  response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",id:1,method:"initialize"},apiHeaders),"mcp",true,yes);
  assert.equal(response.status,406);
  response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",id:1,method:"initialize"},{...mcpHeaders,"Mcp-Protocol-Version":"invalid"}),"mcp",true,yes);

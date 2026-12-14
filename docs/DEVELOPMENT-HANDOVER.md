@@ -5,7 +5,7 @@ Repository https://github.com/1topstarai/entamilnadu, branch main. Baseline afte
 
 ## Current state
 - Tamil-first public chat, 540-tool catalogue, Instant Tools, calendar, shop and documents code present; verify actual functionality and counts, not just catalogue entries.
-- My Desktop route and sidebar link exist; myDesktop defaults off. Pure geometry and window lifecycle modules and tests are merged but not wired to Desktop.tsx. See docs/DESKTOP-STAGE2-HANDOVER.md. Re-run tests; full CI not confirmed.
+- My Desktop route and sidebar link exist; `myDesktop` defaults off. Current `Desktop.tsx` integrates the window reducer, geometry, resize observation, pointer capture and cleanup. The latest main commit also mounts the shared `ChatWorkspace` directly (no nested iframe), with pending-work close/minimize handling and stream abort on unmount. Keep B01.02/B01.03/B01.10 open until duplicate-launcher, nested-navigation, account-isolation and live browser/device acceptance are evidenced; do not repeat the completed reducer/geometry wiring.
 - TNACC onboarding, role-protected control plane, database schema and Python node agent merged. See tnacc/README.md and API.md. Agent verifies signed config and reports health; no actual model runtime or public routing yet. Review overlapping TNACC pages and README during validation; migration and credentials not applied by this merge.
 - Vercel is current host; custom domain not connected. Deployment quota previously exhausted. Admin route /admin uses server-only PLATFORM_ADMIN_TOKEN, no username. Never commit secrets.
 - Read docs/MASTER-DEVELOPMENT-PLAN.md and docs/MY-DESKTOP-ARCHITECTURE.md for existing requirements.
@@ -26,7 +26,7 @@ Repository https://github.com/1topstarai/entamilnadu, branch main. Baseline afte
 - On Next/Continue implement actual next pending work. Output only Done plus artifact link when applicable; disclose blockers, failed tests and unverified work briefly.
 
 ## Immediate next action
-Analyze latest main, verify merged TNACC and desktop modules against original archives, then integrate desktop window state and geometry into live Desktop.tsx. Do not start a new implementation from scratch.
+Continue the active W01/W02 browser-first sequence without rebuilding completed Desktop window-state/geometry integration: obtain two-account, multi-tab, restore/recovery and lifecycle browser evidence; progress genuine offline inference only with a real supported model/runtime and Tamil/English output evidence. In parallel, advance W03/W04/W05/W06/W07 dependencies without enabling unverified features.
 
 ## Detailed development backlog
 
@@ -452,3 +452,12 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - Embedded mode fills the window, contains modal/overlay positioning, receives the Desktop language, and reports unsent input, active generation, unsaved active conversation and pending chat sync to the window manager. Closing/minimizing prompts before discarding pending work; unmount aborts the active stream.
 - Chat remains subject to existing guestChat/AI feature gates, verified Supabase session, account-scoped local history and existing server chat route. This is code-level integration; two-account browser acceptance, responsive live UI, remote history sync and cross-tab recovery remain to be verified. W01/B01.03 remain open pending browser acceptance.
 - GitHub Actions PR validation is pending. No feature flags, secrets, migrations, deployments, Vercel activation or external provider changes.
+
+
+## 2026-12-14 — W04 MCP JSON-RPC interoperability hardening
+- Baseline main: `9f11a465813cabc119b37558b7db72de2e8047f1`; latest main CI run `49310348944` was green before this batch.
+- Corrected JSON-RPC request-ID handling in the existing public MCP message handler: explicit `null` IDs and finite numeric IDs are valid, while object/boolean/oversized-string IDs fail as invalid requests. Previously `null` was incorrectly conflated with an invalid/missing ID.
+- Corrected notification semantics: every valid JSON-RPC notification is one-way and receives HTTP 202 with no response body, including unrecognized notification methods; the server no longer emits a JSON-RPC error for a notification.
+- Tightened initialization parameter shape validation and added direct-handler plus HTTP adapter regressions. Public tools remain deterministic and public-only; no session, SSE, private MCP, new permissions or network access were added.
+- W04 B05.03 advanced, not complete. This remains a stateless JSON-response Streamable HTTP subset; GET SSE, optional session lifecycle, live third-party MCP client interoperability and full browser acceptance remain open. W04 does not claim full MCP interoperability.
+- Local dependency checkout/test execution was unavailable in this run; CI after the consolidated push is the automated verification gate. No migration, feature-gate change, payment activation or deployment.

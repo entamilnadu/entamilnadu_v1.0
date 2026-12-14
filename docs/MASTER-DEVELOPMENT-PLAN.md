@@ -279,3 +279,18 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - The prior run d47be7b0 (CI 49275583040) failed in `test:ai-cloud`: an already-aborted request still invoked the provider. Fixed pre-aborted requests and cancellation during quota resolution; upstream abort handlers are registered with a post-registration abort check.
 - SSE transport now forwards only **fully validated events**, not unchecked raw chunks; corrupt JSON, oversized events, incomplete streams and provider error events abort upstream without forwarding the offending event. Valid [DONE] terminates the stream and strips subsequent bytes. Existing 256-KiB upstream, 8-KiB event, 16-K character, no-store and consent guards remain.
 - Reused existing Cloud route, orchestrator and Redis quota. Expanded deterministic tests for aborted-before-provider, aborted-during-quota, malformed JSON, trailing error after [DONE], and truncated partial SSE payload. W02 B04.02/B04.09–14 advanced; live Redis, actual provider privacy/interoperability and browser acceptance remain open. No feature flags or deployment changed.
+
+
+## Strategic workstreams W01–W07 (permanent product roadmap)
+
+These workstreams are parallel, durable product milestones and are not replaced by the legacy numbered batches above. The browser-first execution order and original B-series backlog IDs remain in force.
+
+- **W01 — Desktop identity, security and encrypted workspace:** verified identity, account isolation, encrypted storage, backup/restore, browser lifecycle, accessibility and two-account/device acceptance.
+- **W02 — Unified AI Engine and AI Model Manager:** approved catalogue, verified runtime adapters, exact AUTO/Offline/Shared/Cloud modes, consent, cancellation, privacy and genuine model inference. Shared remains gated by W06.
+- **W03 — My Connect and private workspace:** authenticated signaling, consented WebRTC, encrypted history, file/screen sharing and scoped private MCP authorization.
+- **W04 — Instant Tools, Tamil applications and MCP/APIs:** deterministic bilingual tools, shared execution contracts, public/private boundaries and full protocol/client interoperability.
+- **W05 — One2, Our Shop, Kanmani and POS:** account-isolated business workflows, inventory, ledger, GST, role controls and provider-verified payments/refunds.
+- **W06 — TNACC college infrastructure and shared compute:** governed enrollment, signed configuration, safe model serving, live node execution and institutional operational acceptance.
+- **W07 — En Tamizhagam verified district ecosystem:** district completeness, primary-source provenance, freshness, editorial review and end-to-end acceptance.
+
+All seven remain active until their original acceptance criteria are evidenced. D01 native mobile/deployment remains deferred; no deployment, payment, migration or feature activation is implied by this roadmap.
