@@ -12,6 +12,12 @@ export class PeerReplayGuard{
   seen.add(p.nonce);if(seen.size>1024)seen.delete(seen.values().next().value as string);this.nonces.set(peerId,seen);this.lastSequence.set(peerId,p.sequence);
   return true;
  }
+ copy():PeerReplayGuard{
+  const clone=new PeerReplayGuard();
+  for(const [peer,sequence] of this.lastSequence)clone.lastSequence.set(peer,sequence);
+  for(const [peer,nonces] of this.nonces)clone.nonces.set(peer,new Set(nonces));
+  return clone;
+ }
  reset(peerId?:string){if(peerId){this.lastSequence.delete(peerId);this.nonces.delete(peerId);}else{this.lastSequence.clear();this.nonces.clear();}}
 }
 export async function verifyAndAcceptPeerEnvelope(publicKey:string,fingerprint:string,peerId:string,envelope:PeerEnvelope,guard:PeerReplayGuard,now=Date.now()){

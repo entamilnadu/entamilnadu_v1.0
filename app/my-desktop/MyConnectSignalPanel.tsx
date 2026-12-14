@@ -26,15 +26,20 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
    if(!response.ok)throw Error(response.status===503?tr("சிக்னலிங் சேவை இன்னும் தயாராகவில்லை. SQL migration தேவைப்படலாம்.","Signaling service unavailable; its manual SQL migration may be required."):"Could not read My Connect inbox");
    const result=await response.json() as {signals?:Signal[]};
    if(!Array.isArray(result.signals)||!session.isCurrentEpoch(epoch)||signal.aborted)return;
+   // Verify against a tentative replay state. Commit it only after the inbox
+   // acknowledgment succeeds, so a transient DELETE failure cannot consume a
+   // valid signal and make the next poll classify it as a replay.
+   const nextGuard=guard.current.copy();
    const accepted:Signal[]=[];
    for(const item of result.signals.slice(0,20)){
     if(!item||typeof item.id!=="string"||typeof item.fromUserId!=="string"||!item.envelope)continue;
-    if(await verifyPeerSignalEnvelope(item.publicKey,item.fingerprint,item.fromUserId,item.envelope,guard.current))accepted.push(item);
+    if(await verifyPeerSignalEnvelope(item.publicKey,item.fingerprint,item.fromUserId,item.envelope,nextGuard))accepted.push(item);
    }
    if(signal.aborted||!session.isCurrentEpoch(epoch))return;
    if(result.signals.length){
     const ack=await fetch("/api/connect/signals",{method:"DELETE",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",signal,body:JSON.stringify({ids:result.signals.slice(0,20).map(x=>x.id)})});
     if(!ack.ok)throw Error("Could not acknowledge peer signals");
+    if(!signal.aborted&&session.isCurrentEpoch(epoch))guard.current=nextGuard;
     const pings=accepted.filter(x=>peerSignalBodySchema.parse(x.envelope.payload.body).type==="ping");
     const pongs=accepted.filter(x=>peerSignalBodySchema.parse(x.envelope.payload.body).type==="pong");
     if(pongs.length)setStatus(tr("Peer இணைப்பு சோதனைக்கு பதில் வந்தது.","Peer connection test response received."));

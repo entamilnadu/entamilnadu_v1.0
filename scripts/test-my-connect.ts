@@ -24,7 +24,10 @@ async function main(){
  const staleSequence=await signPeerEnvelope(identityA,1,{type:"stale-sequence"});
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,staleSequence,guard),false);
  const second=await signPeerEnvelope(identityA,2,{type:"candidate",candidate:"test"});
- assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,guard),true);
+ const tentative=guard.copy();
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,tentative),true);
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,guard),true,"Tentative replay state must not mutate the committed guard");
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,tentative),false,"Tentative guard still rejects duplicate signals");
  const old=await signPeerEnvelope(identityA,3,{type:"expired"},Date.now()-180000);
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,old,guard),false);
  const ping=await signPeerEnvelope(identityA,4,{type:"ping"});
