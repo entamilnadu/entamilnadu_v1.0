@@ -202,3 +202,7 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 ## 2026-12-14 — W01 mandatory active-vault guard for encrypted account Docs
 - Removed the implicit always-active fallback in `accountDocumentStorage`; account-mode callers must now pass a validated session-active predicate. Account-mode `TamilDocs` fails closed without an active callback. The existing Desktop caller already uses `VaultSession.isCurrentEpoch`. Standalone local documents are unchanged.
 - Expanded the existing account-document regression script to verify missing-guard rejection and preserve existing encryption, isolation and stale-write tests. Last CI on 5d4853b passed; new CI and real-browser lifecycle acceptance remain pending. No Vercel deployment or legacy migration.
+
+## 2026-12-14 — W01 account Docs CI type guard correction
+- Inspected GitHub Actions run 49231058728: account-documents, account-shop, desktop, vault and TNACC tests passed. TypeScript failed at app/TamilDocs.tsx(19,128) because optional `sessionActive` was passed to the now-required callback parameter. Wrapped the existing callback in a mandatory fail-closed predicate (`()=>sessionActive?.()===true`) while preserving the top-level missing-callback rejection. No flags enabled or deployment.
+- Remaining verification: new CI typecheck/build and browser idle-lock/account-switch acceptance.

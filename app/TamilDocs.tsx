@@ -16,7 +16,8 @@ export default function TamilDocs(props:TamilDocsProps){
  return <TamilDocsEditor key={"account:"+accountId+":"+keyIdentity(dataKey)} {...props}/>;
 }
 function TamilDocsEditor({language="ta",dictation=false,readAloud=false,accountId,dataKey,sessionActive}:TamilDocsProps){
- const [persistence]=useState(()=>accountId===undefined?{listDocuments,saveDocument}:accountDocumentStorage(accountId,dataKey!,sessionActive));
+ // The parent rejects missing/locked account sessions; also fail closed here for TypeScript and nested callers.
+ const [persistence]=useState(()=>accountId===undefined?{listDocuments,saveDocument}:accountDocumentStorage(accountId,dataKey!,()=>sessionActive?.()===true));
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [docs,D]=useState<TamilDocument[]>([]),[doc,S]=useState<TamilDocument|null>(null),[dirty,Q]=useState(false),[busy,B]=useState(false),[ready,R]=useState(false),[error,E]=useState("");
  const running=useRef(false);
