@@ -185,3 +185,8 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 ## 2026-12-14 — W01 CI failure correction: narrowed account identity
 - Inspected latest GitHub Actions run 49229320825: desktop geometry/window/pin tests, vault, account-document, account-shop, catalogue, artifact, CSV and TNACC Python tests all passed. TypeScript failed at app/my-desktop/Desktop.tsx line 52 (TS18047 twice): `privatePreview` is a boolean and does not narrow nullable `identity.account` inside the nested VaultSettings props.
 - Added an explicit `identity.account` guard at the rendered VaultSettings boundary, retaining all existing admin, compile-time, login and account gates. No feature flags enabled; no Vercel deployment or migration. Current CI must confirm typecheck and Next build.
+
+## 2026-12-14 — W01 document window privacy and language lifecycle
+- GitHub Actions run 49229577484 passed after the TypeScript account-null guard fix. Verified that existing CI executes the desktop geometry/state/pins, vault, account-document, account-shop, catalogue, artifact and CSV suites before TypeScript and Next build.
+- Fixed Desktop language preference restoration to react to account-scoped storage keys, and guarded localStorage language writes. Previously language loaded only on first mount and could carry a preceding account's selection.
+- Minimized Tamil Docs now unmounts its editor, avoiding plaintext retention in hidden window DOM. A vault-lock epoch is passed to the editor when the session key is reset, ensuring the next authenticated unlock creates a fresh document UI instance. Locked/feature-disabled and guest flows remain gated. No plaintext document migration or Vercel deploy. Browser acceptance tests still pending.
