@@ -319,3 +319,22 @@ All seven remain active until their original acceptance criteria are evidenced. 
 - The current repository has no corresponding personal-library, projects, bookmarks, notes or files routes/components/tables to migrate, and no legacy page routes for which redirects can be safely added. Those areas remain blocked pending their source data/contracts; do not invent a replacement and call it a migration.
 - B03.04 remains partial. Profile and artifact flags, cloudSync, My Desktop and login all remain Super Admin controlled and default OFF. No database migration, data copy, redirect, deployment or external service change.
 
+
+
+## Permanent W01–W07 strategic roadmap — active execution register (2026-12-14)
+
+The seven workstreams are permanent product milestones and remain active regardless of legacy Phase/Batch labels above. The browser-first plan controls execution order; this roadmap controls product scope. Original B-series IDs and acceptance criteria remain nested under their mapped W workstream.
+
+| Workstream | Current evidence | Acceptance still open |
+|---|---|---|
+| W01 Desktop identity/security | Encrypted vault, account identity, encrypted documents, backup/restore, cross-tab lock and direct Desktop Chat integration exist in code with automated regressions. | Two-account/multi-tab browser isolation, storage denial/quota, restore/recovery on physical devices, idle lock, account transition, bfcache/foreground and accessibility. B01.03 remains open pending integrated browser evidence. |
+| W02 Unified AI Engine/Model Manager | Approved-manifest lifecycle, native/experimental WASM adapters, consented Cloud SSE and experimental Wllama GGUF v2/v3 preflight/runtime code. | Real approved model download and offline inference on supported browsers/devices; Tamil/English quality, cancellation/memory pressure, OPFS behavior, actual provider privacy/interoperability. Shared remains gated by W06. |
+| W03 My Connect/private workspace | Account-encrypted P-256 peer identity, authenticated public-key registry, replay guard and selected-document local private-MCP consent broker. | Authenticated signaling, discovery, consented WebRTC, encrypted messaging/history, file/screen sharing and network private-MCP authorization. |
+| W04 Instant Tools/Tamil applications/MCP | Deterministic tools and stateless JSON-response public MCP subset with JSON-RPC notification/request validation. | Full Streamable HTTP interoperability including session/SSE behavior, third-party client/browser acceptance, complete Tamil application and content acceptance. |
+| W05 Commerce/POS | Account-isolated inventory/shop/POS foundations and operator-entered manual tender state. | Provider-verified payment and refund settlement, GST credit notes, roles, storefront reconciliation and live browser acceptance. |
+| W06 TNACC/shared compute | College/node registry, enrollment, signed desired configuration and heartbeat foundations. | Live node execution, safe model serving, monitoring, operational pilot and institutional acceptance. Shared inference remains unavailable until then. |
+| W07 En Tamizhagam | Validated external feed ingestion and filtering foundations. | Reliable live feeds, all-district completeness, provenance/editorial review, stale handling and end-to-end browser acceptance. |
+
+W02 GGUF is experimental: only a Super Admin-approved, immutable single-file GGUF manifest may be loaded; current browser runtime is Wllama CPU/WASM with conservative resource limits. Header/SHA checks and automated fixtures do not prove model quality or production readiness. The manual SQL constraint migration remains unapplied, no model is approved, and feature flags remain disabled.
+
+No workstream is complete solely because code, contracts, unit tests or CI exist. Separate code implementation, automated coverage, CI, browser/device acceptance and production integration evidence in every handover. D01 native mobile/deployment remains deferred; no deployment is authorized by this roadmap.

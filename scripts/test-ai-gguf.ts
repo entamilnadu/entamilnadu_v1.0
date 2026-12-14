@@ -2,10 +2,15 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {approvedModelSchema,readApprovedModels,MAX_GGUF_MODEL_BYTES,MAX_BROWSER_MODEL_BYTES} from "../lib/ai-engine/approved-catalogue";
 import {assessGgufModel} from "../lib/ai-engine/browser-capabilities";
-import {verifyGgufBlobs} from "../lib/ai-engine/gguf-runtime";
+import {readGgufHeader,verifyGgufBlobs} from "../lib/ai-engine/gguf-runtime";
 async function main(){
  const revision="c".repeat(40);
- const bytes=new Uint8Array([0x47,0x47,0x55,0x46,1,2,3,4,5,6,7,8]);
+ const bytes=new Uint8Array(24);
+ bytes.set([0x47,0x47,0x55,0x46]);
+ const header=new DataView(bytes.buffer);
+ header.setUint32(4,3,true);
+ header.setBigUint64(8,1n,true);
+ header.setBigUint64(16,1n,true);
  const digest=createHash("sha256").update(bytes).digest("hex");
  const manifest=approvedModelSchema.parse({id:"qwen-test",revision,runtime:"wasm",format:"gguf",bytes:bytes.length,sha256:digest,label:"GGUF fixture",url:"https://huggingface.co/owner/model/resolve/"+revision+"/tiny.gguf"});
  assert.equal(manifest.format,"gguf");
@@ -19,12 +24,19 @@ async function main(){
  assert.throws(()=>approvedModelSchema.parse({...manifest,bytes:MAX_GGUF_MODEL_BYTES+1}));
  assert.throws(()=>approvedModelSchema.parse({...manifest,format:"artifact",bytes:MAX_BROWSER_MODEL_BYTES+1}));
  assert.throws(()=>approvedModelSchema.parse({...manifest,format:"wasm-abi-v1",bytes:MAX_BROWSER_MODEL_BYTES+1}));
+ assert.deepEqual(await readGgufHeader(new Blob([bytes])),{version:3,tensorCount:1n,metadataCount:1n});
+ assert.equal(await readGgufHeader(new Blob([bytes.slice(0,23)])),null);
+ const unsupported=new Uint8Array(bytes);new DataView(unsupported.buffer).setUint32(4,1,true);
+ assert.equal(await readGgufHeader(new Blob([unsupported])),null);
+ const pathological=new Uint8Array(bytes);new DataView(pathological.buffer).setBigUint64(8,10_000_001n,true);
+ assert.equal(await readGgufHeader(new Blob([pathological])),null);
  assert.equal(await verifyGgufBlobs([new Blob([bytes])],manifest),true);
  const wrongHash=new Uint8Array(bytes);wrongHash[5]^=0xff;
  assert.equal(await verifyGgufBlobs([new Blob([wrongHash])],manifest),false);
  const wrongMagic=new Uint8Array(bytes);wrongMagic[0]=0;
  assert.equal(await verifyGgufBlobs([new Blob([wrongMagic])],manifest),false);
- assert.equal(await verifyGgufBlobs([new Blob([bytes.slice(0,4)])],manifest),false);
+ const wrongVersion=new Uint8Array(bytes);new DataView(wrongVersion.buffer).setUint32(4,1,true);
+ assert.equal(await verifyGgufBlobs([new Blob([wrongVersion])],manifest),false);
  assert.equal(await verifyGgufBlobs([new Blob([bytes]),new Blob([bytes])],manifest),false);
  const enough={wasm:true,webgpu:false,memoryGiB:8,freeStorageBytes:2*1024*1024*1024};
  assert.equal(assessGgufModel(512*1024*1024,enough),"candidate");
@@ -32,6 +44,6 @@ async function main(){
  assert.equal(assessGgufModel(512*1024*1024,{...enough,freeStorageBytes:600*1024*1024}),"incompatible");
  assert.equal(assessGgufModel(512*1024*1024,{...enough,memoryGiB:null}),"unknown");
  assert.equal(assessGgufModel(MAX_GGUF_MODEL_BYTES+1,enough),"incompatible");
- console.log("GGUF catalogue, revision pinning, bounded storage, device admission and incremental SHA-256 tests passed");
+ console.log("GGUF v2/v3 header, count bounds, catalogue pinning, device admission and incremental SHA-256 tests passed");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

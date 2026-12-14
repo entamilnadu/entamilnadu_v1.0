@@ -214,3 +214,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## W03 consent follow-up
 - My Connect now reads the authenticated registry first and does not publish a public key merely because the panel is opened. The user must explicitly opt in before initial registration or replacement of a different server-registered key. The private key remains encrypted locally.
 - Private MCP consent is revoked when the browser tab becomes hidden, in addition to explicit revoke, five-minute expiry and vault epoch invalidation.
+
+
+## 2026-12-14 — W02 GGUF structural preflight
+- Added a bounded GGUF v2/v3 fixed-header parser before Wllama receives the downloaded model. Rejects truncated/invalid magic, unsupported versions and pathological tensor/metadata counts; SHA-256 remains incremental and the complete immutable Super Admin manifest is still revalidated.
+- Expanded `scripts/test-ai-gguf.ts` with valid v3, truncated header, unsupported version, pathological count and wrong-version fixtures. These are deterministic synthetic fixtures, not model-quality or browser tests.
+- W02 B04.09–14 advanced; real model download/inference, cancellation under browser memory pressure, Tamil/English quality, OPFS eviction and device acceptance remain open. No catalogue approval, flag change, SQL migration or deployment.
