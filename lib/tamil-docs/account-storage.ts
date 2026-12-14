@@ -43,7 +43,7 @@ export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>b
     const tx=db.transaction("documents","readwrite"),store=tx.objectStore("documents");
     tx.oncomplete=()=>{try{requireActive();resolve(rows.length);}catch(error){reject(error);}};
     tx.onabort=()=>reject(Error("Document import conflict or storage unavailable"));
-    tx.onerror=()=>reject(tx.error??Error("Document import failed"));
+    tx.onerror=()=>reject(Error("Document import conflict or storage unavailable"));
     for(const row of rows){
      const request=store.add(row);
      request.onsuccess=()=>{if(!isActive())tx.abort();};

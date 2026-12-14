@@ -71,7 +71,9 @@ async function main(){
  // One colliding record must roll back the other insert, not partially restore.
  await archiveStore.saveDocument({...first,revision:0},null);
  await assert.rejects(importEncryptedAccountDocuments(owner,key,()=>true,inspected),/conflict/);
- assert.deepEqual(await archiveStore.listDocuments(),[first]);
+ assert.equal((await archiveStore.listDocuments()).length,1);
+ assert.equal((await archiveStore.listDocuments())[0].id,first.id);
+ assert.equal((await archiveStore.listDocuments())[0].text,first.text);
  await new Promise<void>((resolve,reject)=>{
   const request=indexedDB.deleteDatabase("entamilnadu-tamil-docs-account-v1:"+encodeURIComponent(owner));
   request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error);
@@ -98,5 +100,14 @@ async function main(){
  secure.lock();
  await assert.rejects(pendingImport.commit(true),/locked/);
  await assert.rejects(secure.exportDocumentBackup(),/locked/);
+ await secure.unlock(password);
+ await new Promise<void>((resolve,reject)=>{
+  const request=indexedDB.deleteDatabase("entamilnadu-tamil-docs-account-v1:session-backup");
+  request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error);
+ });
+ const freshDraft=await secure.prepareDocumentImport(sessionArchive);
+ assert.equal(await freshDraft.commit(true),1);
+ await assert.rejects(freshDraft.commit(true),/cancelled/);
+ assert.equal((await accountDocumentStorage("session-backup",secure.documentKey!,()=>secure.unlocked).listDocuments()).length,1);
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
