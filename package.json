@@ -27,7 +27,9 @@
     "test:chat-account-isolation": "tsx scripts/test-chat-account-isolation.ts",
     "test:ai-cloud": "tsx scripts/test-ai-cloud.ts",
     "postinstall": "node scripts/copy-wllama-assets.cjs",
-    "test:ai-gguf": "tsx scripts/test-ai-gguf.ts"
+    "test:ai-gguf": "tsx scripts/test-ai-gguf.ts",
+    "test:my-connect": "tsx scripts/test-my-connect.ts",
+    "test:private-mcp": "tsx scripts/test-private-mcp-consent.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

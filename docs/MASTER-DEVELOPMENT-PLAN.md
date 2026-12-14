@@ -294,3 +294,28 @@ These workstreams are parallel, durable product milestones and are not replaced 
 - **W07 — En Tamizhagam verified district ecosystem:** district completeness, primary-source provenance, freshness, editorial review and end-to-end acceptance.
 
 All seven remain active until their original acceptance criteria are evidenced. D01 native mobile/deployment remains deferred; no deployment, payment, migration or feature activation is implied by this roadmap.
+
+## 2026-12-14 — W03 B07.01 authenticated peer identity foundation
+- Added a P-256 ECDSA peer identity per verified Supabase account. The private key is encrypted with the existing AES-GCM vault key in account-keyed IndexedDB; only the public SPKI key and SHA-256 fingerprint are registered server-side.
+- Added a server identity registry route that requires the My Connect, My Desktop, login and encrypted-vault flags, verifies the Supabase user, validates P-256 key material and fingerprint, rate-limits requests, and never accepts or stores private keys. Key rotation requires an explicit in-app confirmation.
+- Added signed peer-envelope helpers and an in-memory replay guard that checks signatures, account identity, strictly increasing per-peer sequence, unique nonce and a two-minute timestamp window. These helpers are not yet connected to a signaling transport.
+- Added a Tamil-first Desktop launcher gated by a new My Connect flag (default OFF), login and the encrypted-vault preview. Added a manual public-key registry migration; it has NOT been applied.
+- B07.01 is only partially advanced: no signaling, discovery, WebRTC, encrypted messaging, calls, file/screen sharing or private MCP transport has been implemented. B03.04 and B03.11 remain open; W03 is not complete. No flags enabled, migration applied, secrets, external services, payments or deployments.
+
+
+
+## 2026-12-14 — W03 B03.11 private MCP consent foundation
+- Added an in-browser private MCP consent broker for the single read-only tool documents.read. It is granted only by an explicit user confirmation, for up to five minutes, and only for up to 20 selected encrypted document IDs. It requires the current unlocked vault epoch, checks account-scoped document storage, and supports immediate revocation and expiry.
+- Added an account-scoped readDocuments storage method that decrypts only requested document IDs. No list-all, write, export or arbitrary tool capability is granted to the broker.
+- Added a separate privateMcp feature flag (default OFF), a Tamil-first selected-document consent panel in My Connect, and tests for explicit consent, selected-document scope, unknown-tool denial, cross-account denial, expiry, vault lock and revocation.
+- This is a local browser capability broker only; it is not exposed through /api/mcp, has no network MCP transport and sends no document content to a server. B03.11 is partially advanced, not complete. B03.04 data migration and all B07 signaling/WebRTC work remain open. No flags enabled, migration applied, secrets or deployments.
+
+
+
+## 2026-12-14 — W03 B03.04 existing account apps in Desktop (partial)
+- Added gated Desktop launchers for Profile and My Artifacts, reusing the existing authenticated /api/profile and /api/artifacts routes. Profile edits remain scoped to the Supabase user; account export is linked from Profile and its scope is disclosed (profile, cloud chat threads and artifacts; local encrypted documents require separate backup).
+- Artifacts support account-scoped list/create/update/delete, optimistic updated_at conflict detection, version snapshots and JSON export. Unsaved profile/artifact edits participate in Desktop close/minimize confirmation.
+- Existing account-scoped Chat history and encrypted Tamil Documents are already mounted in Desktop from earlier W01 work. This batch does not copy or migrate their underlying data.
+- The current repository has no corresponding personal-library, projects, bookmarks, notes or files routes/components/tables to migrate, and no legacy page routes for which redirects can be safely added. Those areas remain blocked pending their source data/contracts; do not invent a replacement and call it a migration.
+- B03.04 remains partial. Profile and artifact flags, cloudSync, My Desktop and login all remain Super Admin controlled and default OFF. No database migration, data copy, redirect, deployment or external service change.
+

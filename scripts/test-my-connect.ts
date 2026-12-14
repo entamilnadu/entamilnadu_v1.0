@@ -1,0 +1,37 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import {createVaultKeys} from "../lib/desktop-vault/crypto";
+import {ensurePeerIdentity,signPeerEnvelope,verifyPeerEnvelope,clearPeerIdentity} from "../lib/my-connect/peer-identity";
+import {PeerReplayGuard,verifyAndAcceptPeerEnvelope} from "../lib/my-connect/replay-guard";
+async function main(){
+ const ownerA="11111111-1111-4111-8111-111111111111",ownerB="22222222-2222-4222-8222-222222222222";
+ const vaultA=await createVaultKeys("my-connect-test-password-a"),vaultB=await createVaultKeys("my-connect-test-password-b");
+ const identityA=await ensurePeerIdentity(ownerA,vaultA.key,()=>true);
+ const reopened=await ensurePeerIdentity(ownerA,vaultA.key,()=>true);
+ assert.equal(reopened.fingerprint,identityA.fingerprint);
+ assert.equal(reopened.publicKey,identityA.publicKey);
+ const identityB=await ensurePeerIdentity(ownerB,vaultB.key,()=>true);
+ assert.notEqual(identityB.fingerprint,identityA.fingerprint);
+ const envelope=await signPeerEnvelope(identityA,1,{type:"hello",text:"வணக்கம்"});
+ assert.equal(await verifyPeerEnvelope(identityA.publicKey,identityA.fingerprint,envelope),true);
+ const tampered={...envelope,payload:{...envelope.payload,body:{type:"tampered"}}};
+ assert.equal(await verifyPeerEnvelope(identityA.publicKey,identityA.fingerprint,tampered),false);
+ assert.equal(await verifyPeerEnvelope(identityB.publicKey,identityB.fingerprint,envelope),false);
+ const guard=new PeerReplayGuard();
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,envelope,guard),true);
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,envelope,guard),false);
+ const staleSequence=await signPeerEnvelope(identityA,1,{type:"stale-sequence"});
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,staleSequence,guard),false);
+ const second=await signPeerEnvelope(identityA,2,{type:"candidate",candidate:"test"});
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,guard),true);
+ const old=await signPeerEnvelope(identityA,3,{type:"expired"},Date.now()-180000);
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,old,guard),false);
+ const otherKey=await createVaultKeys("my-connect-wrong-vault-password");
+ await assert.rejects(()=>ensurePeerIdentity(ownerA,otherKey.key,()=>true));
+ await assert.rejects(()=>ensurePeerIdentity(ownerA,vaultA.key,()=>false));
+ await clearPeerIdentity(ownerA);
+ const rotated=await ensurePeerIdentity(ownerA,vaultA.key,()=>true);
+ assert.notEqual(rotated.fingerprint,identityA.fingerprint);
+ console.log("My Connect encrypted identity, account binding, signature and replay guard tests passed");
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

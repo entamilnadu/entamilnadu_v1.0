@@ -22,6 +22,8 @@ jobs:
       - run: pnpm test:desktop
       - run: pnpm test:desktop-vault
       - run: pnpm test:desktop-identity
+      - run: pnpm test:my-connect
+      - run: pnpm test:private-mcp
       - run: pnpm test:ai-engine
       - run: pnpm test:ai-cloud
       - run: pnpm test:ai-native

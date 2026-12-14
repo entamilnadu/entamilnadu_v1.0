@@ -41,3 +41,15 @@ Use retro-mac-os-v1-1.zip as the structural reference, preserving the desktop sh
 
 ### Minimal retro desktop — latest user direction
 User confirms ownership of the Retro Desktop code. Prefer direct reuse of its shell, window manager and interaction architecture, subject to dependency and security review. Do not replace it with a dashboard or tile catalogue. Keep default desktop uncluttered with only essential shortcuts and a small dock; put the full categorized searchable application/tool catalogue inside the existing menu/launcher. Optional user-pinned shortcuts and favourites only. Preserve original multi-window opening, focus/z-order, dragging, resizing, minimizing, maximizing, restoring and closing behavior where supported; verify source behavior and fill gaps without changing its feel. Keep persistent EN/TN toggle and entamilnadu visual tokens. Mobile adapts window interaction to screen size. Do not display all 740 tools on the desktop surface. This supersedes prior grid-heavy mockups.
+
+
+## My Connect identity foundation (experimental)
+The current W03 implementation stores a per-account P-256 ECDSA private key encrypted by the unlocked Desktop vault key and registers only its public key/fingerprint against the authenticated Supabase user. The feature flag defaults off and a manual registry migration is required. The identity and replay-guard helpers are foundations only; signaling, peer discovery, WebRTC, file/screen sharing and private MCP remain unimplemented. Do not enable the feature for users until signaling authorization, key rotation/recovery, cross-device identity, browser tests and security review are complete.
+
+
+## Private MCP consent foundation (experimental)
+The local-only broker grants one read-only documents.read tool for up to five minutes and at most 20 explicitly selected encrypted document IDs. It requires an unlocked account vault epoch and supports revocation/expiry. It is not connected to a network MCP transport and must not be represented as remote MCP readiness. Private MCP remains disabled by default.
+
+
+## Profile and artifact apps in Desktop
+Profile uses the authenticated profile API and offers the existing account JSON export (profile, cloud chat threads and artifacts; not local encrypted Tamil Documents). My Artifacts uses the authenticated user-scoped artifact API with optimistic concurrency and version snapshots. Both launchers are controlled by the existing profiles/artifactLibrary/cloudSync flags, which default off. No new migration or data copy is performed. Personal library, projects, bookmarks, notes and files remain unimplemented because their source routes/data contracts are absent from this repository; do not treat them as migrated.

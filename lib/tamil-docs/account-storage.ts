@@ -17,6 +17,27 @@ export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>b
  async function listDocuments():Promise<TamilDocument[]>{
  requireActive();const db=await open();try{requireActive();const rows=await new Promise<RecordRow[]>((resolve,reject)=>{const tx=db.transaction("documents"),r=tx.objectStore("documents").getAll();tx.oncomplete=()=>resolve(r.result);tx.onabort=tx.onerror=()=>reject(tx.error);});requireActive();const docs=await Promise.all(rows.map(decode));requireActive();return docs.sort((a,b)=>b.updated-a.updated);}finally{db.close();}
  }
+ async function readDocuments(ids:string[]):Promise<TamilDocument[]>{
+  requireActive();
+  const requested=z.array(z.string().uuid()).max(100).parse(ids);
+  if(new Set(requested).size!==requested.length)throw Error("Duplicate document scope");
+  if(!requested.length)return [];
+  const db=await open();
+  try{
+   requireActive();
+   const rows=await new Promise<(RecordRow|null)[]>((resolve,reject)=>{
+    const tx=db.transaction("documents","readonly"),store=tx.objectStore("documents");
+    const found:(RecordRow|null)[]=new Array(requested.length).fill(null);
+    requested.forEach((id,index)=>{const request=store.get(id);request.onsuccess=()=>{found[index]=(request.result as RecordRow|undefined)??null;};});
+    tx.oncomplete=()=>resolve(found);
+    tx.onabort=tx.onerror=()=>reject(tx.error??Error("Document read failed"));
+   });
+   requireActive();
+   const docs=await Promise.all(rows.filter((row):row is RecordRow=>row!==null).map(decode));
+   requireActive();
+   return docs;
+  }finally{db.close();}
+ }
  async function saveDocument(doc:TamilDocument,expected:number|null):Promise<TamilDocument>{
  requireActive();if(expected!==null&&(!Number.isSafeInteger(expected)||expected<0||expected===Number.MAX_SAFE_INTEGER))throw Error("Invalid expected revision");
  const next=documentSchema.parse({...doc,revision:(expected??-1)+1,updated:Date.now()});
@@ -51,5 +72,5 @@ export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>b
    });
   }finally{db.close();}
  }
- return {listDocuments,saveDocument,importDocuments};
+ return {listDocuments,readDocuments,saveDocument,importDocuments};
 }
