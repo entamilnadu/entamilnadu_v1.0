@@ -5,8 +5,9 @@ import {readApprovedModels,type ApprovedModel} from "@/lib/ai-engine/approved-ca
 import {createBrowserModelRuntime} from "@/lib/ai-engine/browser-model-runtime";
 import {modelProgress,type ModelState} from "@/lib/ai-engine/model-manager";
 import {decideRoute,type EngineMode} from "@/lib/ai-engine/route-policy";
+import NativeOfflinePanel from "./NativeOfflinePanel";
 
-export default function ModelManager({owner,language}:{owner:string;language:"ta"|"en"}){
+export default function ModelManager({owner,language,browserNativeEnabled}:{owner:string;language:"ta"|"en";browserNativeEnabled:boolean}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [entries,setEntries]=useState<ApprovedModel[]>([]);
  const [device,setDevice]=useState<DeviceCapabilities|null>(null);
@@ -15,6 +16,7 @@ export default function ModelManager({owner,language}:{owner:string;language:"ta
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState<string|null>(null);
  const [mode,setMode]=useState<EngineMode>("AUTO");
+ const [nativeReady,setNativeReady]=useState(false);
  const controller=useRef<AbortController|null>(null);
  const alive=useRef(true);
  const idOf=(e:ApprovedModel)=>e.id+"@"+e.revision;
@@ -51,14 +53,16 @@ export default function ModelManager({owner,language}:{owner:string;language:"ta
   }catch{if(alive.current)setError(tr("மாதிரியை நிறுவ அல்லது அகற்ற முடியவில்லை.","Model installation or removal failed (source, verification, storage or permissions)."));}
   finally{if(alive.current){setBusy(null);controller.current=null;}}
  }
- const localReady=entries.some(e=>status[idOf(e)]?.status==="ready"&&device&&assessModel(e,device)!=="incompatible");
+ // Verified cached external weights are NOT an inference adapter. Only a live browser-native session counts.
+ const localReady=browserNativeEnabled&&nativeReady;
  const route=decideRoute({mode,sensitivity:"private",offlineReady:!!localReady,sharedApproved:false,cloudApproved:false,consentNetwork:false});
  return <section className="space-y-4" aria-busy={loading}>
   <h2 className="text-lg font-semibold">{tr("AI மாதிரி மேலாளர்","AI Model Manager")}</h2>
   <p className="text-sm">{tr("அங்கீகரிக்கப்பட்ட சிறிய மாதிரிகள் மட்டுமே. சோதனை அம்சம்; உரையை எந்த சேவைக்கும் அனுப்பாது.","Approved small models only. Experimental. Model files stay in this browser; no prompts are transmitted.")}</p>
   <label className="block">{tr("இயக்க முறை","Routing mode")} <select value={mode} onChange={e=>setMode(e.target.value as EngineMode)} className="border rounded p-2">{(["AUTO","Offline","Shared","Cloud"] as const).map(m=><option key={m} value={m}>{m}</option>)}</select></label>
   <p role="status" className="text-sm">{route.mode?tr("தேர்வு: ","Policy selection: ")+route.mode:tr("இயக்கத் தடை: ","Routing blocked: ")+route.reason}</p>
-  <p className="text-xs">{tr("இந்த கட்டத்தில் inference engine இணைக்கப்படவில்லை. Shared மற்றும் Cloud முடக்கப்பட்டுள்ளன.","Inference adapter is not connected in this phase. Shared and Cloud stay disabled.")}</p>
+  <p className="text-xs">{tr("வெளிப்புற பதிவிறக்க மாதிரிகளுக்கு இயக்கி இன்னும் இணைக்கப்படவில்லை. Shared மற்றும் Cloud முடக்கப்பட்டுள்ளன.","Downloaded catalogue models are not yet runnable (no model-specific adapter). Shared and Cloud remain disabled.")}</p>
+  <NativeOfflinePanel owner={owner} language={language} enabled={browserNativeEnabled} mode={mode} onReadyChange={setNativeReady}/>
   {error&&<p role="alert">{error}</p>}
   {loading?<p>{tr("சரிபார்க்கப்படுகிறது","Checking devices and catalogue")}</p>:entries.length===0?<p>{tr("சூப்பர் நிர்வாகி இன்னும் மாதிரிகளை அங்கீகரிக்கவில்லை.","Super Admin has not approved any model.")}</p>:<div className="space-y-3">{entries.map(m=>{
    const key=idOf(m),state=status[key],compat=device?assessModel(m,device):"unknown";

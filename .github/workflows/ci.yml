@@ -22,6 +22,8 @@ jobs:
       - run: pnpm test:desktop
       - run: pnpm test:desktop-vault
       - run: pnpm test:ai-engine
+      - run: pnpm test:ai-native
+      - run: pnpm test:features
       - run: pnpm test:account-documents
       - run: pnpm test:account-shop
       - run: pnpm exec tsc --noEmit

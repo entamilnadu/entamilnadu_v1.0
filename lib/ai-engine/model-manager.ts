@@ -24,4 +24,6 @@ export interface BrowserModelRuntime {
   install(manifest: ModelManifest, signal: AbortSignal,
     onProgress: (state: ModelState) => void): Promise<void>;
   remove(manifest: ModelManifest): Promise<void>;
+  /** Read weights only after revalidating SHA-256; this does not imply a runnable adapter. */
+  readVerified(manifest: ModelManifest): Promise<ArrayBuffer>;
 }

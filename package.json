@@ -18,7 +18,8 @@
     "test:account-documents": "tsx scripts/test-account-document-storage.ts",
     "test:account-shop": "tsx scripts/test-account-shop-storage.ts",
     "test:desktop-tool-policy": "tsx scripts/test-desktop-tool-policy.ts",
-    "test:ai-engine": "tsx scripts/test-ai-engine.ts"
+    "test:ai-engine": "tsx scripts/test-ai-engine.ts",
+    "test:ai-native": "tsx scripts/test-ai-native.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

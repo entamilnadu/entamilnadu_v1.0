@@ -21,4 +21,8 @@ assert.equal(resolveFeatureFlags(null).desktopVault,false);
 assert.equal(resolveFeatureFlags({desktopVault:true,login:true}).desktopVault,false);
 assert.equal(resolveFeatureFlags({desktopVault:true,myDesktop:true}).desktopVault,false);
 assert.equal(resolveFeatureFlags({desktopVault:true,myDesktop:true,login:true}).desktopVault,true);
+assert.equal(resolveFeatureFlags(null).browserNativeInference,false);
+assert.equal(resolveFeatureFlags({browserNativeInference:true,modelManager:true}).browserNativeInference,false);
+assert.equal(resolveFeatureFlags({browserNativeInference:true,modelManager:true,login:true,myDesktop:true}).browserNativeInference,true);
+assert.equal(resolveFeatureFlags({browserNativeInference:true,modelManager:false,login:true,myDesktop:true}).browserNativeInference,false);
 console.log("Feature policy regression tests passed");

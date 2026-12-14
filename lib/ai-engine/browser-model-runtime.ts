@@ -58,6 +58,18 @@ export function createBrowserModelRuntime(owner:string,approved:readonly Approve
   if(signal.aborted){await out.delete(request(m));throw Error("Model installation cancelled");}
   onProgress({status:"ready",receivedBytes:m.bytes,totalBytes:m.bytes});
  }
+ async function readVerified(m:ModelManifest):Promise<ArrayBuffer>{
+  authorised(m);
+  const cache=await storage(),req=request(m);
+  const saved=await cache.match(req);
+  if(!saved)throw Error("Approved model not installed");
+  const bytes=await saved.arrayBuffer();
+  if(!(await verifyModelBytes(m,bytes))){
+   await cache.delete(req);
+   throw Error("Stored model failed integrity verification");
+  }
+  return bytes;
+ }
  async function remove(m:ModelManifest){authorised(m);await(await storage()).delete(request(m));}
- return {inspect,install,remove};
+ return {inspect,install,remove,readVerified};
 }
