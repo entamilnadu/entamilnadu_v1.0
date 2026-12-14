@@ -11,7 +11,22 @@ async function main(){
  assert.deepEqual(await a.listDocuments(),[saved]);
  assert.deepEqual(await b.listDocuments(),[]);
  await assert.rejects(a.saveDocument(doc,null));
+ const updated=await a.saveDocument({...saved,text:"காப்பு"},saved.revision);
+ assert.equal((await a.listDocuments())[0].text,"காப்பு");
+ await assert.rejects(a.saveDocument({...saved,text:"stale"},saved.revision));
+ await assert.rejects(a.saveDocument(updated,Number.MAX_SAFE_INTEGER));
+ await assert.rejects(a.saveDocument(updated,-1));
+ const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("entamilnadu-tamil-docs-account-v1:a");request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+ const row=await new Promise<{id:string;revision:number;data:{iv:string;ciphertext:string}}>((resolve,reject)=>{const request=db.transaction("documents").objectStore("documents").get(doc.id);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+ assert.equal(row.revision,updated.revision);
+ assert.equal(JSON.stringify(row).includes("காப்பு"),false);
+ assert.equal("text" in row,false);
+ await new Promise<void>((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put({...row,data:{...row.data,iv:"000000000000000000000000"}});tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(tx.error);});
+ db.close();
+ await assert.rejects(a.listDocuments());
+ assert.throws(()=>accountDocumentStorage("",key));
  const wrong=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
  await assert.rejects(accountDocumentStorage("a",wrong).listDocuments());
+ assert.deepEqual(await accountDocumentStorage("b",wrong).listDocuments(),[]);
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

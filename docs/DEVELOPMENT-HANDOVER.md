@@ -159,3 +159,9 @@ Initial Model Manager lifecycle contract added under lib/ai-engine/model-manager
 ## Current execution order (supersedes earlier sequencing)
 
 See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authoritative W01–W07 and deferred D01 execution groups. Start W01 desktop/identity/security foundations next. W02 AI Model Manager has only initial lifecycle and capability/integrity primitives committed; all runtime acceptance remains pending. Preserve original backlog IDs and requirements.
+
+## 2026-12-14 — W01 encrypted Tamil Docs UI bridge
+- Integrated the existing Tamil Docs editor with accountDocumentStorage through optional, paired `accountId` and unlocked non-extractable `CryptoKey` props. The editor fails closed if either prop is missing, keys editor state to both account and key identity, and preserves the pre-existing standalone IndexedDB path unchanged when both props are absent.
+- Scoped encrypted document reads/writes and stale revision checks; clarified that explicit document downloads remain **unencrypted**. Added AES key validation, safe revision bounds, and regression assertions for cross-account isolation, stale writes, ciphertext-at-rest, tampering and wrong decryption key. Added dedicated package test scripts.
+- This is a storage/UI integration contract, **not** permission to enable the desktop Docs app yet. The Desktop account-scoped key lifecycle and shared session/lock wiring are still pending; existing Desktop fail-closed gate remains. No legacy document migration, no cloud backup and no Vercel deployment.
+- Tests were not executed (full repo checkout/dependencies unavailable in current runner); do not mark W01 complete until typecheck, browser lifecycle/security tests and regression scripts pass.
