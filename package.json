@@ -29,7 +29,8 @@
     "postinstall": "node scripts/copy-wllama-assets.cjs",
     "test:ai-gguf": "tsx scripts/test-ai-gguf.ts",
     "test:my-connect": "tsx scripts/test-my-connect.ts",
-    "test:private-mcp": "tsx scripts/test-private-mcp-consent.ts"
+    "test:private-mcp": "tsx scripts/test-private-mcp-consent.ts",
+    "test:tamizhagam": "tsx scripts/test-en-tamizhagam.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

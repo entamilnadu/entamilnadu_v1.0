@@ -234,3 +234,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Added encrypted account-Shop credit-note drafts linked to the original GST sale line. Draft tax reversals use cumulative proportional rounding so multiple partial drafts sum exactly to the original line's taxable value and CGST/SGST/IGST totals. Duplicate numbers and over-return quantities are rejected; backup restore validates draft/source/invoice linkage and recalculates amounts.
 - Drafts are internal and unissued: they do not post ledger entries, alter stock, change receivables/cashbook, create refunds or claim GSTN filing. Downloaded text explicitly says not statutory, not issued, accountant review pending, and no refund settlement verified.
 - Staff roles/authorization, statutory issuance, GSTN filing, verified payment/refund settlement, storefront reconciliation and live browser acceptance remain open. W05 remains partial.
+
+
+## 2026-12-14 — W07 feed integrity and coverage visibility
+- Live feed read-only check: `entamilnadu_daily/data/latest.json` currently has zero items and `updated_at` `2026-12-12T00:00:00+05:30`; it is stale under the 36-hour threshold. No content was invented.
+- Added canonical 38-district validation, bounded 512 KiB streamed reads, per-item malformed-record isolation, future/expiry/verification checks, source-domain transparency and a coverage/freshness panel. Added deterministic feed integrity tests. W07 remains open for real content, primary-source/editorial review, daily publishing reliability and browser E2E.
