@@ -254,3 +254,9 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - This batch also revalidates Super Admin catalogue **after each execution** before displaying worker output. Permission removed mid-request therefore fails closed; cached bytes alone never grant continuing approval. No user prompt is transmitted by the approval GET.
 - Oversized WASM worker output now terminates the worker session before propagating the error; the existing bilingual UI unloads a failed session and clears transient input/output. W02 B04.01 and B04.09–14 advanced; still no general ONNX/GGUF runner or live TNACC Shared compute.
 - Local dependency test/build unavailable; GitHub CI is the verification gate. Feature flags not changed, Vercel not invoked, and no migration applied.
+
+## 2026-12-14 — W02 WASM worker protocol fail-closed checks
+- Baseline `ca27dc02` had W02 same-request pre/post approval checks and worker output caps; no real-model or Shared activation.
+- Hardened the existing isolated WASM worker protocol: reject unsolicited/malformed response IDs, non-boolean status and oversized worker messages by terminating the entire session and rejecting in-flight requests. Worker entry validates run prompt types and bounds output before posting back. This closes the trust boundary when a worker malfunctions, instead of leaving it running.
+- Added deterministic fake-worker regressions for unsolicited replies and execution timeout. No new execution service, network permissions or provider configuration.
+- B04.01 and B04.09–14 advanced, pending live browser/runtime acceptance; W01 production identity/storage denial remains pending. Existing feature gates remain disabled; no Vercel deployment or SQL migration applied.

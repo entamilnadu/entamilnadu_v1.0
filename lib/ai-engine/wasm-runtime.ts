@@ -25,10 +25,17 @@ export async function prepareApprovedWasm(owner:string,manifest:ApprovedModel,ap
  }
  worker.addEventListener("error",close);
  worker.addEventListener("message",(event:MessageEvent<{id:number;ok:boolean;result?:string}>)=>{
-  const m=event.data,p=pending.get(m?.id);
-  if(!p||closed)return;
+  if(closed)return;
+  const m=event.data;
+  // A worker that returns an unsolicited or malformed message may be compromised;
+  // close it rather than allowing stale results to be associated with other requests.
+  if(!m||!Number.isSafeInteger(m.id)||typeof m.ok!=="boolean"||!pending.has(m.id)){
+   close();return;
+  }
+  const p=pending.get(m.id)!;
   pending.delete(m.id);clearTimeout(p.timer);p.requestSignal?.removeEventListener("abort",p.abort!);
-  if(m.ok&&typeof m.result==="string")p.resolve(m.result);else {p.reject(Error("WASM worker error"));close();}
+  if(m.ok&&typeof m.result==="string"&&m.result.length<=8192)p.resolve(m.result);
+  else {p.reject(Error("WASM worker error"));close();}
  });
  signal.addEventListener("abort",close,{once:true});
  function ask(type:"init"|"run",value:ArrayBuffer|string,requestSignal?:AbortSignal):Promise<string>{

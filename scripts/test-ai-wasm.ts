@@ -72,6 +72,36 @@ async function main(){
  const late=prepareApprovedWasm("account",manifest,[manifest],stopDuringInit.signal,{...options,workerFactory:()=>new DelayedWorker() as unknown as Worker});
  await started;stopDuringInit.abort();releaseInit();
  await assert.rejects(late,/closed|cancelled/);
+ // A malformed/unsolicited reply must close the worker and reject the pending request.
+ let injectedWorker:FakeWorker|null=null;
+ class ProtocolWorker extends FakeWorker{
+  private listeners=new Set<(event:any)=>void>();
+  addEventListener(event:string,handler:(event:any)=>void){
+   super.addEventListener(event,handler);
+   if(event==="message")this.listeners.add(handler);
+  }
+  sendMalformed(){for(const handler of this.listeners)handler({data:{id:99999,ok:true,result:"forged"}});}
+ }
+ const protocol=await prepareApprovedWasm("account",manifest,[manifest],new AbortController().signal,{
+  ...options,workerFactory:()=>{injectedWorker=new ProtocolWorker();return injectedWorker as unknown as Worker;}
+ });
+ assert.equal(protocol.isOpen(),true);
+ (injectedWorker as ProtocolWorker|null)?.sendMalformed();
+ assert.equal(protocol.isOpen(),false);
+ await assert.rejects(protocol.run("private",new AbortController().signal),/closed/);
+ // Worker failures must never be presented as successful inference output.
+ class FailedRunWorker extends FakeWorker{
+  postMessage(m:any){
+   if(m.type==="run")this.fail(m.id);
+   else super.postMessage(m);
+  }
+  private fail(_id:number){/* The runner times out and revokes this worker. */}
+ }
+ const failed=await prepareApprovedWasm("account",manifest,[manifest],new AbortController().signal,{
+  ...options,workerFactory:()=>new FailedRunWorker() as unknown as Worker,timeoutMs:20
+ });
+ await assert.rejects(failed.run("private",new AbortController().signal),/timed out|closed/);
+ assert.equal(failed.isOpen(),false);
  console.log("WASM ABI, worker lifecycle, routing isolation and timeout checks passed");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

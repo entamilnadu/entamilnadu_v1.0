@@ -5,11 +5,16 @@ const scope=self as unknown as {postMessage(message:Outbound):void;onmessage:((e
 let runner:WasmTextRunner|null=null;
 scope.onmessage=e=>{
  const m=e.data;
- if(!m||!Number.isSafeInteger(m.id))return;
+ if(!m||!Number.isSafeInteger(m.id)||m.id<=0)return;
  void (async()=>{
   try{
    if(m.type==="init"){if(runner)throw Error("Already initialized");runner=await loadWasmTextRunner(m.bytes);scope.postMessage({id:m.id,ok:true,result:"ready"});}
-   else if(m.type==="run"){if(!runner)throw Error("Not ready");scope.postMessage({id:m.id,ok:true,result:runner.infer(m.prompt)});}
+   else if(m.type==="run"){
+    if(!runner||typeof m.prompt!=="string")throw Error("Invalid inference request");
+    const result=runner.infer(m.prompt);
+    if(result.length>8192)throw Error("Result exceeded limit");
+    scope.postMessage({id:m.id,ok:true,result});
+   }
   }catch{scope.postMessage({id:m.id,ok:false});}
  })();
 };
