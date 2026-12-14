@@ -14,15 +14,20 @@ export class VaultSession {
  lock(){this.epoch++;this.key=null;this.snapshot=null;this.deadline=0;for(const listener of this.listeners)listener();}
  get unlocked(){if(this.key&&Date.now()>=this.deadline)this.lock();return this.key!==null;}
  touch(){if(this.unlocked)this.deadline=Date.now()+this.idleMs;}
- async initialize(password:string,value:unknown){
+ async prepareInitialization(password:string,value:unknown){
   this.lock();
   const epoch=this.epoch;
   const {key,envelope,recoveryKey}=await createVaultKeys(password);
   if(epoch!==this.epoch)throw new Error("Session locked");
-  const snapshot=await createVault(this.owner,envelope,key,value);
-  // Never unlock automatically after creation; recovery material must be acknowledged first.
-  if(epoch!==this.epoch)throw new Error("Vault created but session locked; unlock with password");
-  return {recoveryKey,revision:snapshot.revision};
+  let used=false;
+  // Caller displays recovery material before requesting the one-shot commit.
+  return {recoveryKey,commit:async(acknowledged:boolean)=>{
+   if(!acknowledged||used||epoch!==this.epoch)throw new Error("Initialization cancelled or recovery key not acknowledged");
+   used=true;
+   const snapshot=await createVault(this.owner,envelope,key,value);
+   if(epoch!==this.epoch)throw new Error("Vault created but session locked; unlock with password");
+   return snapshot.revision;
+  }};
  }
  async unlock(password:string):Promise<unknown>{
   this.lock();
