@@ -133,3 +133,6 @@ Our Shop now accepts an optional accountId and remounts its session when scope c
 
 ### W02 verified TypeScript Blob fixture fix
 - CI run 49234815149: all targeted regression scripts and TNACC passed, but strict TypeScript still rejected the Uint8Array Blob constructor overload in the AI Engine test fixture. Changed only the fixture to provide its known TextEncoder-owned ArrayBuffer; separately verified the type with the installed TypeScript compiler. Full CI for the next commit is required. No runtime policy or model feature flags changed.
+
+### W02 strict TypeScript cache mock fix
+- CI 49234943074 passed all regression scripts and TNACC but TypeScript reported the **other** BlobPart at test-ai-engine.ts:34 (in-memory CacheStorage mock), not the download fixture already corrected. Updated the mock to use its ArrayBuffer backing, retaining exact byte content and all mock assertions. Verified the ArrayBuffer cast type against the installed strict TypeScript compiler; full CI still required. No feature or production runtime changes.

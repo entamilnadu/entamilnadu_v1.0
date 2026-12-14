@@ -31,7 +31,7 @@ assert.equal(invoked,0);
 assert.equal(await executeInference({mode:"Offline",sensitivity:"private",offlineReady:true,sharedApproved:false,cloudApproved:false,consentNetwork:false},"hi",new AbortController().signal,{Offline:{run:async q=>q.toUpperCase()}}),"HI");
 const blobs=new Map<string,Uint8Array>();
 const store={
- match:async(req:Request)=>blobs.has(req.url)?new Response(new Blob([blobs.get(req.url)!])):undefined,
+ match:async(req:Request)=>blobs.has(req.url)?new Response(new Blob([blobs.get(req.url)!.buffer as ArrayBuffer])):undefined,
  put:async(req:Request,res:Response)=>{blobs.set(req.url,new Uint8Array(await res.arrayBuffer()));},
  delete:async(req:Request)=>blobs.delete(req.url)
 };
