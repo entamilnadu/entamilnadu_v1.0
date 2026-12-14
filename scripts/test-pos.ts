@@ -203,7 +203,7 @@ async function main(){
  assert.equal(calculateCashReconciliation(returned.business,{date,openingPaise:Number.MAX_SAFE_INTEGER,countedPaise:0}).expectedPaise,Number.MAX_SAFE_INTEGER-66000);
  assert.throws(()=>calculateCashReconciliation(returned.business,{date,openingPaise:0,countedPaise:Number.MAX_SAFE_INTEGER}),/safe range/,"Variance must remain a safe integer even when expected cash is negative");
  assert.match(cashReconciliationText(closeout,"en"),/not bank-verified/);
- assert.match(cashReconciliationText(closeout,"ta"),/வங்கி உறுதிப்படுத்தல் அல்ல/);
+ assert.match(cashReconciliationText(closeout,"ta"),/வங்கி\\/UPI உறுதிப்படுத்தல் அல்ல/);
  console.log("Account-scoped encrypted POS, atomic checkout and refund/stock/credit lifecycle regressions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
