@@ -1,5 +1,5 @@
-import {unlockVault,createVaultKeys} from "./crypto";
-import {createVault,readVault,loadVault,saveVault,type VaultSnapshot} from "./storage";
+import {unlockVault,createVaultKeys,changeVaultPassword} from "./crypto";
+import {createVault,replaceVaultEnvelope,readVault,loadVault,saveVault,type VaultSnapshot} from "./storage";
 
 /** One instance per mounted, verified account. Never persist the key. */
 export class VaultSession {
@@ -39,6 +39,17 @@ export class VaultSession {
   if(epoch!==this.epoch)throw new Error("Session locked");
   this.key=key;this.snapshot=snapshot;this.deadline=Date.now()+this.idleMs;
   return value;
+ }
+ async resetPassword(secret:string,newPassword:string,recover=false){
+  this.lock();
+  const epoch=this.epoch;
+  const snapshot=await readVault(this.owner);
+  if(!snapshot)throw new Error("Vault not initialized");
+  const envelope=await changeVaultPassword(snapshot.envelope,secret,newPassword,recover);
+  const key=await unlockVault(envelope,newPassword);
+  if(epoch!==this.epoch)throw new Error("Session locked");
+  await replaceVaultEnvelope(this.owner,snapshot,envelope,key);
+  if(epoch!==this.epoch)throw new Error("Session locked during password reset");
  }
  async save(value:unknown){
   if(!this.unlocked||!this.key||!this.snapshot)throw new Error("Vault locked");

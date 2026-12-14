@@ -52,6 +52,10 @@ async function main(){
  assert.equal(session.unlocked,false);
  await session.unlock(password);await session.save({note:"session"});session.lock();
  await assert.rejects(session.save({}));
+ await session.resetPassword(recoveryKey,nextPassword,true);
+ await assert.rejects(session.unlock(password));
+ await session.unlock(nextPassword);session.lock();
+ await session.resetPassword(nextPassword,password);
  const expiring=new VaultSession("account-a",0);await expiring.unlock(password);assert.equal(expiring.unlocked,false);
  console.log("Desktop vault regression checks passed");
 }

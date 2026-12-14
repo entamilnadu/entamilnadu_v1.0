@@ -8,10 +8,11 @@ export default function VaultSettings({owner,language}:{owner:string;language:"t
  const [session]=useState(()=>new VaultSession(owner));
  const [exists,setExists]=useState<boolean|null>(null),[password,setPassword]=useState(""),[confirm,setConfirm]=useState("");
  const [draft,setDraft]=useState<Draft|null>(null),[ack,setAck]=useState(false),[unlocked,setUnlocked]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(false);
+ const [recover,setRecover]=useState(false),[newPassword,setNewPassword]=useState("");
  const live=useRef(false),generation=useRef(0);
  useEffect(()=>{
   live.current=true;
-  const detach=bindVaultLock(session,()=>{generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");});
+  const detach=bindVaultLock(session,()=>{generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);});
   readVault(owner).then(v=>{if(live.current)setExists(!!v);}).catch(()=>{if(live.current)setError(true);});
   return ()=>{live.current=false;generation.current++;detach();};
  },[owner,session]);
@@ -25,6 +26,14 @@ export default function VaultSettings({owner,language}:{owner:string;language:"t
    if(exists){const pending=session.unlock(secret),g=generation.current;await pending;if(live.current&&g===generation.current&&session.unlocked)setUnlocked(true);}
    else{const pending=session.prepareInitialization(secret,{version:1}),g=generation.current;const next=await pending;if(live.current&&g===generation.current)setDraft(next);}
   }catch{if(live.current)setError(true);}
+  finally{if(live.current)setBusy(false);}
+ }
+ async function reset(){
+  if(busy||newPassword.length<12||newPassword!==confirm){setError(true);return;}
+  const secret=password,next=newPassword;
+  setBusy(true);setError(false);
+  try{await session.resetPassword(secret,next,true);}
+  catch{if(live.current)setError(true);}
   finally{if(live.current)setBusy(false);}
  }
  async function commit(){
@@ -43,10 +52,16 @@ export default function VaultSettings({owner,language}:{owner:string;language:"t
  <code className="block break-all select-all">{draft.recoveryKey}</code>
  <label className="block"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/> {tr("சாவியைச் சேமித்தேன்","I saved the recovery key")}</label>
  <button disabled={!ack||busy} onClick={()=>void commit()}>{tr("உருவாக்கு","Create vault")}</button>{" "}<button disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button>
- </div>:<form className="space-y-2" onSubmit={e=>{e.preventDefault();void submit();}}>
+ </div>:recover?<form className="space-y-2" onSubmit={e=>{e.preventDefault();void reset();}}>
+ <label className="block">{tr("மீட்புச் சாவி","Recovery key")}<input className="block w-full border p-2" type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label>
+ <label className="block">{tr("புதிய கடவுச்சொல்","New password")}<input className="block w-full border p-2" type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={12} required disabled={busy}/></label>
+ <label className="block">{tr("உறுதிசெய்","Confirm password")}<input className="block w-full border p-2" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required disabled={busy}/></label>
+ <button type="submit" disabled={busy}>{tr("மீட்டமை","Reset password")}</button>{" "}<button type="button" disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button>
+ </form>:<form className="space-y-2" onSubmit={e=>{e.preventDefault();void submit();}}> 
  <label className="block">{tr("கடவுச்சொல்","Vault password")}<input className="block w-full border p-2" type="password" autoComplete={exists?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label>
  {!exists&&<label className="block">{tr("கடவுச்சொல்லை உறுதிசெய் (12 எழுத்துகள்)","Confirm password (12 characters minimum)")}<input className="block w-full border p-2" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required disabled={busy}/></label>}
  <button disabled={busy} type="submit">{exists?tr("திற","Unlock"):tr("தயார் செய்","Prepare vault")}</button>
+ {exists&&<button type="button" disabled={busy} onClick={()=>{session.lock();setRecover(true);}}>{tr("கடவுச்சொல் மறந்துவிட்டதா?","Forgot vault password?")}</button>}
  </form>}
  </section>;
 }
