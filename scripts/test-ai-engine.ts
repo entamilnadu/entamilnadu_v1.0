@@ -4,7 +4,8 @@ import {approvedModelSchema,readApprovedModels,allowedModelUrl} from "../lib/ai-
 import {decideRoute,executeInference} from "../lib/ai-engine/route-policy";
 import {createBrowserModelRuntime} from "../lib/ai-engine/browser-model-runtime";
 import {assessModel,verifyModelBytes} from "../lib/ai-engine/browser-capabilities";
-if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
+async function main(){
+ if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
 const revision="a".repeat(40);
 const url="https://huggingface.co/owner/model/resolve/"+revision+"/weights.onnx";
 const content=new TextEncoder().encode("verified small model fixture");
@@ -57,3 +58,6 @@ await runtime.install(m,new AbortController().signal,()=>{});
 await runtime.remove(m);
 assert.equal((await runtime.inspect(m)).status,"absent");
 console.log("AI Engine policy, catalogue, verified cache and lifecycle tests passed");
+
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});
