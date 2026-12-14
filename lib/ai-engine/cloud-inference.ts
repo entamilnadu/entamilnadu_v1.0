@@ -10,6 +10,8 @@ export const cloudRequestSchema=z.object({
 }).strict();
 export type CloudRequest=z.infer<typeof cloudRequestSchema>;
 export const CLOUD_BODY_LIMIT=8192;
+export const CLOUD_STREAM_LIMIT=256*1024; // transport ceiling, even for malformed/non-text SSE
+const CLOUD_EVENT_LIMIT=8192;
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Cookie, Origin"};
 const json=(error:string,status:number)=>Response.json({error},{status,headers});
 
@@ -62,15 +64,86 @@ export async function handleCloudInference(req:Request,dependencies:CloudDepende
  try{allowed=await dependencies.quota(dependencies.accountId);}catch{return json("Rate limiting unavailable",503);}
  if(!allowed)return json("Cloud inference quota exhausted",429);
  try{
-  const adapter:InferenceAdapter<ReadableStream<Uint8Array>>={run:(_,signal)=>dependencies.infer(input.prompt,input.register,signal)};
-  const body=await executeInference({
-   mode:input.mode,sensitivity:input.sensitivity,offlineReady:false,
-   sharedApproved:false,cloudApproved:true,consentNetwork:input.consent
-  },input.prompt,req.signal,{Cloud:adapter});
-  return new Response(body,{status:200,headers:{...headers,"Content-Type":"text/event-stream; charset=utf-8"}});
+  const upstreamController=new AbortController();
+  const abort=()=>upstreamController.abort();
+  req.signal.addEventListener("abort",abort,{once:true});
+  try{
+   const adapter:InferenceAdapter<ReadableStream<Uint8Array>>={
+    run:(_,signal)=>dependencies.infer(input.prompt,input.register,signal)
+   };
+   const upstream=await executeInference({
+    mode:input.mode,sensitivity:input.sensitivity,offlineReady:false,
+    sharedApproved:false,cloudApproved:true,consentNetwork:input.consent
+   },input.prompt,upstreamController.signal,{Cloud:adapter});
+   if(req.signal.aborted||upstreamController.signal.aborted)throw Error("Cloud request cancelled");
+   const body=relayCloudEvents(upstream,upstreamController,()=>req.signal.removeEventListener("abort",abort));
+   return new Response(body,{status:200,headers:{...headers,"Content-Type":"text/event-stream; charset=utf-8"}});
+  }catch(error){
+   upstreamController.abort();
+   req.signal.removeEventListener("abort",abort);
+   throw error;
+  }
  }catch{
   return json("Configured provider unavailable",502);
  }
+}
+
+/** Client disconnect, account navigation, and consumer cancellation all abort the
+ * actual upstream inference signal. No provider error messages or raw malformed
+ * events are stored or returned as a completed response.
+ */
+export function relayCloudEvents(source:ReadableStream<Uint8Array>,upstream:AbortController,onFinish:()=>void=()=>{}){
+ const reader=source.getReader();
+ let stopped=false,cleaned=false,total=0;
+ const utf8=new TextDecoder("utf-8",{fatal:true});
+ const parser=createCloudStreamDecoder();
+ const cleanup=()=>{
+  if(cleaned)return;
+  cleaned=true;
+  onFinish();
+ };
+ const stop=()=>{
+  if(stopped)return;
+  stopped=true;
+  upstream.abort();
+  void reader.cancel().catch(()=>{});
+  cleanup();
+ };
+ return new ReadableStream<Uint8Array>({
+  start(controller){
+   const aborted=()=>{if(!stopped){stop();controller.error(Error("Cloud stream cancelled"));}};
+   upstream.signal.addEventListener("abort",aborted,{once:true});
+   const finish=()=>{upstream.signal.removeEventListener("abort",aborted);cleanup();};
+   void (async()=>{
+    try{
+     let finished=false;
+     while(!stopped&&!finished){
+      const next=await reader.read();
+      if(next.done)break;
+      if(!(next.value instanceof Uint8Array))throw Error("Invalid provider stream");
+      total+=next.value.byteLength;
+      if(total>CLOUD_STREAM_LIMIT)throw Error("Cloud stream exceeded limit");
+      const part=parser.push(utf8.decode(next.value,{stream:true}));
+      if(stopped)break;
+      controller.enqueue(next.value);
+      finished=part.done;
+     }
+     if(stopped)return;
+     const tail=parser.push(utf8.decode());
+     if(!finished&&!tail.done)throw Error("Incomplete provider stream");
+     controller.close();
+     // A provider may continue streaming after DONE; do not leave it running.
+     stop();finish();
+    }catch{
+     if(!stopped){
+      controller.error(Error("Cloud stream interrupted"));
+      stop();finish();
+     }
+    }
+   })();
+  },
+  cancel(){stop();}
+ });
 }
 
 /** Bounded parser for the existing OpenAI-compatible provider stream. */
@@ -79,11 +152,13 @@ export function createCloudStreamDecoder(){
  return {push(chunk:string):{text:string;done:boolean}{
   if(finished)return {text:"",done:true};
   pending+=chunk;
-  if(pending.length>8192)throw Error("Cloud event exceeds limit");
+  if(pending.length>CLOUD_STREAM_LIMIT)throw Error("Cloud event exceeds limit");
   const parts=pending.split(/\r?\n\r?\n/);
   pending=parts.pop()??"";
+  if(pending.length>CLOUD_EVENT_LIMIT)throw Error("Cloud event exceeds limit");
   let text="";
   for(const event of parts){
+   if(event.length>CLOUD_EVENT_LIMIT)throw Error("Cloud event exceeds limit");
    const payload=event.split(/\r?\n/).filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trimStart()).join("\n").trim();
    if(payload==="[DONE]"){finished=true;pending="";break;}
    if(!payload)continue;

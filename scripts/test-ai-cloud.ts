@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {handleCloudInference,cloudRequestSchema,createCloudStreamDecoder,type CloudDependencies} from "../lib/ai-engine/cloud-inference";
+import {handleCloudInference,cloudRequestSchema,createCloudStreamDecoder,relayCloudEvents,CLOUD_STREAM_LIMIT,type CloudDependencies} from "../lib/ai-engine/cloud-inference";
 import {checkRateLimit} from "../lib/rate-limit";
 import {decideRoute} from "../lib/ai-engine/route-policy";
 import {resolveFeatureFlags} from "../lib/feature-flags";
@@ -86,8 +86,29 @@ async function main(){
  assert.deepEqual(parser.push("data: [DONE]\n\n"),{text:"",done:true});
  assert.deepEqual(parser.push(providerEvents),{text:"",done:true});
  assert.throws(()=>createCloudStreamDecoder().push("x".repeat(8200)),/limit/);
+ const grouped=createCloudStreamDecoder();
+ assert.deepEqual(grouped.push(providerEvents.repeat(100)),{text:"வணக்கம்".repeat(100),done:false},"Multiple complete SSE events in a single chunk remain bounded by event size");
  assert.throws(()=>createCloudStreamDecoder().push('data: {"error":{"message":"private"}}\n\n'),/provider error/);
  assert.throws(()=>createCloudStreamDecoder().push('data: {"choices":[{"delta":{"content":"'+ "x".repeat(16001)+'"}}]}\n\n'),/limit/);
+
+ // Invalid/incomplete provider responses must fail closed after successful consent.
+ let upstreamAbort:AbortSignal|null=null;
+ response=await handleCloudInference(request(valid),{...deps,infer:async(_p,_r,signal)=>{
+  upstreamAbort=signal;return stream(providerEvents);
+ }});
+ await assert.rejects(response.text(),/Cloud stream interrupted/);
+ assert.equal((upstreamAbort as AbortSignal|null)?.aborted,true);
+ let cancelledSource=false,requestSignal:AbortSignal|null=null;
+ const controlled=new ReadableStream<Uint8Array>({pull(){return new Promise<void>(()=>{});},cancel(){cancelledSource=true;}});
+ response=await handleCloudInference(request(valid),{...deps,infer:async(_p,_r,signal)=>{requestSignal=signal;return controlled;}});
+ await response.body!.cancel();
+ assert.equal((requestSignal as AbortSignal|null)?.aborted,true);
+ assert.equal(cancelledSource,true);
+ const badProvider=await handleCloudInference(request(valid),{...deps,infer:async()=>stream('data: {"error":{"message":"SECRET"}}\\n\\n')});
+ await assert.rejects(badProvider.text(),/Cloud stream interrupted/);
+ const overLimit=new ReadableStream<Uint8Array>({start(c){c.enqueue(new Uint8Array(CLOUD_STREAM_LIMIT+1));c.close();}});
+ const oversized=relayCloudEvents(overLimit,new AbortController());
+ await assert.rejects(new Response(oversized).text(),/Cloud stream interrupted/);
 
  const beforeUrl=process.env.UPSTASH_REDIS_REST_URL,beforeToken=process.env.UPSTASH_REDIS_REST_TOKEN,previousFetch=globalThis.fetch;
  try{
