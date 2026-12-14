@@ -1,0 +1,59 @@
+import {createBrowserModelRuntime} from "./browser-model-runtime";
+import {readApprovedModels,sameManifest,type ApprovedModel} from "./approved-catalogue";
+import type {InferenceAdapter} from "./route-policy";
+export interface WasmOfflineSession extends InferenceAdapter<string>{close():void;isOpen():boolean}
+export interface WasmOptions{
+ workerFactory?:()=>Worker;
+ bytesReader?:{readVerified(m:ApprovedModel):Promise<ArrayBuffer>};
+ timeoutMs?:number;
+}
+const createWorker=()=>new Worker(new URL("./wasm-inference.worker.ts",import.meta.url),{type:"module"});
+export async function prepareApprovedWasm(owner:string,manifest:ApprovedModel,approved:readonly ApprovedModel[],signal:AbortSignal,options:WasmOptions={}):Promise<WasmOfflineSession>{
+ if(signal.aborted)throw Error("WASM preparation cancelled");
+ const entries=readApprovedModels(approved);
+ const entry=entries.find(m=>sameManifest(m,manifest)&&m.format===manifest.format&&m.url===manifest.url);
+ if(!entry||entry.format!=="wasm-abi-v1"||entry.runtime!=="wasm")throw Error("Model not approved for WASM execution");
+ const bytes=await (options.bytesReader??createBrowserModelRuntime(owner,entries)).readVerified(entry);
+ if(signal.aborted)throw Error("WASM preparation cancelled");
+ const worker=(options.workerFactory??createWorker)();
+ let closed=false,serial=0;
+ const pending=new Map<number,{resolve:(s:string)=>void;reject:(e:Error)=>void;timer:ReturnType<typeof setTimeout>;requestSignal?:AbortSignal;abort?:()=>void}>();
+ function close(){
+  if(closed)return;
+  closed=true;worker.terminate();signal.removeEventListener("abort",close);
+  for(const [id,p] of pending){clearTimeout(p.timer);p.requestSignal?.removeEventListener("abort",p.abort!);p.reject(Error("WASM session closed"));pending.delete(id);}
+ }
+ worker.addEventListener("error",close);
+ worker.addEventListener("message",(event:MessageEvent<{id:number;ok:boolean;result?:string}>)=>{
+  const m=event.data,p=pending.get(m?.id);
+  if(!p||closed)return;
+  pending.delete(m.id);clearTimeout(p.timer);p.requestSignal?.removeEventListener("abort",p.abort!);
+  if(m.ok&&typeof m.result==="string")p.resolve(m.result);else {p.reject(Error("WASM worker error"));close();}
+ });
+ signal.addEventListener("abort",close,{once:true});
+ function ask(type:"init"|"run",value:ArrayBuffer|string,requestSignal?:AbortSignal):Promise<string>{
+  if(closed||signal.aborted||requestSignal?.aborted)return Promise.reject(Error("WASM session closed"));
+  const id=++serial;
+  return new Promise((resolve,reject)=>{
+   const abort=()=>{close();reject(Error("WASM request cancelled"));};
+   const timer=setTimeout(()=>{close();reject(Error("WASM worker timed out"));},Math.max(10,Math.min(30000,options.timeoutMs??15000)));
+   pending.set(id,{resolve,reject,timer,requestSignal,abort});
+   requestSignal?.addEventListener("abort",abort,{once:true});
+   try{
+    if(type==="init")worker.postMessage({type,id,bytes:value},[value as ArrayBuffer]);
+    else worker.postMessage({type,id,prompt:value});
+   }catch(e){
+    clearTimeout(timer);pending.delete(id);requestSignal?.removeEventListener("abort",abort);close();
+    reject(e instanceof Error?e:Error("WASM worker request failed"));
+   }
+  });
+ }
+ try{await ask("init",bytes);}catch(e){close();throw e;}
+ if(signal.aborted){close();throw Error("WASM preparation cancelled");}
+ return {isOpen:()=>!closed,close,async run(text,requestSignal){
+  if(!text.trim()||new TextEncoder().encode(text).length>2048)throw Error("WASM prompt must be 1–2048 bytes");
+  const result=await ask("run",text,requestSignal);
+  if(result.length>8192)throw Error("WASM response too large");
+  return result;
+ }};
+}

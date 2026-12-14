@@ -15,7 +15,7 @@ Updated 2026-12-13. This execution order supersedes all older batch sequencing, 
 
 ## Execution rules
 
-- Start W01 next. W02 existing model-manager.ts and browser-capabilities.ts are partial foundations only; retain and test them in W02. No inference, downloads or UI verified yet.
+- Continue W01 browser acceptance and W02 runtime integration. W02 has centrally gated catalogue, SHA-256 cached downloads, browser-native inference and experimental wasm-abi-v1 worker, all off by default. Model quality, ONNX/GGUF inference and real-browser acceptance remain unverified. Never treat downloaded weights as runnable by default.
 - Complete prerequisites before enabling dependent features. W01 registers disabled app entries; W03 private MCP uses W01 identity and W02 tool policy, while public MCP transport is finalized in W04. W02 Shared is unavailable until W06 acceptance. W05 paid activation and W06 live pilot require external approvals; do not block unrelated development while awaiting them.
 - Browser-only Next.js/TypeScript; port required Dart behavior, not native APIs. Preserve original archives for future flutter/ consolidation. No Flutter runtime dependency. AI Model Manager belongs to the Unified AI Engine and has a dedicated desktop UI. AUTO, Offline, Shared, Cloud remain exact modes.
 - Tamil-first EN/TN toggle, free tools except paid public slug registration, central Super Admin, encryption and user isolation remain mandatory.

@@ -1,7 +1,7 @@
 import {timingSafeEqual,createHash} from "node:crypto";
 import {checkRateLimit} from "@/lib/rate-limit";
 import {createAdminClient} from "@/lib/supabase/admin";
-import {approvedModelSchema,readApprovedModels} from "@/lib/ai-engine/approved-catalogue";
+import {approvedModelSchema} from "@/lib/ai-engine/approved-catalogue";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store"};
@@ -20,7 +20,7 @@ async function auth(req:Request){
 export async function GET(req:Request){
  const reject=await auth(req);if(reject)return reject;
  const db=createAdminClient();if(!db)return Response.json({error:"Unavailable"},{status:503,headers});
- const {data,error}=await db.from("platform_approved_models").select("id,revision,runtime,bytes,sha256,label,url,approved,updated_at").order("updated_at",{ascending:false}).limit(30);
+ const {data,error}=await db.from("platform_approved_models").select("id,revision,runtime,format,bytes,sha256,label,url,approved,updated_at").order("updated_at",{ascending:false}).limit(30);
  return Response.json(error?{error:"Catalogue unavailable"}:{models:data},{status:error?503:200,headers});
 }
 export async function POST(req:Request){
@@ -29,6 +29,10 @@ export async function POST(req:Request){
  const result=approvedModelSchema.safeParse(payload?.model);
  if(!result.success||typeof payload?.approved!=="boolean")return Response.json({error:"Invalid model manifest"},{status:400,headers});
  const db=createAdminClient();if(!db)return Response.json({error:"Unavailable"},{status:503,headers});
+ const current=await db.from("platform_approved_models").select("runtime,format,bytes,sha256,url").eq("id",result.data.id).eq("revision",result.data.revision).maybeSingle();
+ if(current.error)return Response.json({error:"Catalogue unavailable"},{status:503,headers});
+ const old=current.data;
+ if(old&&(old.runtime!==result.data.runtime||old.format!==result.data.format||old.bytes!==result.data.bytes||old.sha256.toLowerCase()!==result.data.sha256.toLowerCase()||old.url!==result.data.url))return Response.json({error:"Immutable model revision: submit a new revision ID"},{status:409,headers});
  const {error}=await db.from("platform_approved_models").upsert({...result.data,approved:payload.approved,updated_at:new Date().toISOString()},{onConflict:"id,revision"});
  return Response.json(error?{error:"Save failed"}:{saved:true},{status:error?503:200,headers});
 }

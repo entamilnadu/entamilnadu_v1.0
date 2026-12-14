@@ -25,4 +25,8 @@ assert.equal(resolveFeatureFlags(null).browserNativeInference,false);
 assert.equal(resolveFeatureFlags({browserNativeInference:true,modelManager:true}).browserNativeInference,false);
 assert.equal(resolveFeatureFlags({browserNativeInference:true,modelManager:true,login:true,myDesktop:true}).browserNativeInference,true);
 assert.equal(resolveFeatureFlags({browserNativeInference:true,modelManager:false,login:true,myDesktop:true}).browserNativeInference,false);
+assert.equal(resolveFeatureFlags(null).externalWasmInference,false);
+assert.equal(resolveFeatureFlags({externalWasmInference:true,modelManager:true}).externalWasmInference,false);
+assert.equal(resolveFeatureFlags({externalWasmInference:true,modelManager:false,myDesktop:true,login:true}).externalWasmInference,false);
+assert.equal(resolveFeatureFlags({externalWasmInference:true,modelManager:true,myDesktop:true,login:true}).externalWasmInference,true);
 console.log("Feature policy regression tests passed");

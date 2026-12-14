@@ -13,7 +13,7 @@ export async function GET(){
   const {data:{user},error}=await client.auth.getUser();
   if(error||!user)return Response.json({models:[]},{status:401,headers});
   const db=createAdminClient();if(!db)return Response.json({models:[]},{status:503,headers});
-  const rows=await db.from("platform_approved_models").select("id,revision,runtime,bytes,sha256,label,url").eq("approved",true).limit(30);
+  const rows=await db.from("platform_approved_models").select("id,revision,runtime,format,bytes,sha256,label,url").eq("approved",true).limit(30);
   if(rows.error)return Response.json({models:[]},{status:503,headers});
   return Response.json({models:readApprovedModels(rows.data??[])},{headers});
  }catch{return Response.json({models:[]},{status:503,headers});}

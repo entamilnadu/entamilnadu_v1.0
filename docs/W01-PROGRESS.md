@@ -138,3 +138,5 @@ Our Shop now accepts an optional accountId and remounts its session when scope c
 - CI 49234943074 passed all regression scripts and TNACC but TypeScript reported the **other** BlobPart at test-ai-engine.ts:34 (in-memory CacheStorage mock), not the download fixture already corrected. Updated the mock to use its ArrayBuffer backing, retaining exact byte content and all mock assertions. Verified the ArrayBuffer cast type against the installed strict TypeScript compiler; full CI still required. No feature or production runtime changes.
 
 W02 side milestone: browser-native on-device adapter is implemented behind a new disabled central flag; W01 real-browser identity/privacy acceptance remains pending. See DEVELOPMENT-HANDOVER.md for source and test details.
+
+W02 separate milestone: approved wasm-abi-v1 worker implemented behind disabled gate; W01 browser acceptance pending. See DEVELOPMENT-HANDOVER.md.

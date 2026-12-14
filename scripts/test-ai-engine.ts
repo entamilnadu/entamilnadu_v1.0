@@ -12,6 +12,7 @@ const content=new TextEncoder().encode("verified small model fixture");
 const sha256=createHash("sha256").update(content).digest("hex");
 const m=approvedModelSchema.parse({id:"tiny-test",revision:"r1",runtime:"wasm",bytes:content.length,sha256,url,label:"Local fixture"});
 assert.equal(allowedModelUrl(url),true);
+assert.equal(m.format,"artifact");
 for(const evil of ["http://huggingface.co/a/b/resolve/"+revision+"/file","https://huggingface.co/a/b/resolve/main/file","https://evil.com/a/b/resolve/"+revision+"/file","https://huggingface.co/a/b/resolve/"+revision+"/file?token=x","https://user:pass@huggingface.co/a/b/resolve/"+revision+"/file"])assert.equal(allowedModelUrl(evil),false);
 assert.throws(()=>readApprovedModels([m,m]),/Duplicate/);
 assert.equal(assessModel(m,{webgpu:false,wasm:true,memoryGiB:null,freeStorageBytes:1024}),"candidate");
