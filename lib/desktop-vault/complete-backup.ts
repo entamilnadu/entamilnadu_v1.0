@@ -23,6 +23,22 @@ export async function buildCompleteBackup(owner:string,vaultFile:Blob,documentsF
  return result;
 }
 /** Verify both independently authenticated archives with the SAME unlocked data key before offering restore. */
+/** Extract a sealed document archive from a complete package for interrupted-recovery retry.
+ * The caller MUST use the current unlocked account key to authenticate it before import.
+ */
+export async function extractDocumentBackup(owner:string,file:Blob):Promise<Blob>{
+ if(!owner||owner.length>128||!file||file.size<32||file.size>MAX_COMPLETE_BACKUP_BYTES)
+  throw Error("Invalid encrypted document archive size");
+ const parsed:unknown=JSON.parse(await file.text());
+ if(object(parsed)&&parsed.format===COMPLETE_BACKUP_FORMAT){
+  const bundle=validateBundle(owner,parsed);
+  const docFile=new Blob([JSON.stringify(bundle.documents)],{type:"application/json"});
+  if(docFile.size>MAX_ENCRYPTED_DOCUMENT_BACKUP_BYTES)throw Error("Document archive too large");
+  return docFile;
+ }
+ if(file.size>MAX_ENCRYPTED_DOCUMENT_BACKUP_BYTES)throw Error("Document archive too large");
+ return file;
+}
 export async function inspectCompleteBackup(owner:string,file:Blob,password:string){
  if(!owner||owner.length>128||!file||file.size<64||file.size>MAX_COMPLETE_BACKUP_BYTES)
  throw Error("Invalid encrypted recovery bundle size");

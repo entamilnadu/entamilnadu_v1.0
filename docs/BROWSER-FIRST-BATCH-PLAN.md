@@ -27,3 +27,6 @@ W01 backup revision safety: export checks the latest persisted revision and curr
 
 ## 2026-12-14 W01 recovery package
 A complete encrypted account backup/restore workflow now joins the existing vault and encrypted Docs archives (see docs/W01-COMPLETE-BACKUP.md), with guarded export, two-component authentication, explicit confirmation and create-only document import. Requires CI and real-browser acceptance; W01 not marked complete.
+
+## 2026-12-14 W01 complete recovery regression
+Fixed document test UUID and supported restoring encrypted document records from a complete bundle into an already-unlocked vault after a partial restore. Encrypted-document imports remain create-only and account/key bound. CI and live-browser acceptance remain required. See docs/W01-COMPLETE-BACKUP.md.

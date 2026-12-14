@@ -40,7 +40,7 @@ async function main(){
  await completeDraft.commit(true);
  await completeSetup.unlock(password);
  const completeDocs=accountDocumentStorage(completeOwner,completeSetup.documentKey!,()=>completeSetup.unlocked);
- await completeDocs.saveDocument({id:"complete-doc-1",title:"மறைவு",text:"private-document",updated:0,revision:0},null);
+ await completeDocs.saveDocument({id:"123e4567-e89b-42d3-a456-426614174002",title:"மறைவு",text:"private-document",updated:0,revision:0},null);
  const completeArchive=await completeSetup.exportCompleteBackup();
  const completeJson=await completeArchive.text();
  assert.ok(!completeJson.includes("secret-text")&&!completeJson.includes("private-document")&&!completeJson.includes("மறைவு"),"No plaintext private data in complete backup");
@@ -56,6 +56,39 @@ async function main(){
  const badOwner=JSON.parse(completeJson);badOwner.documents.owner="another-owner";
  await assert.rejects(inspectCompleteBackup(completeOwner,new Blob([JSON.stringify(badOwner)]),password));
  await assert.rejects(completeSetup.prepareCompleteRestore(completeArchive,password,()=>{}),/documents exist/);
+ // Simulate another device with this account's vault but no document database.
+ const documentsDatabase="entamilnadu-tamil-docs-account-v1:"+encodeURIComponent(completeOwner);
+ async function clearDocumentDatabase(){
+  await new Promise<void>((resolve,reject)=>{
+   const request=indexedDB.deleteDatabase(documentsDatabase);
+   request.onsuccess=()=>resolve();
+   request.onerror=()=>reject(request.error??new Error("Document database deletion failed"));
+   request.onblocked=()=>reject(new Error("Document database still open"));
+  });
+ }
+ await clearDocumentDatabase();
+ const recovery=await completeSetup.prepareCompleteRestore(completeArchive,password,value=>{
+  assert.equal((value as {note:string}).note,"secret-text");
+ });
+ assert.equal(recovery.count,1);
+ assert.equal(recovery.replacesExisting,true);
+ assert.equal(await recovery.commit(true),1);
+ await completeSetup.unlock(password);
+ const recovered=await accountDocumentStorage(completeOwner,completeSetup.documentKey!,()=>completeSetup.unlocked).listDocuments();
+ assert.equal(recovered.length,1);
+ assert.equal(recovered[0].text,"private-document");
+ assert.equal(recovered[0].title,"மறைவு");
+ await assert.rejects(completeSetup.prepareCompleteRestore(completeArchive,password,()=>{}),/documents exist/);
+ // On interrupted post-vault document import, the SAME complete file is an accepted source.
+ await completeSetup.unlock(password);
+ await clearDocumentDatabase();
+ const retry=await completeSetup.prepareDocumentImport(completeArchive);
+ assert.equal(retry.count,1);
+ assert.equal(await retry.commit(true),1);
+ assert.equal((await accountDocumentStorage(completeOwner,completeSetup.documentKey!,()=>completeSetup.unlocked).listDocuments()).length,1);
+ const repeat=await completeSetup.prepareDocumentImport(completeArchive);
+ await assert.rejects(repeat.commit(true),/conflict/i,"Repeated imports cannot replace existing documents");
+ completeSetup.lock();
  const emptyOwner="account-complete-empty";
  const emptySetup=new VaultSession(emptyOwner);
  const emptyDraft=await emptySetup.prepareInitialization(password,{version:1,note:"original"});

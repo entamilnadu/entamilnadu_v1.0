@@ -13,3 +13,6 @@ The experimental Desktop Settings panel now has **Download complete encrypted ba
 ## Tests and verification
 `pnpm test:desktop-vault` exercises bundle encryption, password/owner rejection, tampered document rejection, existing-document conflict and restore approval. CI also covers strict TS and Next.js build.
 Real two-device restore, low-storage/denied IndexedDB, browser race conditions, concurrent document autosave and accessibility still require manual acceptance. Feature flags remain OFF. Never publish this private archive.
+
+## Recovery resume after a partial write
+The encrypted document-import control also accepts the original complete recovery package while the vault is unlocked. It extracts only the sealed documents archive and authenticates with the **current** session data key; this avoids writing a vault a second time after a partial failure. Existing document IDs remain create-only with transaction-wide conflict rejection. The full backup stays encrypted and no secret material is copied to other browser tabs.

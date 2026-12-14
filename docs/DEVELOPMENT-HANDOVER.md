@@ -325,3 +325,10 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - Reused existing AES-GCM vault/session and encrypted Tamil Documents backup; added single-file ciphertext-only complete export and staged same-owner/password/key authenticated restore, document create-only import and revision-based conflict defense.
 - Desktop Settings now offers bilingual download/verify/confirm flows. Unsaved document drafts block the new complete export; legacy separate backups stay supported.
 - Added regression scenarios for confidentiality, tampering, wrong account/password, document conflict and empty-doc restore. Live multi-browser, low-storage and cross-database partial-restore acceptance remain pending; no flags enabled and no Vercel deployment.
+
+## 2026-12-14 — W01 recovery regression and interrupted import support
+- Fixed previously failing `test:desktop-vault` fixture to use a schema-valid UUID (CI failure at prior commit `67cc2a91`).
+- Added real encrypted document round-trip assertions: same-account ciphertext export, simulated missing document database, complete restore, recovered Tamil title/text, repeat restore denial and duplicate import denial.
+- Added complete-package encrypted document retry under the existing unlocked vault after interrupted recovery; current AES-GCM key must authenticate the archive; no document overwrite or public upload.
+- Source mapping: existing `lib/desktop-vault/session.ts`, `lib/tamil-docs/account-backup.ts`, `lib/tamil-docs/account-storage.ts` and `app/my-desktop/VaultSettings.tsx`; no new platform or DB tables. B03.02–03 and B01.07/B06.01 advanced; real browser/device recovery remains pending. No flags or Vercel changes.
+- Local dependency install, TypeScript, full Next.js build and browser E2E unavailable in the execution container (GitHub clone network denied). CI verdict must be checked after consolidated push.

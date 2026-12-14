@@ -1,5 +1,5 @@
 import {exportVaultBackup,inspectVaultBackup} from "./backup";
-import {buildCompleteBackup,inspectCompleteBackup} from "./complete-backup";
+import {buildCompleteBackup,inspectCompleteBackup,extractDocumentBackup} from "./complete-backup";
 import {exportEncryptedAccountDocuments,inspectEncryptedAccountDocuments,importEncryptedAccountDocuments} from "../tamil-docs/account-backup";
 import {unlockVault,createVaultKeys,changeVaultPassword} from "./crypto";
 import {createVault,restoreVault,replaceVaultEnvelope,readVault,loadVault,saveVault,hasAccountDocumentRecords,type VaultSnapshot} from "./storage";
@@ -63,7 +63,6 @@ export class VaultSession {
   this.touch();
   return exportVaultBackup(snapshot);
  }
- /** Separate encrypted Tamil Documents archive: the vault snapshot alone omits documents. */
  /** Single-file account recovery package containing the vault and separately encrypted Tamil Documents. */
  async exportCompleteBackup(){
   if(!this.unlocked||!this.snapshot)throw Error("Vault locked");
@@ -90,7 +89,9 @@ export class VaultSession {
  async prepareDocumentImport(file:Blob){
   if(!this.unlocked||!this.key)throw Error("Vault locked");
   const epoch=this.epoch,key=this.key;
-  const docs=await inspectEncryptedAccountDocuments(this.owner,key,()=>this.isCurrentEpoch(epoch),file);
+  const archive=await extractDocumentBackup(this.owner,file);
+  if(!this.isCurrentEpoch(epoch))throw Error("Session locked during document inspection");
+  const docs=await inspectEncryptedAccountDocuments(this.owner,key,()=>this.isCurrentEpoch(epoch),archive);
   if(!this.isCurrentEpoch(epoch))throw Error("Session locked during document inspection");
   let used=false;
   return {count:docs.length,commit:async(confirmed:boolean)=>{

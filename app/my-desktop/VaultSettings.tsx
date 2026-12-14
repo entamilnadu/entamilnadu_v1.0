@@ -75,7 +75,7 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
    if(live.current)setBundleMessage(tr("முழுக் காப்பு மீட்கப்பட்டது. ஆவணங்கள்: ","Complete encrypted backup restored. Documents: ")+imported);
   }catch(e){if(live.current){
    if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);
-   else if(e instanceof Error&&e.message.includes("document import failed"))setBundleMessage(tr("பெட்டகம் மீட்கப்பட்டது; ஆவணங்களை தனியே மீட்கவும்.","Vault restored; document import failed. Keep this backup and recover documents separately."));
+   else if(e instanceof Error&&e.message.includes("document import failed"))setBundleMessage(tr("பெட்டகம் மீட்கப்பட்டது; ஆவணங்கள் இறக்குமதி தோல்வி. மீண்டும் திறந்து இதே முழுக் காப்பை ஆவண இறக்குமதியில் தேர்ந்தெடுக்கவும்.","Vault restored but document import failed. Unlock and use this same complete backup in the encrypted document import form."));
    else setError(true);
   }}finally{if(live.current){session.lock();try{const current=await readVault(owner);if(live.current)setExists(!!current);}catch{if(live.current)setError(true);}if(live.current)setBundleDraft(null);if(live.current)setBusy(false);}}
  }
@@ -168,7 +168,7 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
   <button type="button" disabled={busy} onClick={()=>void applyDocumentImport()}>{tr("இறக்குமதியை உறுதிப்படுத்து","Confirm encrypted document import")}</button>{" "}
   <button type="button" disabled={busy} onClick={()=>{setDocDraft(null);setDocFile(null);}}>{tr("ரத்து","Cancel")}</button>
  </div>:<form className="space-y-2" onSubmit={e=>{e.preventDefault();void inspectDocuments();}}>
-  <label className="block text-sm">{tr("மறையாக்கப்பட்ட ஆவண காப்பைத் தேர்ந்தெடுக்கவும்","Choose encrypted document backup")}
+  <label className="block text-sm">{tr("ஆவணக் காப்பு அல்லது முழுக் காப்பைத் தேர்ந்தெடுக்கவும்","Choose encrypted documents or complete backup")}
    <input type="file" accept=".json,application/json" required disabled={busy} className="block w-full" onChange={e=>{setDocFile(e.target.files?.[0]??null);setDocDraft(null);setDocMessage("");}}/>
   </label>
   <button type="submit" disabled={busy||!docFile}>{tr("காப்பைச் சரிபார்","Inspect encrypted document backup")}</button>
