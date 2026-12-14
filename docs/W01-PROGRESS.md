@@ -45,3 +45,5 @@ Added temporary fail-closed Desktop window content gate for Chat, Our Shop and T
 Performed partial static storage audit of instant tool entry points and direct dependencies; documented limits in DESKTOP-STORAGE-AUDIT.md. Removed unreachable root chat iframe and made sign-out immediately invalidate pending identity verification. No app migration or acceptance claimed; tests not run.
 
 Implemented account-scoped Our Shop storage by adapting existing encrypted storage functions into a separate database, with owner-bound authenticated record context and revision conflict checks. Added standalone regression script (pnpm exec tsx scripts/test-account-shop-storage.ts). Legacy shop data untouched; no automatic migration or UI integration yet. Tests not executed; Desktop gate retained.
+
+Our Shop now accepts an optional accountId and remounts its session when scope changes. Existing standalone callers retain legacy storage. Account-scoped backup export/import intentionally disabled pending compatible owner-bound backup format. Desktop gate remains closed; no automatic legacy migration. Build and tests not executed.
