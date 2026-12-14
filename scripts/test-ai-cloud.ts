@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import {handleCloudInference,cloudRequestSchema,createCloudStreamDecoder,type CloudDependencies} from "../lib/ai-engine/cloud-inference";
+import {checkRateLimit} from "../lib/rate-limit";
+import {decideRoute} from "../lib/ai-engine/route-policy";
+import {resolveFeatureFlags} from "../lib/feature-flags";
+
+const owner="123e4567-e89b-42d3-a456-426614174000";
+const origin="https://entamilnadu.test";
+const valid={mode:"Cloud",sensitivity:"private",consent:true,prompt:"தமிழில் பதில் சொல்லுங்கள்",register:"pechu"};
+function request(body:unknown,headers:Record<string,string>={"Content-Type":"application/json"}){
+ return new Request(origin+"/api/ai/infer",{method:"POST",headers,body:JSON.stringify(body)});
+}
+function stream(...events:string[]){
+ const encoder=new TextEncoder();
+ return new ReadableStream<Uint8Array>({start(c){for(const e of events)c.enqueue(encoder.encode(e));c.close();}});
+}
+async function main(){
+ assert.equal(cloudRequestSchema.parse(valid).prompt,valid.prompt);
+ assert.equal(resolveFeatureFlags(null).cloudInference,false);
+ assert.equal(decideRoute({mode:"AUTO",sensitivity:"private",offlineReady:false,cloudApproved:true,sharedApproved:false,consentNetwork:true}).mode,null);
+ assert.equal(decideRoute({mode:"Cloud",sensitivity:"private",offlineReady:false,cloudApproved:true,sharedApproved:false,consentNetwork:true}).mode,"Cloud");
+ let quotaCalls=0,providers=0,received="",register="";
+ const providerEvents='data: {"choices":[{"delta":{"content":"வணக்கம்"}}]}\n\n';
+ const doneEvent="data: [DONE]\n\n";
+ const deps:CloudDependencies={
+  enabled:true,accountId:owner,durableQuota:true,
+  quota:async actual=>{assert.equal(actual,owner);quotaCalls++;return true;},
+  infer:async(prompt,selected)=>{providers++;received=prompt;register=selected;return stream(providerEvents,doneEvent);}
+ };
+ let response=await handleCloudInference(request(valid),deps);
+ assert.equal(response.status,200);assert.match(response.headers.get("content-type")??"",/text\/event-stream/);
+ assert.equal(response.headers.get("cache-control"),"private, no-store");
+ assert.equal(await response.text(),providerEvents+doneEvent);
+ assert.equal(providers,1);assert.equal(quotaCalls,1);assert.equal(received,valid.prompt);assert.equal(register,"pechu");
+ const baselineProviders=providers,baselineQuota=quotaCalls;
+ response=await handleCloudInference(request(valid),{...deps,enabled:false});
+ assert.equal(response.status,404);
+ response=await handleCloudInference(request(valid),{...deps,accountId:null});
+ assert.equal(response.status,401);
+ response=await handleCloudInference(request(valid),{...deps,durableQuota:false});
+ assert.equal(response.status,503);
+ response=await handleCloudInference(request(valid,{...{"Content-Type":"application/json"},Origin:"https://evil.test"}),deps);
+ assert.equal(response.status,403);
+ response=await handleCloudInference(request(valid,{"Content-Type":"application/json","Sec-Fetch-Site":"cross-site"}),deps);
+ assert.equal(response.status,403);
+ response=await handleCloudInference(request({...valid,consent:false}),deps);
+ assert.equal(response.status,400);
+ response=await handleCloudInference(request({...valid,mode:"AUTO"}),deps);
+ assert.equal(response.status,400);
+ response=await handleCloudInference(request({...valid,mode:"Shared"}),deps);
+ assert.equal(response.status,400);
+ response=await handleCloudInference(request({...valid,extra:"unapproved"}),deps);
+ assert.equal(response.status,400);
+ response=await handleCloudInference(request({...valid,prompt:" "}),deps);
+ assert.equal(response.status,400);
+ response=await handleCloudInference(request({...valid,prompt:"x".repeat(5000)}),deps);
+ assert.equal(response.status,400);
+ response=await handleCloudInference(request({...valid,register:"english"}),deps);
+ assert.equal(response.status,400);
+ response=await handleCloudInference(new Request(origin+"/api/ai/infer",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(valid)}),deps);
+ assert.equal(response.status,400);
+ response=await handleCloudInference(new Request(origin+"/api/ai/infer",{method:"POST",headers:{"Content-Type":"application/json"},body:"{"}),deps);
+ assert.equal(response.status,400);
+ response=await handleCloudInference(new Request(origin+"/api/ai/infer",{method:"POST",headers:{"Content-Type":"application/json"},body:"x".repeat(8300)}),deps);
+ assert.equal(response.status,413);
+ response=await handleCloudInference(new Request(origin+"/api/ai/infer"),deps);
+ assert.equal(response.status,405);
+ assert.equal(providers,baselineProviders);
+ assert.equal(quotaCalls,baselineQuota,"No provider quota should be used before validating explicit consent and inputs");
+ response=await handleCloudInference(request(valid),{...deps,quota:async()=>false});
+ assert.equal(response.status,429);
+ response=await handleCloudInference(request(valid),{...deps,quota:async()=>{throw Error("Redis unavailable");}});
+ assert.equal(response.status,503);
+ response=await handleCloudInference(request(valid),{...deps,infer:async()=>{throw Error("Private provider secret");}});
+ assert.equal(response.status,502);
+ assert.equal(JSON.stringify(await response.json()).includes("Private provider secret"),false);
+ const abort=new AbortController();abort.abort();
+ response=await handleCloudInference(new Request(origin+"/api/ai/infer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(valid),signal:abort.signal}),deps);
+ assert.equal(response.status,502);
+ assert.equal(providers,baselineProviders,"Cancelled request never invokes provider");
+
+ const parser=createCloudStreamDecoder();
+ assert.deepEqual(parser.push('data: {"choices":[{"delta":{"content":"வண'),{text:"",done:false});
+ assert.deepEqual(parser.push('க்கம்"}}]}\n\n'),{text:"வணக்கம்",done:false});
+ assert.deepEqual(parser.push('data: {"choices":[{"delta":{"content":" தமிழ்"}}]}\n\n'),{text:" தமிழ்",done:false});
+ assert.deepEqual(parser.push("data: [DONE]\n\n"),{text:"",done:true});
+ assert.deepEqual(parser.push(providerEvents),{text:"",done:true});
+ assert.throws(()=>createCloudStreamDecoder().push("x".repeat(8200)),/limit/);
+ assert.throws(()=>createCloudStreamDecoder().push('data: {"error":{"message":"private"}}\n\n'),/provider error/);
+ assert.throws(()=>createCloudStreamDecoder().push('data: {"choices":[{"delta":{"content":"'+ "x".repeat(16001)+'"}}]}\n\n'),/limit/);
+
+ const beforeUrl=process.env.UPSTASH_REDIS_REST_URL,beforeToken=process.env.UPSTASH_REDIS_REST_TOKEN,previousFetch=globalThis.fetch;
+ try{
+  delete process.env.UPSTASH_REDIS_REST_URL;delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  assert.equal((await checkRateLimit("test-durable",2,{durable:true})).allowed,false,"Missing Redis must reject cloud");
+  assert.equal((await checkRateLimit("test-legacy",2)).allowed,true,"Existing best-effort callers retain backwards compatibility");
+  process.env.UPSTASH_REDIS_REST_URL="https://upstash.example.test";process.env.UPSTASH_REDIS_REST_TOKEN="fake-test-token";
+  let counter=0;
+  globalThis.fetch=(async(_input:RequestInfo|URL,options?:RequestInit)=>{counter++;assert.equal(options?.method,"POST");return Response.json([{result:counter},{result:1}]);}) as typeof fetch;
+  assert.equal((await checkRateLimit("test-durable",2,{durable:true})).allowed,true);
+  assert.equal((await checkRateLimit("test-durable",2,{durable:true})).allowed,true);
+  assert.equal((await checkRateLimit("test-durable",2,{durable:true})).allowed,false);
+  globalThis.fetch=(async()=>new Response(null,{status:503})) as typeof fetch;
+  assert.equal((await checkRateLimit("test-durable",2,{durable:true})).allowed,false);
+  globalThis.fetch=(async()=>{throw Error("Redis down");}) as typeof fetch;
+  assert.equal((await checkRateLimit("test-durable",2,{durable:true})).allowed,false);
+ }finally{
+  globalThis.fetch=previousFetch;
+  if(beforeUrl===undefined)delete process.env.UPSTASH_REDIS_REST_URL;else process.env.UPSTASH_REDIS_REST_URL=beforeUrl;
+  if(beforeToken===undefined)delete process.env.UPSTASH_REDIS_REST_TOKEN;else process.env.UPSTASH_REDIS_REST_TOKEN=beforeToken;
+ }
+ console.log("W02 private Cloud AI: auth/gates, explicit consent, routing, SSE, strict input, quota and provider isolation passed");
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

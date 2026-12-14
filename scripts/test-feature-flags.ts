@@ -41,4 +41,9 @@ assert.equal(resolveFeatureFlags({pos:true,ourShop:false,instantApps:true,login:
 assert.equal(resolveFeatureFlags({pos:true,ourShop:true,instantApps:false,login:true,myDesktop:true}).pos,false);
 assert.equal(resolveFeatureFlags({pos:true,ourShop:true,instantApps:true,login:true,myDesktop:false}).pos,false);
 assert.equal(resolveFeatureFlags({pos:true,ourShop:true,instantApps:true,login:true,myDesktop:true}).pos,true);
+assert.equal(resolveFeatureFlags(null).cloudInference,false);
+assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:false,myDesktop:true,login:true}).cloudInference,false);
+assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:true,myDesktop:false,login:true}).cloudInference,false);
+assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:true,myDesktop:true,login:false}).cloudInference,false);
+assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:true,myDesktop:true,login:true}).cloudInference,true);
 console.log("Feature policy regression tests passed");

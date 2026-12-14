@@ -23,7 +23,8 @@
     "test:ai-wasm": "tsx scripts/test-ai-wasm.ts",
     "test:public-tools": "tsx scripts/test-public-tools.ts",
     "test:pos": "tsx scripts/test-pos.ts",
-    "test:desktop-identity": "tsx scripts/test-desktop-identity.ts"
+    "test:desktop-identity": "tsx scripts/test-desktop-identity.ts",
+    "test:ai-cloud": "tsx scripts/test-ai-cloud.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

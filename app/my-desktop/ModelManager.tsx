@@ -7,8 +7,9 @@ import {modelProgress,type ModelState} from "@/lib/ai-engine/model-manager";
 import {decideRoute,type EngineMode} from "@/lib/ai-engine/route-policy";
 import NativeOfflinePanel from "./NativeOfflinePanel";
 import ExternalWasmPanel from "./ExternalWasmPanel";
+import CloudInferencePanel from "./CloudInferencePanel";
 
-export default function ModelManager({owner,language,browserNativeEnabled,externalWasmEnabled}:{owner:string;language:"ta"|"en";browserNativeEnabled:boolean;externalWasmEnabled:boolean}){
+export default function ModelManager({owner,language,browserNativeEnabled,externalWasmEnabled,cloudEnabled}:{owner:string;language:"ta"|"en";browserNativeEnabled:boolean;externalWasmEnabled:boolean;cloudEnabled:boolean}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [entries,setEntries]=useState<ApprovedModel[]>([]);
  const [device,setDevice]=useState<DeviceCapabilities|null>(null);
@@ -63,9 +64,10 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   <h2 className="text-lg font-semibold">{tr("AI மாதிரி மேலாளர்","AI Model Manager")}</h2>
   <p className="text-sm">{tr("அங்கீகரிக்கப்பட்ட சிறிய மாதிரிகள் மட்டுமே. சோதனை அம்சம்; உரையை எந்த சேவைக்கும் அனுப்பாது.","Approved small models only. Experimental. Model files stay in this browser; no prompts are transmitted.")}</p>
   <label className="block">{tr("இயக்க முறை","Routing mode")} <select value={mode} onChange={e=>setMode(e.target.value as EngineMode)} className="border rounded p-2">{(["AUTO","Offline","Shared","Cloud"] as const).map(m=><option key={m} value={m}>{m}</option>)}</select></label>
-  <p role="status" className="text-sm">{route.mode?tr("தேர்வு: ","Policy selection: ")+route.mode:tr("இயக்கத் தடை: ","Routing blocked: ")+route.reason}</p>
-  <p className="text-xs">{tr("சூப்பர் நிர்வாகி அங்கீகரித்த wasm-abi-v1 இயக்கிகளுக்கு மட்டுமே சோதனை ஆதரவு உள்ளது. பிற மாதிரிகள் இயங்காது. Shared/Cloud முடக்கப்பட்டுள்ளன.","Only Super Admin approved wasm-abi-v1 executables have an experimental WASM runner. Other cached files are not runnable. Shared and Cloud remain disabled.")}</p>
+  <p role="status" className="text-sm">{mode==="Cloud"&&cloudEnabled?tr("Cloud தேர்வுக்கு ஒவ்வொரு கோரிக்கையிலும் தனி ஒப்புதல் அவசியம்.","Cloud selected: each prompt still requires separate network consent below."):route.mode?tr("தேர்வு: ","Policy selection: ")+route.mode:tr("இயக்கத் தடை: ","Routing blocked: ")+route.reason}</p>
+  <p className="text-xs">{tr("சூப்பர் நிர்வாகி அங்கீகரித்த wasm-abi-v1 இயக்கிகளுக்கு மட்டுமே சோதனை ஆதரவு உள்ளது. பிற மாதிரிகள் இயங்காது. Shared முடக்கப்பட்டுள்ளது. Cloud தனி நிர்வாக அனுமதியும் ஒவ்வொரு கோரிக்கைக்கும் ஒப்புதலும் தேவை.","Only Super Admin approved wasm-abi-v1 executables have an experimental WASM runner. Other cached files are not runnable. Shared remains disabled. Cloud requires a separate Super Admin flag and one-time consent.")}</p>
   <NativeOfflinePanel owner={owner} language={language} enabled={browserNativeEnabled} mode={mode} onReadyChange={setNativeReady}/>
+  <CloudInferencePanel owner={owner} language={language} enabled={cloudEnabled} mode={mode}/>
   {externalWasmEnabled&&activeWasm&&entries.find(m=>idOf(m)===activeWasm&&m.format==="wasm-abi-v1"&&status[activeWasm]?.status==="ready")&&<ExternalWasmPanel key={activeWasm} owner={owner} language={language} approved={entries} manifest={entries.find(m=>idOf(m)===activeWasm)!} mode={mode} onReadyChange={setWasmReady} onClose={()=>{setActiveWasm(null);setWasmReady(false);}}/>}
   {error&&<p role="alert">{error}</p>}
   {loading?<p>{tr("சரிபார்க்கப்படுகிறது","Checking devices and catalogue")}</p>:entries.length===0?<p>{tr("சூப்பர் நிர்வாகி இன்னும் மாதிரிகளை அங்கீகரிக்கவில்லை.","Super Admin has not approved any model.")}</p>:<div className="space-y-3">{entries.map(m=>{
