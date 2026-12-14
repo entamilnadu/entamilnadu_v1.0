@@ -1,0 +1,33 @@
+import {z} from "zod";
+import type {ModelManifest} from "./model-manager";
+
+/** Every URL must be pinned to an immutable HF Git revision; no user-supplied URL execution.
+ * Future model mirrors need an explicit separately-reviewed host policy.
+ */
+export const MAX_BROWSER_MODEL_BYTES=64*1024*1024;
+export function allowedModelUrl(raw:string):boolean{
+ try{
+  const url=new URL(raw);
+  return url.protocol==="https:"&&url.hostname==="huggingface.co"&&!url.username&&!url.password&&!url.port&&!url.search&&!url.hash&&
+   /^\/[a-z0-9_.-]+\/[a-z0-9_.-]+\/resolve\/[a-f0-9]{40}\/[a-z0-9_./-]+$/i.test(url.pathname) &&
+   !url.pathname.split("/").some(s=>s===".."||s===".");
+ }catch{return false;}
+}
+export const approvedModelSchema=z.object({
+ id:z.string().regex(/^[A-Za-z0-9._-]{1,128}$/),
+ revision:z.string().regex(/^[A-Za-z0-9._-]{1,128}$/),
+ runtime:z.enum(["wasm","webgpu"]),
+ bytes:z.number().int().positive().safe().max(MAX_BROWSER_MODEL_BYTES),
+ sha256:z.string().regex(/^[a-f0-9]{64}$/i),
+ label:z.string().min(1).max(120),
+ url:z.string().max(2048).refine(allowedModelUrl,"Use an immutable approved HTTPS Hugging Face URL")
+}).strict();
+export type ApprovedModel=z.infer<typeof approvedModelSchema> & ModelManifest;
+export function readApprovedModels(value:unknown):ApprovedModel[]{
+ const models=z.array(approvedModelSchema).max(30).parse(value);
+ if(new Set(models.map(m=>m.id+"@"+m.revision)).size!==models.length)throw Error("Duplicate approved model");
+ return models;
+}
+export function sameManifest(a:ModelManifest,b:ModelManifest){
+ return a.id===b.id&&a.revision===b.revision&&a.runtime===b.runtime&&a.bytes===b.bytes&&a.sha256.toLowerCase()===b.sha256.toLowerCase();
+}

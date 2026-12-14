@@ -21,6 +21,7 @@ jobs:
       - run: pnpm exec tsx scripts/test-csv.ts
       - run: pnpm test:desktop
       - run: pnpm test:desktop-vault
+      - run: pnpm test:ai-engine
       - run: pnpm test:account-documents
       - run: pnpm test:account-shop
       - run: pnpm exec tsc --noEmit

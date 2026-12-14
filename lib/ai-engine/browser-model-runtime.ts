@@ -1,0 +1,63 @@
+import {readApprovedModels,sameManifest,type ApprovedModel} from "./approved-catalogue";
+import {validManifest,verifyModelBytes} from "./browser-capabilities";
+import type {BrowserModelRuntime,ModelManifest,ModelState} from "./model-manager";
+
+/** No model payload leaves the browser. The cache contains ONLY authenticated public model bytes.
+ * Cache namespaces are account-scoped so installation metadata does not leak across Desktop logins.
+ */
+export function createBrowserModelRuntime(owner:string,approved:readonly ApprovedModel[],fetcher:typeof fetch=fetch):BrowserModelRuntime{
+ if(!owner||owner.length>128)throw Error("Invalid account");
+ const entries=readApprovedModels(approved);
+ const authorised=(m:ModelManifest)=>{const e=entries.find(x=>sameManifest(x,m));if(!e||!validManifest(m))throw Error("Model not centrally approved");return e;};
+ const cacheName="entamilnadu-approved-models-v1:"+encodeURIComponent(owner);
+ const request=(m:ModelManifest)=>new Request("https://entamilnadu.local/__model_cache__/"+encodeURIComponent(m.id)+"/"+encodeURIComponent(m.revision)+"/"+m.sha256.toLowerCase());
+ const storage=async()=>{if(typeof caches==="undefined")throw Error("Browser model storage unavailable");return caches.open(cacheName);};
+ const absent=(m:ModelManifest):ModelState=>({status:"absent",receivedBytes:0,totalBytes:m.bytes});
+ async function inspect(m:ModelManifest):Promise<ModelState>{
+  authorised(m);
+  const cache=await storage(),req=request(m),saved=await cache.match(req);
+  if(!saved)return absent(m);
+  try{
+   const bytes=await saved.arrayBuffer();
+   if(await verifyModelBytes(m,bytes))return {status:"ready",receivedBytes:m.bytes,totalBytes:m.bytes};
+  }catch{}
+  await cache.delete(req);return absent(m);
+ }
+ async function install(m:ModelManifest,signal:AbortSignal,onProgress:(state:ModelState)=>void){
+  const entry=authorised(m);
+  if(signal.aborted)throw Error("Model installation cancelled");
+  if((await inspect(m)).status==="ready"){onProgress({status:"ready",receivedBytes:m.bytes,totalBytes:m.bytes});return;}
+  // Redirects are forbidden: an approved immutable origin may not silently redirect to an unreviewed mirror.
+  const response=await fetcher(entry.url,{method:"GET",mode:"cors",credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal});
+  if(!response.ok||response.type==="opaque"||!response.body)throw Error("Approved model source unavailable");
+  const contentLength=response.headers.get("content-length");
+  if(contentLength!==null&&Number(contentLength)!==m.bytes)throw Error("Unexpected model size");
+  const reader=response.body.getReader();
+  const chunks:Uint8Array[]=[];
+  let received=0;
+  try{
+   for(;;){
+    if(signal.aborted)throw Error("Model installation cancelled");
+    const next=await reader.read();
+    if(next.done)break;
+    received+=next.value.byteLength;
+    if(received>m.bytes)throw Error("Model exceeds approved size");
+    chunks.push(next.value);
+    onProgress({status:"downloading",receivedBytes:received,totalBytes:m.bytes});
+   }
+  }finally{reader.releaseLock();}
+  if(signal.aborted||received!==m.bytes)throw Error("Incomplete model download");
+  const bytes=new Uint8Array(received);let offset=0;
+  for(const part of chunks){bytes.set(part,offset);offset+=part.byteLength;}
+  onProgress({status:"verifying",receivedBytes:received,totalBytes:m.bytes});
+  if(!(await verifyModelBytes(m,bytes.buffer)))throw Error("Model integrity check failed");
+  if(signal.aborted)throw Error("Model installation cancelled");
+  const out=await storage();
+  if(signal.aborted)throw Error("Model installation cancelled");
+  await out.put(request(m),new Response(new Blob([bytes]),{headers:{"Content-Type":"application/octet-stream"}}));
+  if(signal.aborted){await out.delete(request(m));throw Error("Model installation cancelled");}
+  onProgress({status:"ready",receivedBytes:m.bytes,totalBytes:m.bytes});
+ }
+ async function remove(m:ModelManifest){authorised(m);await(await storage()).delete(request(m));}
+ return {inspect,install,remove};
+}
