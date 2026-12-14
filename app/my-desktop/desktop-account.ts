@@ -22,7 +22,7 @@ export function useDesktopAccount(enabled:boolean){
    }catch{}
    if(live&&current===revision)setState({ready:true,account});
   }
-  const {data:{subscription}}=client.auth.onAuthStateChange((event)=>{if(event!=="TOKEN_REFRESHED")void refresh();});
+  const {data:{subscription}}=client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){revision++;pending?.abort();setState({ready:true,account:null});}else if(event!=="TOKEN_REFRESHED")void refresh();});
   void refresh();
   return()=>{live=false;pending?.abort();subscription.unsubscribe();};
  },[enabled]);
