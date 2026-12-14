@@ -239,14 +239,14 @@ async function main(){
  // still revokes same-account tabs without echoing a lock back to the sender.
  const savedWindow=Object.getOwnPropertyDescriptor(globalThis,"window");
  const values=new Map<string,string>();
- const fakeWindow=new EventTarget();
+ const fallbackWindow=new EventTarget();
  const fakeStorage={setItem:(key:string,value:string)=>{
   values.set(key,value);
   const event=new Event("storage");
   Object.defineProperties(event,{key:{value:key},newValue:{value},storageArea:{value:fakeStorage}});
-  fakeWindow.dispatchEvent(event);
+  fallbackWindow.dispatchEvent(event);
  }};
- Object.defineProperty(fakeWindow,"localStorage",{configurable:true,value:fakeStorage});
+ Object.defineProperty(fallbackWindow,"localStorage",{configurable:true,value:fakeStorage});
  const fallbackKeys=await createVaultKeys(tabPassword);
  await createVault("account-fallback",fallbackKeys.envelope,fallbackKeys.key,{version:1});
  const fallbackOtherKeys=await createVaultKeys(tabPassword);
@@ -254,7 +254,7 @@ async function main(){
  const fallbackA=new VaultSession("account-fallback"),fallbackB=new VaultSession("account-fallback"),fallbackOther=new VaultSession("account-fallback-other");
  await fallbackA.unlock(tabPassword);await fallbackB.unlock(tabPassword);await fallbackOther.unlock(tabPassword);
  try{
-  Object.defineProperty(globalThis,"window",{configurable:true,value:fakeWindow});
+  Object.defineProperty(globalThis,"window",{configurable:true,value:fallbackWindow});
   const unbindA=bindVaultCrossTabLock(fallbackA,()=>null);
   const unbindB=bindVaultCrossTabLock(fallbackB,()=>null);
   const unbindOther=bindVaultCrossTabLock(fallbackOther,()=>null);
