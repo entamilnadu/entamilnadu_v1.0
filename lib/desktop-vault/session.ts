@@ -26,11 +26,15 @@ export class VaultSession {
   const epoch=this.epoch;
   const {key,envelope,recoveryKey}=await createVaultKeys(password);
   if(epoch!==this.epoch)throw new Error("Session locked");
+  if(await hasAccountDocumentRecords(this.owner))throw new Error("Initialization blocked: encrypted account documents exist");
+  if(epoch!==this.epoch)throw new Error("Session locked");
   let used=false;
   // Caller displays recovery material before requesting the one-shot commit.
   return {recoveryKey,commit:async(acknowledged:boolean)=>{
    if(!acknowledged||used||epoch!==this.epoch)throw new Error("Initialization cancelled or recovery key not acknowledged");
    used=true;
+   if(await hasAccountDocumentRecords(this.owner))throw new Error("Initialization blocked: encrypted account documents exist");
+   if(epoch!==this.epoch)throw new Error("Session locked");
    const snapshot=await createVault(this.owner,envelope,key,value);
    if(epoch!==this.epoch)throw new Error("Vault created but session locked; unlock with password");
    return snapshot.revision;
@@ -83,12 +87,12 @@ export class VaultSession {
   validate(inspected.value);
   if(epoch!==this.epoch)throw new Error("Session locked");
   let used=false;
-  if(current&&await hasAccountDocumentRecords(this.owner))throw new Error("Restore blocked: separately encrypted account documents exist");
+  if(await hasAccountDocumentRecords(this.owner))throw new Error("Restore blocked: separately encrypted account documents exist");
   if(epoch!==this.epoch)throw new Error("Session locked");
   return {revision:inspected.snapshot.revision,replacesExisting:!!current,commit:async(confirmed:boolean)=>{
    if(!confirmed||used||epoch!==this.epoch)throw new Error("Restore cancelled");
    used=true;
-   if(current&&await hasAccountDocumentRecords(this.owner))throw new Error("Restore blocked: separately encrypted account documents exist");
+   if(await hasAccountDocumentRecords(this.owner))throw new Error("Restore blocked: separately encrypted account documents exist");
    if(epoch!==this.epoch)throw new Error("Session locked");
    await restoreVault(this.owner,inspected.snapshot,inspected.key,current?.revision??null,validate);
    if(epoch!==this.epoch)throw new Error("Session locked during restore");

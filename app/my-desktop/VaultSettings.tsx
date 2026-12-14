@@ -31,7 +31,7 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
    // Session methods synchronously lock before starting; capture generation afterwards.
    if(exists){const pending=session.unlock(secret),g=generation.current;await pending;if(live.current&&g===generation.current&&session.unlocked){setUnlocked(true);onDocumentKey?.(session.documentKey,session);}}
    else{const pending=session.prepareInitialization(secret,{version:1}),g=generation.current;const next=await pending;if(live.current&&g===generation.current)setDraft(next);}
-  }catch{if(live.current)setError(true);}
+  }catch(e){if(live.current){if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);else setError(true);}}
   finally{if(live.current)setBusy(false);}
  }
  async function download(){
@@ -77,18 +77,18 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
  async function inspect(){
   if(!file||busy)return;
   setBusy(true);setError(false);
-  try{const existing=await readVault(owner);if(existing&&await hasAccountDocumentRecords(owner)){if(live.current)setRestoreBlocked(true);return;}
+  try{if(await hasAccountDocumentRecords(owner)){if(live.current)setRestoreBlocked(true);return;}
    const pending=session.prepareRestore(file,password,value=>{
    if(!value||typeof value!=="object"||Array.isArray(value)||(value as {version?:unknown}).version!==1)throw Error("Unsupported vault data");
   }),g=generation.current;const next=await pending;if(live.current&&g===generation.current)setRestore(next);}
-  catch{if(live.current)setError(true);}
+  catch(e){if(live.current){if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);else setError(true);}}
   finally{if(live.current)setBusy(false);}
  }
  async function applyRestore(){
   if(!restore||busy)return;
   setBusy(true);setError(false);
   try{await restore.commit(true);}
-  catch{if(live.current)setError(true);}
+  catch(e){if(live.current){if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);else setError(true);}}
   finally{if(live.current){session.lock();try{const current=await readVault(owner);if(live.current)setExists(!!current);}catch{if(live.current)setError(true);}if(live.current)setBusy(false);}}
  }
  async function reset(){
@@ -103,14 +103,14 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
   if(!draft||!ack||busy)return;
   const g=generation.current;setBusy(true);setError(false);
   try{await draft.commit(true);}
-  catch{if(live.current)setError(true);}
+  catch(e){if(live.current){if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);else setError(true);}}
   finally{if(live.current){if(g===generation.current){setDraft(null);setAck(false);}try{const current=await readVault(owner);if(live.current)setExists(!!current);}catch{if(live.current)setError(true);}if(live.current)setBusy(false);}}
  }
  return <section className="space-y-3 border-t border-line pt-3">
  <h3 className="font-semibold">{tr("மறையாக்கப் பெட்டகம்","Encrypted vault")}</h3>
  <p>{tr("சோதனை அம்சம். முக்கியத் தகவல்களைச் சேமிக்க வேண்டாம்.","Experimental. Do not store sensitive data.")}</p>
  <p className="text-sm">{tr("பெட்டக காப்புப்பிரதி தமிழ் ஆவணங்களை உள்ளடக்காது; அவை தனியே மறையாக்கப்பட்டுள்ளன.","Vault backup does not include separately encrypted Tamil Documents. Export documents individually before any recovery.")}</p>
- {restoreBlocked&&<p role="alert">{tr("ஏற்கெனவே மறையாக்கப்பட்ட ஆவணங்கள் இருப்பதால் இந்த பெட்டகத்தை மாற்ற முடியாது. பழைய சாவியின்றி ஆவணங்கள் திறக்க முடியாமல் போகும்.","Restore blocked: encrypted documents exist for this account. Replacing the vault may make them permanently unreadable.")}</p>}
+ {restoreBlocked&&<p role="alert">{tr("இந்தக் கணக்கில் மறையாக்கப்பட்ட ஆவணங்கள் உள்ளன. புதிய பெட்டகம் உருவாக்கவும் பழையதை மாற்றவும் முடியாது; ஆவணங்களை மீட்க அசல் சாவி தேவை.","Vault creation or restore blocked: encrypted documents already exist for this account. The original vault key is needed to recover them.")}</p>}
  {error&&<p role="alert">{tr("செயல் தோல்வியடைந்தது. மீண்டும் முயலவும்.","Operation failed. Check credentials or reopen settings.")}</p>}
  {exists===null?<p>{tr("சரிபார்க்கப்படுகிறது","Checking storage")}</p>:unlocked?<div className="space-y-3">
  <div className="flex flex-wrap gap-2">

@@ -4,6 +4,7 @@ import {webcrypto} from "node:crypto";
 import {accountDocumentStorage} from "../lib/tamil-docs/account-storage";
 import {exportEncryptedAccountDocuments,inspectEncryptedAccountDocuments,importEncryptedAccountDocuments} from "../lib/tamil-docs/account-backup";
 import {VaultSession} from "../lib/desktop-vault/session";
+import {reconcileDocumentSave} from "../lib/tamil-docs/editor-save";
 async function main(){
  if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
@@ -18,6 +19,29 @@ async function main(){
  await assert.rejects(a.saveDocument({...saved,text:"stale"},saved.revision));
  await assert.rejects(a.saveDocument(updated,Number.MAX_SAFE_INTEGER));
  await assert.rejects(a.saveDocument(updated,-1));
+ // A user can continue editing while the previous snapshot is awaiting IndexedDB.
+ // The committed revision must propagate without replacing the newer draft text.
+ const raceStore=accountDocumentStorage("async-edit-race",key,()=>true);
+ const firstRace=await raceStore.saveDocument({...doc,id:crypto.randomUUID(),text:"initial"},null);
+ const beforeSave={...firstRace,text:"old snapshot"};
+ const pendingWrite=raceStore.saveDocument(beforeSave,firstRace.revision);
+ const laterDraft={...beforeSave,title:"புதிய தலைப்பு",text:"newer unsaved edit"};
+ const written=await pendingWrite;
+ const reconciliation=reconcileDocumentSave(laterDraft,written,beforeSave.id,7,8);
+ assert.equal(reconciliation.dirty,true);
+ assert.equal(reconciliation.document?.text,"newer unsaved edit");
+ assert.equal(reconciliation.document?.title,"புதிய தலைப்பு");
+ assert.equal(reconciliation.document?.revision,written.revision);
+ assert.equal((await raceStore.listDocuments())[0].text,"old snapshot");
+ const secondWrite=await raceStore.saveDocument(reconciliation.document!,written.revision);
+ assert.equal(secondWrite.text,"newer unsaved edit");
+ assert.equal(secondWrite.revision,written.revision+1);
+ assert.equal((await raceStore.listDocuments())[0].title,"புதிய தலைப்பு");
+ const stable=reconcileDocumentSave(secondWrite,secondWrite,secondWrite.id,9,9);
+ assert.equal(stable.dirty,false);
+ assert.deepEqual(stable.document,secondWrite);
+ const different={...secondWrite,id:crypto.randomUUID()};
+ assert.deepEqual(reconcileDocumentSave(different,secondWrite,secondWrite.id,9,10),{document:different,dirty:true});
  const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("entamilnadu-tamil-docs-account-v1:a");request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
  const row=await new Promise<{id:string;revision:number;data:{iv:string;ciphertext:string}}>((resolve,reject)=>{const request=db.transaction("documents").objectStore("documents").get(doc.id);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
  assert.equal(row.revision,updated.revision);
