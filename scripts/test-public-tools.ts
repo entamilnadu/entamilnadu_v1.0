@@ -66,7 +66,9 @@ async function main(){
  assert.equal(rpc({jsonrpc:"2.0",method:"notifications/initialized"}).status,202);
  assert.equal(rpc({jsonrpc:"2.0",method:"notifications/cancelled",params:{requestId:999}}).status,202);
  assert.equal(rpc({jsonrpc:"2.0",method:"notifications/vendor-extension"}).body,null);
- const missingId=rpc({jsonrpc:"2.0",method:"tools/list"});\n assert.equal(missingId.status,202);\n assert.equal(missingId.body,null);
+ const missingId=rpc({jsonrpc:"2.0",method:"tools/list"});
+ assert.equal(missingId.status,202);
+ assert.equal(missingId.body,null);
  assert.equal((rpc([{jsonrpc:"2.0",id:1,method:"tools/list"}]).body as any).error.code,-32600);
  const yes=async()=>true,no=async()=>false;
  const apiHeaders={"Content-Type":"application/json"};

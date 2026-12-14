@@ -8,6 +8,7 @@ import {modelProgress,type ModelState} from "@/lib/ai-engine/model-manager";
 import {decideRoute,type EngineMode} from "@/lib/ai-engine/route-policy";
 import NativeOfflinePanel from "./NativeOfflinePanel";
 import ExternalWasmPanel from "./ExternalWasmPanel";
+import GgufModelPanel from "./GgufModelPanel";
 import CloudInferencePanel from "./CloudInferencePanel";
 
 export default function ModelManager({owner,language,browserNativeEnabled,externalWasmEnabled,cloudEnabled}:{owner:string;language:"ta"|"en";browserNativeEnabled:boolean;externalWasmEnabled:boolean;cloudEnabled:boolean}){
@@ -21,6 +22,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
  const [mode,setMode]=useState<EngineMode>("AUTO");
  const [nativeReady,setNativeReady]=useState(false);
  const [wasmReady,setWasmReady]=useState(false);
+ const [ggufReady,setGgufReady]=useState(false);
  const [activeWasm,setActiveWasm]=useState<string|null>(null);
  const controller=useRef<AbortController|null>(null);
  const modelOperation=useRef(false);
@@ -53,8 +55,9 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
     const [d,next]=await Promise.all([detectDevice(),activeLease.refresh(loadCatalogue)]);
     if(!alive.current||current!==generation)return;
     setDevice(d);setEntries(next.models);setError("");
-    const runtime=createBrowserModelRuntime(owner,next.models);
-    const checks=await Promise.all(next.models.map(async entry=>{
+    const artifactModels=next.models.filter(entry=>entry.format!=="gguf");
+    const runtime=createBrowserModelRuntime(owner,artifactModels);
+    const checks=await Promise.all(artifactModels.map(async entry=>{
      try{return [idOf(entry),await runtime.inspect(entry)] as const;}
      catch{return [idOf(entry),{status:"error" as const,receivedBytes:0,totalBytes:entry.bytes}] as const;}
     }));
@@ -88,7 +91,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
    const latest=await lease.current.refresh(loadCatalogue);
    if(!alive.current||job.signal.aborted||!lease.current.contains(model))throw Error("Model approval revoked");
    setEntries(latest.models);
-   const runtime=createBrowserModelRuntime(owner,latest.models);
+   const runtime=createBrowserModelRuntime(owner,latest.models.filter(entry=>entry.format!=="gguf"));
    if(action==="remove"){if(activeWasm===key){setActiveWasm(null);setWasmReady(false);}await runtime.remove(model);}
    else await runtime.install(model,job.signal,s=>{if(alive.current&&!job.signal.aborted&&lease.current.contains(model))setStatus(old=>({...old,[key]:s}));});
    if(!job.signal.aborted&&!lease.current.contains(model)){
@@ -109,19 +112,23 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   finally{modelOperation.current=false;if(alive.current){setBusy(null);controller.current=null;}}
  }
  // Verified cached external weights are NOT an inference adapter. Only a live browser-native session counts.
- const localReady=(browserNativeEnabled&&nativeReady)||(externalWasmEnabled&&wasmReady);
+ const localReady=(browserNativeEnabled&&nativeReady)||(externalWasmEnabled&&wasmReady)||(externalWasmEnabled&&ggufReady);
+ const artifactEntries=entries.filter(entry=>entry.format!=="gguf");
+ const ggufEntries=entries.filter(entry=>entry.format==="gguf");
  const route=decideRoute({mode,sensitivity:"private",offlineReady:!!localReady,sharedApproved:false,cloudApproved:false,consentNetwork:false});
  return <section className="space-y-4" aria-busy={loading}>
   <h2 className="text-lg font-semibold">{tr("AI மாதிரி மேலாளர்","AI Model Manager")}</h2>
-  <p className="text-sm">{tr("அங்கீகரிக்கப்பட்ட சிறிய மாதிரிகள் மட்டுமே. சோதனை அம்சம்; உரையை எந்த சேவைக்கும் அனுப்பாது.","Approved small models only. Experimental. Model files stay in this browser; no prompts are transmitted.")}</p>
+  <p className="text-sm">{tr("சூப்பர் நிர்வாகி அங்கீகரித்த மாதிரிகள் மட்டுமே. GGUF கோப்புகள் பெரியதாக இருக்கலாம்; பதிவிறக்கம் மற்றும் உள்ளக இயக்கத்திற்கு தனி ஒப்புதல் தேவை.","Only Super Admin-approved models. GGUF files may be large; downloading and local execution require explicit confirmation.")}</p>
   <label className="block">{tr("இயக்க முறை","Routing mode")} <select value={mode} onChange={e=>setMode(e.target.value as EngineMode)} className="border rounded p-2">{(["AUTO","Offline","Shared","Cloud"] as const).map(m=><option key={m} value={m}>{m}</option>)}</select></label>
   <p role="status" className="text-sm">{mode==="Cloud"&&cloudEnabled?tr("Cloud தேர்வுக்கு ஒவ்வொரு கோரிக்கையிலும் தனி ஒப்புதல் அவசியம்.","Cloud selected: each prompt still requires separate network consent below."):route.mode?tr("தேர்வு: ","Policy selection: ")+route.mode:tr("இயக்கத் தடை: ","Routing blocked: ")+route.reason}</p>
-  <p className="text-xs">{tr("சூப்பர் நிர்வாகி அங்கீகரித்த wasm-abi-v1 இயக்கிகளுக்கு மட்டுமே சோதனை ஆதரவு உள்ளது. பிற மாதிரிகள் இயங்காது. Shared முடக்கப்பட்டுள்ளது. Cloud தனி நிர்வாக அனுமதியும் ஒவ்வொரு கோரிக்கைக்கும் ஒப்புதலும் தேவை.","Only Super Admin approved wasm-abi-v1 executables have an experimental WASM runner. Other cached files are not runnable. Shared remains disabled. Cloud requires a separate Super Admin flag and one-time consent.")}</p>
+  <p className="text-xs">{tr("GGUF மொழி மாதிரிகள் Wllama WASM மூலம் உள்ளகமாக இயங்கும்; wasm-abi-v1 தனி சோதனை ABI ஆகும். ONNX text-generation இன்னும் ஆதரிக்கப்படவில்லை. Shared முடக்கப்பட்டுள்ளது; Cloud-க்கு தனி நிர்வாக அனுமதியும் ஒவ்வொரு கோரிக்கைக்கும் ஒப்புதலும் தேவை.","GGUF language models run locally through Wllama WASM; wasm-abi-v1 remains a separate experimental ABI. ONNX text generation is not implemented. Shared remains disabled; Cloud requires separate Super Admin approval and per-request consent.")}</p>
   <NativeOfflinePanel owner={owner} language={language} enabled={browserNativeEnabled} mode={mode} onReadyChange={setNativeReady}/>
   <CloudInferencePanel owner={owner} language={language} enabled={cloudEnabled} mode={mode}/>
   {externalWasmEnabled&&activeWasm&&entries.find(m=>idOf(m)===activeWasm&&lease.current.contains(m)&&m.format==="wasm-abi-v1"&&status[activeWasm]?.status==="ready")&&<ExternalWasmPanel key={activeWasm} owner={owner} language={language} approved={entries} manifest={entries.find(m=>idOf(m)===activeWasm)!} mode={mode} onReadyChange={setWasmReady} onClose={()=>{setActiveWasm(null);setWasmReady(false);}}/>}
+  {externalWasmEnabled&&ggufEntries.length>0&&<GgufModelPanel models={ggufEntries} device={device} owner={owner} language={language} mode={mode} onReadyChange={setGgufReady}/>}
+  {!externalWasmEnabled&&ggufEntries.length>0&&<p className="text-xs">{tr("GGUF இயக்கத்தை சூப்பர் நிர்வாகி முடக்கியுள்ளார்.","GGUF inference is disabled by the Super Admin.")}</p>}
   {error&&<p role="alert">{error}</p>}
-  {loading?<p>{tr("சரிபார்க்கப்படுகிறது","Checking devices and catalogue")}</p>:entries.length===0?<p>{tr("சூப்பர் நிர்வாகி இன்னும் மாதிரிகளை அங்கீகரிக்கவில்லை.","Super Admin has not approved any model.")}</p>:<div className="space-y-3">{entries.map(m=>{
+  {loading?<p>{tr("சரிபார்க்கப்படுகிறது","Checking devices and catalogue")}</p>:entries.length===0?<p>{tr("சூப்பர் நிர்வாகி இன்னும் மாதிரிகளை அங்கீகரிக்கவில்லை.","Super Admin has not approved any model.")}</p>:<div className="space-y-3">{artifactEntries.map(m=>{
    const key=idOf(m),state=status[key],compat=device?assessModel(m,device):"unknown";
    return <div key={key} className="border rounded p-3 space-y-2">
     <h3 className="font-semibold">{m.label}</h3>

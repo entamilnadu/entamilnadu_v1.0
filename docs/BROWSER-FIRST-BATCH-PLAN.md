@@ -162,3 +162,25 @@ Fixed document test UUID and supported restoring encrypted document records from
 ## 2026-12-14 — W04 notification test repair
 - The public MCP handler intentionally returns no body for valid JSON-RPC notifications, including a tools/list message without an id. Corrected the regression assertion to expect status 202 and null body; production behavior unchanged.
 - Baseline CI run `49316035878` exposed the stale assertion in `scripts/test-public-tools.ts`; rerun on the repaired commit is required. B05.03 and W04 remain partial pending sessions/SSE and live client interoperability.
+
+
+## 2026-12-14 — W02 GGUF runtime implementation (experimental; acceptance open)
+- Added a separate `gguf` manifest format with a 1 GiB cap, immutable Hugging Face revision binding, one-file-only policy, `.gguf` suffix and SHA-256. Existing artifact (64 MiB) and wasm-abi-v1 (8 MiB) limits remain distinct. Added a manual Supabase constraint migration; it has not been applied.
+- Added Wllama 4.0.0 (llama.cpp WebAssembly) with an install-time copy of the package WASM asset. The runner uses CPU/single-thread mode, 2,048 context, 256-token output, OPFS model cache, abortable download/generation and incremental 8 MiB SHA-256 verification before loading.
+- Added explicit Tamil/English local prompt UI, approval revalidation and conservative RAM/storage admission. No model has been added to or approved in the Super Admin catalogue; no feature flag has been enabled.
+- CI tests exercise manifest pinning, size ceilings, GGUF magic, incremental SHA-256 and device admission. Real browser model download, inference, cancellation, OPFS behavior, memory pressure and Tamil/English quality have not yet been run. W02 remains partial.
+- No Supabase migration applied, no model approved, no cloud/shared inference changed, no prompt transmission, secrets, payments or deployment.
+
+
+## CI follow-up — W04 notification regression
+Updated the no-ID tools/list regression to expect HTTP 202 with an empty body, consistent with the W04 notification semantics already implemented on main. No MCP handler behavior changed.
+
+
+## W04 CI follow-up — repair escaped notification-test newlines
+Fixed the merged no-ID tools/list regression's literal backslash-n characters into separate TypeScript assertion lines. It still expects HTTP 202 with no body for notifications.
+
+
+## W02 GGUF lifecycle follow-up
+- Tightened the browser gate to require OPFS before enabling GGUF downloads, because Wllama's default browser cache uses OPFS-backed storage. Missing OPFS is a blocked state rather than a download that predictably fails later.
+- Switching away from AUTO/Offline now unloads the GGUF runtime even when it is already idle/ready, not only during loading or generation.
+- Added same-length wrong-digest and invalid GGUF magic regressions; hash validation is exercised independently from the byte-length check.

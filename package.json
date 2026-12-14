@@ -25,7 +25,9 @@
     "test:pos": "tsx scripts/test-pos.ts",
     "test:desktop-identity": "tsx scripts/test-desktop-identity.ts && pnpm test:chat-account-isolation",
     "test:chat-account-isolation": "tsx scripts/test-chat-account-isolation.ts",
-    "test:ai-cloud": "tsx scripts/test-ai-cloud.ts"
+    "test:ai-cloud": "tsx scripts/test-ai-cloud.ts",
+    "postinstall": "node scripts/copy-wllama-assets.cjs",
+    "test:ai-gguf": "tsx scripts/test-ai-gguf.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
@@ -47,7 +49,9 @@
     "qrcode": "^1.5.4",
     "pdf-lib": "^1.17.1",
     "jsbarcode": "^3.11.6",
-    "exceljs": "^4.4.0"
+    "exceljs": "^4.4.0",
+    "@wllama/wllama": "4.0.0",
+    "@noble/hashes": "^1.8.0"
   },
   "devDependencies": {
     "@types/node": "^24",

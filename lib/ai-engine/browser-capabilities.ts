@@ -51,3 +51,15 @@ export async function verifyModelBytes(m: ModelManifest, bytes: ArrayBuffer): Pr
   const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
   return hex === m.sha256.toLowerCase();
 }
+
+/** Conservative admission for a browser-resident GGUF model. A missing memory/storage
+ * estimate is not treated as proof that a large model is safe to download.
+ */
+export function assessGgufModel(bytes:number,device:DeviceCapabilities):
+ 'incompatible'|'unknown'|'candidate'{
+ if(!Number.isSafeInteger(bytes)||bytes<=0||bytes>1024*1024*1024||!device.wasm)return 'incompatible';
+ if(device.memoryGiB===null||device.freeStorageBytes===null)return 'unknown';
+ const minimumMemory=bytes>=384*1024*1024?8:4;
+ if(device.memoryGiB<minimumMemory||device.freeStorageBytes<Math.ceil(bytes*1.25))return 'incompatible';
+ return 'candidate';
+}
