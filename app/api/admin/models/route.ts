@@ -29,10 +29,10 @@ export async function POST(req:Request){
  const result=approvedModelSchema.safeParse(payload?.model);
  if(!result.success||typeof payload?.approved!=="boolean")return Response.json({error:"Invalid model manifest"},{status:400,headers});
  const db=createAdminClient();if(!db)return Response.json({error:"Unavailable"},{status:503,headers});
- const current=await db.from("platform_approved_models").select("runtime,format,bytes,sha256,url").eq("id",result.data.id).eq("revision",result.data.revision).maybeSingle();
+ const current=await db.from("platform_approved_models").select("runtime,format,bytes,sha256,url,label").eq("id",result.data.id).eq("revision",result.data.revision).maybeSingle();
  if(current.error)return Response.json({error:"Catalogue unavailable"},{status:503,headers});
  const old=current.data;
- if(old&&(old.runtime!==result.data.runtime||old.format!==result.data.format||old.bytes!==result.data.bytes||old.sha256.toLowerCase()!==result.data.sha256.toLowerCase()||old.url!==result.data.url))return Response.json({error:"Immutable model revision: submit a new revision ID"},{status:409,headers});
+ if(old&&(old.runtime!==result.data.runtime||old.format!==result.data.format||old.bytes!==result.data.bytes||old.sha256.toLowerCase()!==result.data.sha256.toLowerCase()||old.url!==result.data.url||old.label!==result.data.label))return Response.json({error:"Immutable model revision: submit a new revision ID"},{status:409,headers});
  const {error}=await db.from("platform_approved_models").upsert({...result.data,approved:payload.approved,updated_at:new Date().toISOString()},{onConflict:"id,revision"});
  return Response.json(error?{error:"Save failed"}:{saved:true},{status:error?503:200,headers});
 }

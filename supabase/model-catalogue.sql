@@ -24,8 +24,8 @@ create or replace function public.guard_approved_model_revision()
 returns trigger language plpgsql set search_path = ''
 as $$
 begin
- if (old.sha256,old.bytes,old.url,old.runtime,old.format) is distinct from
-    (new.sha256,new.bytes,new.url,new.runtime,new.format) then
+ if (old.sha256,old.bytes,old.url,old.runtime,old.format,old.label) is distinct from
+    (new.sha256,new.bytes,new.url,new.runtime,new.format,new.label) then
   raise exception 'Immutable model revision' using errcode = '23514';
  end if;
  return new;

@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {detectDevice,assessModel,type DeviceCapabilities} from "@/lib/ai-engine/browser-capabilities";
-import {readApprovedModels,type ApprovedModel} from "@/lib/ai-engine/approved-catalogue";
+import {type ApprovedModel} from "@/lib/ai-engine/approved-catalogue";
+import {ApprovedCatalogueLease} from "@/lib/ai-engine/catalogue-lease";
 import {createBrowserModelRuntime} from "@/lib/ai-engine/browser-model-runtime";
 import {modelProgress,type ModelState} from "@/lib/ai-engine/model-manager";
 import {decideRoute,type EngineMode} from "@/lib/ai-engine/route-policy";
@@ -22,26 +23,59 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
  const [wasmReady,setWasmReady]=useState(false);
  const [activeWasm,setActiveWasm]=useState<string|null>(null);
  const controller=useRef<AbortController|null>(null);
+ const lease=useRef(new ApprovedCatalogueLease());
  const alive=useRef(true);
  const idOf=(e:ApprovedModel)=>e.id+"@"+e.revision;
+ // A previously downloaded executable is not permission to keep executing after revocation.
+ const loadCatalogue=async(signal:AbortSignal):Promise<unknown>=>{
+  const response=await fetch("/api/ai/models",{cache:"no-store",credentials:"same-origin",signal});
+  if(!response.ok)throw Error("Approved model catalogue unavailable");
+  const payload:unknown=await response.json();
+  if(!payload||typeof payload!=="object"||!("models" in payload))throw Error("Malformed model catalogue");
+  return (payload as {models:unknown}).models;
+ };
  useEffect(()=>{
   alive.current=true;
-  const abort=new AbortController();
-  (async()=>{
+  let generation=0;
+  const activeLease=lease.current;
+  const closeRunner=()=>{
+   controller.current?.abort();
+   setActiveWasm(null);
+   setWasmReady(false);
+  };
+  async function refresh(){
+   if(document.visibilityState!=="visible")return;
+   const current=++generation;
+   // Fail closed while the session is revalidated, not after a stale result returns.
+   closeRunner();
    try{
-    const [d,response]=await Promise.all([detectDevice(),fetch("/api/ai/models",{cache:"no-store",credentials:"same-origin",signal:abort.signal})]);
-    if(!response.ok)throw Error("Model catalogue unavailable");
-    const payload=await response.json();
-    const m=readApprovedModels(payload.models);
-    if(!alive.current)return;
-    setDevice(d);setEntries(m);
-    const runtime=createBrowserModelRuntime(owner,m);
-    const checks=await Promise.all(m.map(async entry=>{try{return [idOf(entry),await runtime.inspect(entry)] as const;}catch{return [idOf(entry),{status:"error" as const,receivedBytes:0,totalBytes:entry.bytes}] as const;}}));
-    if(alive.current)setStatus(Object.fromEntries(checks));
-   }catch{if(alive.current)setError(tr("அங்கீகரிக்கப்பட்ட மாதிரி பட்டியல் கிடைக்கவில்லை.","Approved model catalogue unavailable."));}
-   finally{if(alive.current)setLoading(false);}
-  })();
-  return()=>{alive.current=false;abort.abort();controller.current?.abort();};
+    const [d,next]=await Promise.all([detectDevice(),activeLease.refresh(loadCatalogue)]);
+    if(!alive.current||current!==generation)return;
+    setDevice(d);setEntries(next.models);setError("");
+    const runtime=createBrowserModelRuntime(owner,next.models);
+    const checks=await Promise.all(next.models.map(async entry=>{
+     try{return [idOf(entry),await runtime.inspect(entry)] as const;}
+     catch{return [idOf(entry),{status:"error" as const,receivedBytes:0,totalBytes:entry.bytes}] as const;}
+    }));
+    if(alive.current&&current===generation)setStatus(Object.fromEntries(checks));
+   }catch{
+    if(alive.current&&current===generation){
+     activeLease.clear();closeRunner();setEntries([]);setStatus({});
+     setError("Approved model catalogue unavailable. Offline WASM execution is blocked until revalidated.");
+    }
+   }finally{if(alive.current&&current===generation)setLoading(false);}
+  }
+  const foreground=()=>{if(document.visibilityState==="visible")void refresh();else{
+   generation++;activeLease.clear();closeRunner();setEntries([]);setStatus({});
+  }};
+  const pageShow=()=>void refresh();
+  void refresh();
+  document.addEventListener("visibilitychange",foreground);
+  window.addEventListener("pageshow",pageShow);
+  const interval=window.setInterval(()=>void refresh(),60000);
+  return()=>{alive.current=false;generation++;activeLease.clear();closeRunner();window.clearInterval(interval);
+   document.removeEventListener("visibilitychange",foreground);window.removeEventListener("pageshow",pageShow);
+  };
  },[owner]);
  async function operate(model:ApprovedModel,action:"install"|"remove"){
   if(busy||!device)return;
@@ -49,11 +83,20 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   if(action==="install"&&!window.confirm(tr("மாதிரி கோப்பை இந்த உலாவியில் பதிவிறக்கவா?","Download verified model bytes into this browser?")))return;
   const job=new AbortController();controller.current=job;setBusy(key);setError("");
   try{
-   const runtime=createBrowserModelRuntime(owner,entries);
+   // Revalidate against server authority immediately before modifying cached bytes.
+   const latest=await lease.current.refresh(loadCatalogue);
+   if(!alive.current||job.signal.aborted||!lease.current.contains(model))throw Error("Model approval revoked");
+   setEntries(latest.models);
+   const runtime=createBrowserModelRuntime(owner,latest.models);
    if(action==="remove"){if(activeWasm===key){setActiveWasm(null);setWasmReady(false);}await runtime.remove(model);}
-   else await runtime.install(model,job.signal,s=>{if(alive.current)setStatus(old=>({...old,[key]:s}));});
+   else await runtime.install(model,job.signal,s=>{if(alive.current&&!job.signal.aborted&&lease.current.contains(model))setStatus(old=>({...old,[key]:s}));});
+   if(!job.signal.aborted&&!lease.current.contains(model)){
+    if(action==="install")await runtime.remove(model);
+    throw Error("Model approval revoked");
+   }
+   if(job.signal.aborted)throw Error("Model operation cancelled");
    const current=await runtime.inspect(model);
-   if(alive.current)setStatus(old=>({...old,[key]:current}));
+   if(alive.current&&lease.current.contains(model))setStatus(old=>({...old,[key]:current}));
   }catch{if(alive.current)setError(tr("மாதிரியை நிறுவ அல்லது அகற்ற முடியவில்லை.","Model installation or removal failed (source, verification, storage or permissions)."));}
   finally{if(alive.current){setBusy(null);controller.current=null;}}
  }
@@ -68,7 +111,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   <p className="text-xs">{tr("சூப்பர் நிர்வாகி அங்கீகரித்த wasm-abi-v1 இயக்கிகளுக்கு மட்டுமே சோதனை ஆதரவு உள்ளது. பிற மாதிரிகள் இயங்காது. Shared முடக்கப்பட்டுள்ளது. Cloud தனி நிர்வாக அனுமதியும் ஒவ்வொரு கோரிக்கைக்கும் ஒப்புதலும் தேவை.","Only Super Admin approved wasm-abi-v1 executables have an experimental WASM runner. Other cached files are not runnable. Shared remains disabled. Cloud requires a separate Super Admin flag and one-time consent.")}</p>
   <NativeOfflinePanel owner={owner} language={language} enabled={browserNativeEnabled} mode={mode} onReadyChange={setNativeReady}/>
   <CloudInferencePanel owner={owner} language={language} enabled={cloudEnabled} mode={mode}/>
-  {externalWasmEnabled&&activeWasm&&entries.find(m=>idOf(m)===activeWasm&&m.format==="wasm-abi-v1"&&status[activeWasm]?.status==="ready")&&<ExternalWasmPanel key={activeWasm} owner={owner} language={language} approved={entries} manifest={entries.find(m=>idOf(m)===activeWasm)!} mode={mode} onReadyChange={setWasmReady} onClose={()=>{setActiveWasm(null);setWasmReady(false);}}/>}
+  {externalWasmEnabled&&activeWasm&&entries.find(m=>idOf(m)===activeWasm&&lease.current.contains(m)&&m.format==="wasm-abi-v1"&&status[activeWasm]?.status==="ready")&&<ExternalWasmPanel key={activeWasm} owner={owner} language={language} approved={entries} manifest={entries.find(m=>idOf(m)===activeWasm)!} mode={mode} onReadyChange={setWasmReady} onClose={()=>{setActiveWasm(null);setWasmReady(false);}}/>}
   {error&&<p role="alert">{error}</p>}
   {loading?<p>{tr("சரிபார்க்கப்படுகிறது","Checking devices and catalogue")}</p>:entries.length===0?<p>{tr("சூப்பர் நிர்வாகி இன்னும் மாதிரிகளை அங்கீகரிக்கவில்லை.","Super Admin has not approved any model.")}</p>:<div className="space-y-3">{entries.map(m=>{
    const key=idOf(m),state=status[key],compat=device?assessModel(m,device):"unknown";
@@ -77,8 +120,8 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
     <p className="text-xs break-all">{m.id} / {m.revision} · {m.runtime} · {(m.bytes/1048576).toFixed(1)} MiB · {compat}</p>
     <p className="text-xs">{state?.status??"checking"} · {Math.round(100*modelProgress(state??{status:"absent",receivedBytes:0,totalBytes:m.bytes}))}%</p>
     <div className="flex gap-2">
-     {state?.status==="ready"?<button disabled={!!busy} onClick={()=>void operate(m,"remove")} className="border rounded p-2">{tr("அகற்று","Remove")}</button>:<button disabled={!!busy||compat==="incompatible"} onClick={()=>void operate(m,"install")} className="border rounded p-2">{tr("சரிபார்த்து நிறுவு","Verify & install")}</button>}
-     {externalWasmEnabled&&m.format==="wasm-abi-v1"&&state?.status==="ready"&&<button type="button" disabled={!!busy} className="border rounded p-2" onClick={()=>{setWasmReady(false);setActiveWasm(old=>old===key?null:key);}}>{activeWasm===key?tr("இயக்கியை மூடு","Close runner"):tr("உள்ளகமாக இயக்கு","Use offline WASM")}</button>}
+     {state?.status==="ready"?<button disabled={!!busy||!lease.current.contains(m)} onClick={()=>void operate(m,"remove")} className="border rounded p-2">{tr("அகற்று","Remove")}</button>:<button disabled={!!busy||compat==="incompatible"||!lease.current.contains(m)} onClick={()=>void operate(m,"install")} className="border rounded p-2">{tr("சரிபார்த்து நிறுவு","Verify & install")}</button>}
+     {externalWasmEnabled&&m.format==="wasm-abi-v1"&&state?.status==="ready"&&<button type="button" disabled={!!busy} className="border rounded p-2" onClick={()=>{if(!lease.current.contains(m))return;setWasmReady(false);setActiveWasm(old=>old===key?null:key);}}>{activeWasm===key?tr("இயக்கியை மூடு","Close runner"):tr("உள்ளகமாக இயக்கு","Use offline WASM")}</button>}
      {busy===key&&<button className="border rounded p-2" onClick={()=>controller.current?.abort()}>{tr("நிறுத்து","Cancel")}</button>}
     </div>
    </div>;
