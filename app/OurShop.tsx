@@ -19,6 +19,7 @@ export default function OurShop(props:ShopProps){
 }
 function ShopSession({language="ta",accountId}:ShopProps){
  const [storage]=useState(()=>accountId===undefined?legacyStorage:accountShopStorage(accountId));
+ const scoped=accountId!==undefined;
  const {readShop,createShop,loadShop,saveShop,restoreShop,replaceEnvelope,requestShopPersistence}=storage;
 
  const t=(ta:string,en:string)=>language==="ta"?ta:en;
@@ -34,10 +35,10 @@ function ShopSession({language="ta",accountId}:ShopProps){
  }catch{if(g===generation.current)setError("failed");}finally{running.current=false;if(g===generation.current){setBusy(false);setPassword("");setConfirm("");}}}
  async function save(value:Business){if(!stored||!key.current||running.current)throw new Error("Shop locked or busy");running.current=true;const g=generation.current;try{const next=await saveShop(stored,key.current,value);setStored(next);if(g===generation.current)setShop(value);}finally{running.current=false;}}
  async function maintenance(action:"restore"|"change"|"recover"){if(running.current)return;running.current=true;setBusy(true);setError("");const g=generation.current;try{
- if(action==="restore"){if(!backupFile||stored)throw Error();const b=await ("inspectBackup" in storage?storage.inspectBackup(backupFile,secret):inspectShopBackup(backupFile,secret));validate(b.value);if(g!==generation.current)return;const next=await restoreShop(b.snapshot,b.key,null,validate);setStored(next);if(g===generation.current)lock();}
+ if(action==="restore"){if(!backupFile||stored)throw Error();const b=await (scoped?accountShopStorage(accountId!).inspectBackup(backupFile,secret):inspectShopBackup(backupFile,secret));validate(b.value);if(g!==generation.current)return;const next=await restoreShop(b.snapshot,b.key,null,validate);setStored(next);if(g===generation.current)lock();}
  else{if(!stored||newPassword!==newConfirm)throw Error();const envelope=await changeShopPassword(stored.envelope,secret,newPassword,action==="recover");const k=await unlockShop(envelope,newPassword);if(g!==generation.current)return;const next=await replaceEnvelope(stored,envelope,k);if(g===generation.current){setStored(next);lock();}}
  }catch{if(g===generation.current)setError("failed");}finally{running.current=false;if(g===generation.current){setBusy(false);setSecret("");setNewPassword("");setNewConfirm("");}}}
- function download(){if(!stored)return;try{const url=URL.createObjectURL(("exportBackup" in storage?storage.exportBackup(stored):exportShopBackup(stored)));const a=document.createElement("a");a.href=url;a.download="our-shop-encrypted.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{setError("failed");}}
+ function download(){if(!stored)return;try{const url=URL.createObjectURL((scoped?accountShopStorage(accountId!).exportBackup(stored):exportShopBackup(stored)));const a=document.createElement("a");a.href=url;a.download="our-shop-encrypted.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{setError("failed");}}
  const field="w-full rounded-lg border bg-transparent p-3";
  return <section className="space-y-4 p-4"><h2 className="text-xl font-semibold">{t("நம்ம கடை","Our Shop")}</h2>
  {error&&<p role="alert">{error==="input"?t("பெயர், குறைந்தது 12 எழுத்துகள் கொண்ட பொருந்தும் கடவுச்சொற்கள் தேவை.","Enter a name and matching passwords of at least 12 characters."):t("திறக்க அல்லது சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.","Unable to open or save. Please retry.")}</p>}

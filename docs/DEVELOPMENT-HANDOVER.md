@@ -165,3 +165,7 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - Scoped encrypted document reads/writes and stale revision checks; clarified that explicit document downloads remain **unencrypted**. Added AES key validation, safe revision bounds, and regression assertions for cross-account isolation, stale writes, ciphertext-at-rest, tampering and wrong decryption key. Added dedicated package test scripts.
 - This is a storage/UI integration contract, **not** permission to enable the desktop Docs app yet. The Desktop account-scoped key lifecycle and shared session/lock wiring are still pending; existing Desktop fail-closed gate remains. No legacy document migration, no cloud backup and no Vercel deployment.
 - Tests were not executed (full repo checkout/dependencies unavailable in current runner); do not mark W01 complete until typecheck, browser lifecycle/security tests and regression scripts pass.
+
+## 2026-12-14 — W01 CI-driven Our Shop correction
+- Investigated GitHub Actions build on commit 7f434ca: pnpm install, catalogue, artifacts, CSV checks passed; TypeScript failed with TS18046 at app/OurShop.tsx lines 37 and 40 because inferred union methods were of unknown type.
+- Fixed both backup branches using explicit, owner-scoped storage functions; strengthened scoped backup shape validation and export version/revision checks. Preserved legacy standalone behavior, scoped owner crypto context, default-off desktop gate, and no data migration. The previous GitHub CI failed, so acceptance remains pending until new CI passes.

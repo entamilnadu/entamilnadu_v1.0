@@ -28,12 +28,12 @@ async function restoreShop(snapshot:StoredShop,key:CryptoKey,expectedRevision:nu
  async function inspectBackup(file:Blob,password:string){
  if(file.size>20*1024*1024)throw new Error("Backup too large");
  const backup=JSON.parse(await file.text());
- if(backup?.format!=="account-shop-v1"||backup.owner!==owner)throw new Error("Wrong backup account");
+ if(backup?.format!=="account-shop-v1"||backup.owner!==owner||!backup.snapshot||typeof backup.snapshot!=="object")throw new Error("Wrong backup account");
  const snapshot=backup.snapshot as StoredShop;
  const key=await unlockShop(snapshot.envelope,password);
  const value=await loadShop(snapshot,key);
  return {snapshot,key,value};
  }
- function exportBackup(snapshot:StoredShop){const blob=new Blob([JSON.stringify({format:"account-shop-v1",owner,snapshot})],{type:"application/json"});if(blob.size>20*1024*1024)throw new Error("Backup too large");return blob;}
+ function exportBackup(snapshot:StoredShop){if(snapshot.version!==1||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<1)throw new Error("Invalid backup");const blob=new Blob([JSON.stringify({format:"account-shop-v1",owner,snapshot})],{type:"application/json"});if(blob.size>20*1024*1024)throw new Error("Backup too large");return blob;}
  return {inspectBackup,exportBackup,readShop,createShop,saveShop,loadShop,replaceEnvelope,requestShopPersistence,restoreShop};
 }
