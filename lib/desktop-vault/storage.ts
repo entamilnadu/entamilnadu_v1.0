@@ -25,6 +25,32 @@ export async function restoreVault(owner:string,snapshot:VaultSnapshot,key:Crypt
  await write(next,expectedRevision);
  return next;
 }
+/** Account-scoped encrypted document records are stored in a separate database.
+ * Restoring a vault with a different data key would permanently orphan them.
+ * Check without decrypting private documents; fail closed on blocked/unavailable storage.
+ */
+export async function hasAccountDocumentRecords(owner:string):Promise<boolean>{
+ const id=ownerKey(owner);
+ const name="entamilnadu-tamil-docs-account-v1:"+encodeURIComponent(id);
+ return new Promise<boolean>((resolve,reject)=>{
+  const request=indexedDB.open(name,1);
+  let created=false;
+  request.onupgradeneeded=()=>{created=true;request.result.createObjectStore("documents",{keyPath:"id"});};
+  request.onblocked=()=>reject(new Error("Close other document tabs"));
+  request.onerror=()=>reject(request.error??new Error("Document storage unavailable"));
+  request.onsuccess=()=>{
+   const db=request.result;db.onversionchange=()=>db.close();
+   if(created){db.close();resolve(false);return;}
+   try{
+    if(!db.objectStoreNames.contains("documents"))throw new Error("Invalid document storage");
+    const tx=db.transaction("documents","readonly");
+    const count=tx.objectStore("documents").count();
+    tx.oncomplete=()=>{db.close();resolve(count.result>0);};
+    tx.onabort=tx.onerror=()=>{db.close();reject(tx.error??new Error("Document storage unavailable"));};
+   }catch(error){db.close();reject(error);}
+  };
+ });
+}
 export async function requestVaultPersistence(){
  try{return await navigator.storage.persisted()||await navigator.storage.persist();}catch{return false;}
 }

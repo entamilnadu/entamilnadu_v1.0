@@ -1,6 +1,6 @@
 import {exportVaultBackup,inspectVaultBackup} from "./backup";
 import {unlockVault,createVaultKeys,changeVaultPassword} from "./crypto";
-import {createVault,restoreVault,replaceVaultEnvelope,readVault,loadVault,saveVault,type VaultSnapshot} from "./storage";
+import {createVault,restoreVault,replaceVaultEnvelope,readVault,loadVault,saveVault,hasAccountDocumentRecords,type VaultSnapshot} from "./storage";
 
 /** One instance per mounted, verified account. Never persist the key. */
 export class VaultSession {
@@ -14,8 +14,7 @@ export class VaultSession {
  /** Never expose an unlocked data key without checking idle expiry. Caller must discard it on lock. */
  get documentKey():CryptoKey|null{return this.unlocked?this.key:null;}
  constructor(private readonly owner:string,private readonly idleMs=300000){}
- /** Validate an in-flight private-data operation after an asynchronous storage/crypto step. */
-/** Invalidate a previously captured data key when the vault locks. */
+ /** Invalidate a previously captured data key when the vault locks. */
  get accessEpoch(){return this.unlocked?this.epoch:null;}
  isCurrentEpoch(epoch:number){return epoch===this.epoch&&this.unlocked;}
  lock(){this.epoch++;this.key=null;this.snapshot=null;this.deadline=0;for(const listener of this.listeners)listener();}
@@ -59,9 +58,13 @@ export class VaultSession {
   validate(inspected.value);
   if(epoch!==this.epoch)throw new Error("Session locked");
   let used=false;
+  if(current&&await hasAccountDocumentRecords(this.owner))throw new Error("Restore blocked: separately encrypted account documents exist");
+  if(epoch!==this.epoch)throw new Error("Session locked");
   return {revision:inspected.snapshot.revision,replacesExisting:!!current,commit:async(confirmed:boolean)=>{
    if(!confirmed||used||epoch!==this.epoch)throw new Error("Restore cancelled");
    used=true;
+   if(current&&await hasAccountDocumentRecords(this.owner))throw new Error("Restore blocked: separately encrypted account documents exist");
+   if(epoch!==this.epoch)throw new Error("Session locked");
    await restoreVault(this.owner,inspected.snapshot,inspected.key,current?.revision??null,validate);
    if(epoch!==this.epoch)throw new Error("Session locked during restore");
   }};
@@ -96,6 +99,8 @@ export function bindVaultLock(session:VaultSession,onLock:()=>void){
  const lock=()=>session.lock();
  const visibility=()=>{if(document.visibilityState!=="visible")lock();};
  const activity=()=>session.touch();
+ // A vault must never remain unlocked in a tab that was already hidden when bound.
+ visibility();
  const timer=window.setInterval(()=>{void session.unlocked;},250);
  document.addEventListener("visibilitychange",visibility);
  window.addEventListener("pagehide",lock);

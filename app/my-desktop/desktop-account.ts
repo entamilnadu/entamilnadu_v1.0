@@ -22,9 +22,17 @@ export function useDesktopAccount(enabled:boolean){
    }catch{}
    if(live&&current===revision)setState({ready:true,account});
   }
-  const {data:{subscription}}=client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){revision++;pending?.abort();setState({ready:true,account:null});}else if(event!=="TOKEN_REFRESHED")void refresh();});
+  const {data:{subscription}}=client.auth.onAuthStateChange((event)=>{
+   if(event==="SIGNED_OUT"){revision++;pending?.abort();setState({ready:true,account:null});}
+   else if(event==="TOKEN_REFRESHED"||event==="SIGNED_IN"||event==="USER_UPDATED"||event==="INITIAL_SESSION")void refresh();
+  });
+  // Revalidate when returning from the background; server verification is authoritative.
+  const onVisibility=()=>{if(document.visibilityState==="visible")void refresh();};
+  const onFocus=()=>{if(document.visibilityState==="visible")void refresh();};
+  document.addEventListener("visibilitychange",onVisibility);
+  window.addEventListener("focus",onFocus);
   void refresh();
-  return()=>{live=false;pending?.abort();subscription.unsubscribe();};
+  return()=>{live=false;pending?.abort();subscription.unsubscribe();document.removeEventListener("visibilitychange",onVisibility);window.removeEventListener("focus",onFocus);};
  },[enabled]);
  return enabled?state:{ready:true,account:null};
 }

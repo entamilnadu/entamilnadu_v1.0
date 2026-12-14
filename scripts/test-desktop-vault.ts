@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
 import {webcrypto} from "node:crypto";
 import {createVaultKeys,unlockVault,changeVaultPassword} from "../lib/desktop-vault/crypto";
-import {createVault,loadVault,saveVault,readVault,restoreVault,replaceVaultEnvelope} from "../lib/desktop-vault/storage";
+import {createVault,loadVault,saveVault,readVault,restoreVault,replaceVaultEnvelope,hasAccountDocumentRecords} from "../lib/desktop-vault/storage";
+import {accountDocumentStorage} from "../lib/tamil-docs/account-storage";
 import {exportVaultBackup,inspectVaultBackup} from "../lib/desktop-vault/backup";
 import {VaultSession} from "../lib/desktop-vault/session";
 if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
@@ -67,6 +68,24 @@ async function main(){
  assert.equal(session.documentKey,null);
  await session.resetPassword(nextPassword,password);
  const expiring=new VaultSession("account-a",0);await expiring.unlock(password);assert.equal(expiring.documentKey,null);assert.equal(expiring.accessEpoch,null);assert.equal(expiring.unlocked,false);
+
+ // A user can restore an empty account but never replace a live key over separately encrypted Docs.
+ assert.equal(await hasAccountDocumentRecords("account-c"),false);
+ const existingDocs=accountDocumentStorage("account-a",key,()=>true);
+ await existingDocs.saveDocument({id:crypto.randomUUID(),title:"தமிழ்",text:"Private",updated:0,revision:0},null);
+ assert.equal(await hasAccountDocumentRecords("account-a"),true);
+ const incompatible=new VaultSession("account-a");
+ await assert.rejects(incompatible.prepareRestore(exportVaultBackup(restored),password,()=>{}),/documents exist/);
+ assert.deepEqual(await loadVault("account-a",(await readVault("account-a"))!,await unlockVault((await readVault("account-a"))!.envelope,password)),{note:"session"});
+ // Even a draft approved before Docs were created must recheck on commit.
+ const isolated=new VaultSession("account-f");
+ const initialized=await isolated.prepareInitialization(password,{version:1});
+ await initialized.commit(true);
+ const restoreDraft=await isolated.prepareRestore(exportVaultBackup((await readVault("account-f"))!),password,()=>{});
+ const otherKey=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+ await accountDocumentStorage("account-f",otherKey,()=>true).saveDocument({id:crypto.randomUUID(),title:"Guard",text:"Private",updated:0,revision:0},null);
+ await assert.rejects(restoreDraft.commit(true),/documents exist/);
+ assert.equal(await hasAccountDocumentRecords("account-f"),true);
  console.log("Desktop vault regression checks passed");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
