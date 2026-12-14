@@ -14,6 +14,12 @@ assert.equal(resolveFeatureFlags({artifactWorkspace:true}).artifactLibrary,false
 assert.equal(resolveFeatureFlags({artifactLibrary:true}).artifactWorkspace,true);
 assert.equal(resolveFeatureFlags(null).artifactWorkspace,false);
 assert.equal(resolveFeatureFlags(null).ourShop,false);
+assert.equal(resolveFeatureFlags(null).one2Storefront,false);
+assert.equal(resolveFeatureFlags({one2Storefront:true,ourShop:false,instantApps:true,login:true}).one2Storefront,false);
+assert.equal(resolveFeatureFlags({one2Storefront:true,ourShop:true,instantApps:false,login:true}).one2Storefront,false);
+assert.equal(resolveFeatureFlags({one2Storefront:true,ourShop:true,instantApps:true,login:false}).one2Storefront,false);
+assert.equal(resolveFeatureFlags({one2Storefront:true,ourShop:true,instantApps:true,login:true,myDesktop:false}).one2Storefront,false);
+assert.equal(resolveFeatureFlags({one2Storefront:true,ourShop:true,instantApps:true,login:true,myDesktop:true}).one2Storefront,true);
 assert.equal(resolveFeatureFlags({ourShop:true}).ourShop,true);
 assert.equal(resolveFeatureFlags({instantApps:false,ourShop:true}).ourShop,false);
 assert.equal(resolveFeatureFlags({ourShop:"true"}).ourShop,false);

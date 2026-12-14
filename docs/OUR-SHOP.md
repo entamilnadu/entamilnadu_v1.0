@@ -1,6 +1,6 @@
 # நம்ம கடை — Our Shop
 
-One Tamil-first Instant Tool, English translation, no account. Medium scope: sales, purchases, expenses, customer and supplier dues, products, basic stock, invoices, cashbook, summaries, encrypted backup and restore. Reuse existing invoice and UPI utilities. No payroll, statutory filing, hosted storefront, cloud sync or enterprise accounting.
+One Tamil-first Instant Tool, English translation, no account. Core local scope: sales, purchases, expenses, customer and supplier dues, products, basic stock, invoices, cashbook, summaries, encrypted backup and restore. The separate account-scoped Our Shop can expose an optional One2 public storefront/order-request module behind a default-OFF Super Admin flag and a manually applied Supabase migration. Buyer orders do not collect or verify payment and are not synchronized to private inventory. No payroll, statutory filing, cloud sync or enterprise accounting.
 
 ## Mandatory security design
 - Require a password at setup (minimum 12 characters, allow long passphrases). Local unlock is not server authentication.
