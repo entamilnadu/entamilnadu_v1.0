@@ -1,0 +1,50 @@
+import {unlockVault} from "./crypto";
+import {readVault,loadVault,saveVault,type VaultSnapshot} from "./storage";
+
+/** One instance per mounted, verified account. Never persist the key. */
+export class VaultSession {
+ private epoch=0;
+ private key:CryptoKey|null=null;
+ private snapshot:VaultSnapshot|null=null;
+ private busy=false;
+ private deadline=0;
+ constructor(private readonly owner:string,private readonly idleMs=300000){}
+ lock(){this.epoch++;this.key=null;this.snapshot=null;this.deadline=0;}
+ get unlocked(){if(this.key&&Date.now()>=this.deadline)this.lock();return this.key!==null;}
+ touch(){if(this.unlocked)this.deadline=Date.now()+this.idleMs;}
+ async unlock(password:string):Promise<unknown>{
+  this.lock();
+  const epoch=this.epoch;
+  const snapshot=await readVault(this.owner);
+  if(!snapshot)throw new Error("Vault not initialized");
+  const key=await unlockVault(snapshot.envelope,password);
+  const value=await loadVault(this.owner,snapshot,key);
+  if(epoch!==this.epoch)throw new Error("Session locked");
+  this.key=key;this.snapshot=snapshot;this.deadline=Date.now()+this.idleMs;
+  return value;
+ }
+ async save(value:unknown){
+  if(!this.unlocked||!this.key||!this.snapshot)throw new Error("Vault locked");
+  if(this.busy)throw new Error("Save already in progress");
+  const epoch=this.epoch,key=this.key,snapshot=this.snapshot;
+  this.busy=true;
+  try{
+   const next=await saveVault(this.owner,snapshot,key,value);
+   if(epoch!==this.epoch||!this.unlocked)throw new Error("Session locked during save");
+   this.snapshot=next;this.touch();
+  }catch(error){if(epoch===this.epoch)this.lock();throw error;}
+  finally{this.busy=false;}
+ }
+}
+/** Attach only in a mounted account shell. onLock must clear all decrypted UI state. */
+export function bindVaultLock(session:VaultSession,onLock:()=>void){
+ const lock=()=>{session.lock();onLock();};
+ const visibility=()=>{if(document.visibilityState!=="visible")lock();};
+ const activity=()=>session.touch();
+ const timer=window.setInterval(()=>{if(!session.unlocked)onLock();},1000);
+ document.addEventListener("visibilitychange",visibility);
+ window.addEventListener("pagehide",lock);
+ window.addEventListener("pointerdown",activity);
+ window.addEventListener("keydown",activity);
+ return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",lock);window.removeEventListener("pointerdown",activity);window.removeEventListener("keydown",activity);session.lock();};
+}
