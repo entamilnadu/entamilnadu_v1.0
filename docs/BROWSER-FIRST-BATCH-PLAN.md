@@ -4,7 +4,7 @@ Updated 2026-12-13. This execution order supersedes all older batch sequencing, 
 
 | Batch | Scope | Original backlog mapping | Source candidates (inspect before reuse) | Acceptance |
 |---|---|---|---|---|
-| W01 | Desktop, identity and security foundation | B01.01–07, B01.09–11, B03.01–03, B06.02, B06.04 | Retro Desktop, desktop-batch-stage2, Phone-Login-Alerts, One2 | Window lifecycle, registry, bilingual UI, account isolation, vault and admin gates; regression tests. |
+| W01 | Desktop, identity and security foundation | B01.01–07, B01.09–11, B03.01–03, B06.02, B06.04 | Retro Desktop, desktop-batch-stage2, Phone-Login-Alerts, One2 | Implemented gated bilingual Desktop, server-verified identity, encrypted vault/Docs, safe backups, cross-tab lock and regressions; live browser identity/isolation and denial-mode acceptance still pending. |
 | W02 | Unified AI Engine including Model Manager | B04.01–02, B04.09–14, B01.08 | Topstar AI, ai-model-aggregators, Mouli P2P Dart agent, existing orchestrator | Single gateway, privacy policy, strict four modes, approved catalogue, verified downloads, offline inference and desktop manager; shared mode disabled until W06. |
 | W03 | My Connect and private workspace | B07.01–04, B03.04, B03.11 | Mouli P2P, Intent OS, Kanmani, Retro Desktop | Authenticated signaling, consent, WebRTC, encrypted history, file/screen sharing, private MCP authorization and workspace migration. |
 | W04 | Public tools, Tamil content and MCP | B02.01–11, B05.01–04, B04.03 | My Tools Hub, OpenWidgets, Topstar AI, existing calendar and MCP | Reused deterministic numeric, unit and Tamil tools with separately gated REST/MCP; live interoperability, verified content and Tamil calendar/Jathagam/library/docs acceptance pending. |

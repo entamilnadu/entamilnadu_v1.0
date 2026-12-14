@@ -18,7 +18,7 @@ import type {VaultSession} from "@/lib/desktop-vault/session";
 export default function Desktop({initialFlags}:{initialFlags:FeatureFlags}){
  const [flags,setFlags]=useState(initialFlags);
  const identity=useDesktopAccount(flags.login);
- useEffect(()=>{let live=true;async function refresh(){try{const r=await fetch("/api/features",{cache:"no-store"});if(!r.ok)throw Error();if(live)setFlags(resolveFeatureFlags(await r.json()));}catch{if(live)setFlags(resolveFeatureFlags(null));}}const timer=setInterval(refresh,15000);return()=>{live=false;clearInterval(timer);};},[]);
+ useEffect(()=>{let live=true;async function refresh(){try{const r=await fetch("/api/features",{cache:"no-store"});if(!r.ok)throw Error();if(live)setFlags(resolveFeatureFlags(await r.json()));}catch{if(live)setFlags(resolveFeatureFlags(null));}}const timer=setInterval(refresh,15000);const foreground=()=>{if(document.visibilityState==="visible")void refresh();};window.addEventListener("pageshow",foreground);document.addEventListener("visibilitychange",foreground);return()=>{live=false;clearInterval(timer);window.removeEventListener("pageshow",foreground);document.removeEventListener("visibilitychange",foreground);};},[]);
  if(!identity.ready)return <main className="p-8" aria-busy="true">கணக்கு சரிபார்க்கப்படுகிறது / Checking session</main>;
  return <DesktopSession key={identity.account?"account:"+identity.account.id:"guest"} flags={flags} identity={identity}/>;
 }
@@ -36,13 +36,14 @@ function DesktopSession({flags,identity}:{flags:FeatureFlags;identity:ReturnType
  const tr=(ta:string,en:string)=>lang==="ta"?ta:en;
  useEffect(()=>{if(!storageKey)return;let stored:"ta"|"en"="ta";try{if(localStorage.getItem("desktop-language-v2:"+storageKey)==="en")stored="en";}catch{}setLang(stored);},[storageKey]);
  const [documentAccess,setDocumentAccess]=useState<{key:CryptoKey;session:VaultSession;epoch:number}|null>(null);
+ const vaultSession=useRef<VaultSession|null>(null);
  const [vaultEpoch,setVaultEpoch]=useState(0);
  const [docsPending,setDocsPending]=useState(false);
  const [posPending,setPosPending]=useState(false);
- function onVaultKeyChange(key:CryptoKey|null,session?:VaultSession){const epoch=session?.accessEpoch;setDocumentAccess(key&&session&&epoch!==null&&epoch!==undefined?{key,session,epoch}:null);if(!key){setVaultEpoch(x=>x+1);setDocsPending(false);}} 
+ function onVaultKeyChange(key:CryptoKey|null,session?:VaultSession){const epoch=session?.accessEpoch;vaultSession.current=key&&session?session:null;setDocumentAccess(key&&session&&epoch!==null&&epoch!==undefined?{key,session,epoch}:null);if(!key){setVaultEpoch(x=>x+1);setDocsPending(false);dispatch({type:"close",id:"docs"});}} 
  const privatePreview=!!identity.account&&flags.desktopVault&&flags.login&&flags.myDesktop&&process.env.NEXT_PUBLIC_DESKTOP_VAULT_PREVIEW==="true";
  const isolatedApps=new Set(["chat","shop"]);
- useEffect(()=>{if(!privatePreview)setDocumentAccess(null);},[privatePreview]);
+ useEffect(()=>{if(!privatePreview){vaultSession.current?.lock();setDocumentAccess(null);}},[privatePreview]);
  const apps=desktopRegistry.filter(a=>a.enabled(flags)).map(a=>({id:a.id as string,name:tr(a.ta,a.en),search:a.ta+" "+a.en,icon:a.icon}));
  const tools=flags.instantApps?desktopToolCatalogue.filter(t=>desktopToolEligible(t.id)).map(t=>({id:"tool:"+t.id,name:t.title,search:t.group,group:t.group,icon:Wrench})):[];const allApps=[...apps,...tools];const categories=[...new Set(tools.map(t=>t.group))];
 

@@ -5,7 +5,7 @@ import {createVaultKeys,unlockVault,changeVaultPassword} from "../lib/desktop-va
 import {createVault,loadVault,saveVault,readVault,restoreVault,replaceVaultEnvelope,hasAccountDocumentRecords} from "../lib/desktop-vault/storage";
 import {accountDocumentStorage} from "../lib/tamil-docs/account-storage";
 import {exportVaultBackup,inspectVaultBackup} from "../lib/desktop-vault/backup";
-import {VaultSession} from "../lib/desktop-vault/session";
+import {VaultSession,bindVaultLock,bindVaultCrossTabLock,type VaultLockChannel} from "../lib/desktop-vault/session";
 if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
 async function main(){
  const password="test-password-123",nextPassword="new-password-456";
@@ -106,6 +106,84 @@ async function main(){
  const orphanSnapshot={version:1 as const,owner:orphanOwner,revision:1,envelope:orphanCredentials.envelope,data:await encryptVaultRecord(orphanCredentials.key,JSON.stringify([orphanOwner,1]),{version:1})};
  await assert.rejects(new VaultSession(orphanOwner).prepareRestore(exportVaultBackup(orphanSnapshot),password,()=>{}),/documents exist/);
  assert.equal(await readVault(orphanOwner),null);
+
+ // Same-account cross-tab revocation: only a lock signal is ever broadcast.
+ const channelMembers=new Map<string,Set<FakeChannel>>();
+ const transmitted:unknown[]=[];
+ class FakeChannel {
+  readonly handlers=new Set<(event:MessageEvent)=>void>();
+  constructor(readonly name:string){if(!channelMembers.has(name))channelMembers.set(name,new Set());channelMembers.get(name)!.add(this);}
+  addEventListener(type:string,listener:(event:MessageEvent)=>void){if(type==="message")this.handlers.add(listener);}
+  removeEventListener(type:string,listener:(event:MessageEvent)=>void){if(type==="message")this.handlers.delete(listener);}
+  postMessage(data:unknown){
+   transmitted.push(data);
+   for(const peer of channelMembers.get(this.name)??[])if(peer!==this)for(const handler of peer.handlers)queueMicrotask(()=>handler({data} as MessageEvent));
+  }
+  close(){channelMembers.get(this.name)?.delete(this);this.handlers.clear();}
+ }
+ const makeChannel=(name:string)=>new FakeChannel(name) as unknown as VaultLockChannel;
+ const tabPassword="password-cross-tab-123";
+ const tabKeys=await createVaultKeys(tabPassword);
+ await createVault("account-cross-tab",tabKeys.envelope,tabKeys.key,{version:1});
+ const otherKeys=await createVaultKeys(tabPassword);
+ await createVault("account-cross-tab-other",otherKeys.envelope,otherKeys.key,{version:1});
+ const tabA=new VaultSession("account-cross-tab"),tabB=new VaultSession("account-cross-tab"),unrelatedTab=new VaultSession("account-cross-tab-other");
+ await tabA.unlock(tabPassword);
+ await tabB.unlock(tabPassword);
+ await unrelatedTab.unlock(tabPassword);
+ const tabBepoch=tabB.accessEpoch!;
+ const stopA=bindVaultCrossTabLock(tabA,makeChannel);
+ const stopB=bindVaultCrossTabLock(tabB,makeChannel);
+ const stopUnrelated=bindVaultCrossTabLock(unrelatedTab,makeChannel);
+ let revoked=0;
+ const unlisten=tabB.subscribeLock(()=>revoked++);
+ tabA.lock();
+ await new Promise<void>(resolve=>queueMicrotask(()=>resolve()));
+ assert.equal(tabB.unlocked,false,"Same-account remote tab must drop decrypted state");
+ assert.equal(tabB.isCurrentEpoch(tabBepoch),false,"Captured document key epoch must be revoked");
+ assert.equal(tabB.documentKey,null);
+ assert.equal(revoked,1);
+ assert.equal(unrelatedTab.unlocked,true,"Lock events are owner scoped");
+ assert.deepEqual(transmitted,[{type:"lock"}],"No keys, document titles, passwords or account payloads may cross tabs");
+ stopA();stopB();stopUnrelated();unlisten();
+ // Hidden tabs, pagehide and browser freeze release keys without user input.
+ const previousDoc=Object.getOwnPropertyDescriptor(globalThis,"document");
+ const previousWindow=Object.getOwnPropertyDescriptor(globalThis,"window");
+ let visibility="visible",alerts=0;
+ const fakeDoc=new EventTarget();
+ Object.defineProperty(fakeDoc,"visibilityState",{configurable:true,get:()=>visibility});
+ const fakeWindow=new EventTarget();
+ Object.assign(fakeWindow,{setInterval:()=>42,clearInterval:()=>{}});
+ Object.defineProperty(globalThis,"document",{configurable:true,value:fakeDoc});
+ Object.defineProperty(globalThis,"window",{configurable:true,value:fakeWindow});
+ const eventTab=new VaultSession("account-cross-tab");
+ try{
+  await eventTab.unlock(tabPassword);
+  const detach=bindVaultLock(eventTab,()=>alerts++);
+  assert.equal(eventTab.unlocked,true);
+  visibility="hidden";
+  fakeDoc.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(eventTab.unlocked,false,"Hidden document must lock synchronously");
+  await eventTab.unlock(tabPassword);
+  visibility="visible";
+  fakeDoc.dispatchEvent(new Event("freeze"));
+  assert.equal(eventTab.unlocked,false,"Frozen page must lock synchronously");
+  await eventTab.unlock(tabPassword);
+  fakeWindow.dispatchEvent(new Event("pagehide"));
+  assert.equal(eventTab.unlocked,false,"Pagehide must lock synchronously");
+  await eventTab.unlock(tabPassword);
+  const restoredEvent=new Event("pageshow");
+  Object.defineProperty(restoredEvent,"persisted",{value:true});
+  fakeWindow.dispatchEvent(restoredEvent);
+  assert.equal(eventTab.unlocked,false,"Back/forward cache restoration must lock");
+  assert.ok(alerts>=4);
+  detach();
+ }finally{
+  if(previousDoc)Object.defineProperty(globalThis,"document",previousDoc);
+  else Reflect.deleteProperty(globalThis,"document");
+  if(previousWindow)Object.defineProperty(globalThis,"window",previousWindow);
+  else Reflect.deleteProperty(globalThis,"window");
+ }
  console.log("Desktop vault regression checks passed");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -10,7 +10,7 @@ export type WindowAction=
  | {type:'geometry';id:string;geometry:Geometry;bounds:Bounds}
  | {type:'reconcile';allowed:readonly string[];bounds:Bounds};
 export function activeWindow(s:WindowState){return s.windows.filter(w=>!w.min).reduce<DesktopWindow|undefined>((top,w)=>!top||w.z>top.z?w:top,undefined)?.id;}
-export function requiresDiscardConfirmation(id:string,pending:boolean){return id==='docs'&&pending;}
+export function requiresDiscardConfirmation(id:string,pending:boolean){return (id==='docs'||id==='settings')&&pending;}
 function raise(windows:DesktopWindow[],id:string){
  const ordered=[...windows].sort((a,b)=>a.z-b.z);
  return ordered.filter(w=>w.id!==id).concat(ordered.filter(w=>w.id===id).map(w=>({...w,min:false}))).map((w,i)=>({...w,z:i+1}));

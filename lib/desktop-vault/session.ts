@@ -15,6 +15,7 @@ export class VaultSession {
  /** Never expose an unlocked data key without checking idle expiry. Caller must discard it on lock. */
  get documentKey():CryptoKey|null{return this.unlocked?this.key:null;}
  constructor(private readonly owner:string,private readonly idleMs=300000){}
+ get ownerId(){return this.owner;}
  /** Invalidate a previously captured data key when the vault locks. */
  get accessEpoch(){return this.unlocked?this.epoch:null;}
  isCurrentEpoch(epoch:number){return epoch===this.epoch&&this.unlocked;}
@@ -122,18 +123,49 @@ export class VaultSession {
   finally{this.busy=false;}
  }
 }
+/** Broadcast only a lock event, never keys, passwords, documents or account content.
+ * A different tab of the same account must release its local decrypted session.
+ * This is cooperation between same-origin tabs, not defense against malicious scripts.
+ */
+export type VaultLockChannel=Pick<BroadcastChannel,"postMessage"|"addEventListener"|"removeEventListener"|"close">;
+export function bindVaultCrossTabLock(
+ session:VaultSession,
+ factory:(name:string)=>VaultLockChannel|null=(name)=>typeof BroadcastChannel==="undefined"?null:new BroadcastChannel(name)
+){
+ let channel:VaultLockChannel|null=null;
+ try{channel=factory("entamilnadu-desktop-vault-lock-v1:"+encodeURIComponent(session.ownerId));}catch{return ()=>{};}
+ if(!channel)return ()=>{};
+ const link=channel;
+ let suppressed=false,disposed=false;
+ const onMessage=(event:MessageEvent)=>{
+  if(disposed||!event.data||typeof event.data!=="object"||event.data.type!=="lock")return;
+  suppressed=true;
+  try{session.lock();}finally{suppressed=false;}
+ };
+ link.addEventListener("message",onMessage);
+ const unsubscribe=session.subscribeLock(()=>{
+  if(!disposed&&!suppressed)try{link.postMessage({type:"lock"});}catch{}
+ });
+ return ()=>{
+  disposed=true;unsubscribe();link.removeEventListener("message",onMessage);link.close();
+ };
+}
 /** Attach only in a mounted account shell. onLock must clear all decrypted UI state. */
 export function bindVaultLock(session:VaultSession,onLock:()=>void){
  const unsubscribe=session.subscribeLock(onLock);
+ const unbindCrossTab=bindVaultCrossTabLock(session);
  const lock=()=>session.lock();
  const visibility=()=>{if(document.visibilityState!=="visible")lock();};
  const activity=()=>session.touch();
+ const pageShow=(event:PageTransitionEvent)=>{if(event.persisted)lock();};
  // A vault must never remain unlocked in a tab that was already hidden when bound.
  visibility();
  const timer=window.setInterval(()=>{void session.unlocked;},250);
  document.addEventListener("visibilitychange",visibility);
  window.addEventListener("pagehide",lock);
+ window.addEventListener("pageshow",pageShow);
+ document.addEventListener("freeze",lock);
  window.addEventListener("pointerdown",activity);
  window.addEventListener("keydown",activity);
- return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",lock);window.removeEventListener("pointerdown",activity);window.removeEventListener("keydown",activity);unsubscribe();session.lock();};
+ return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",lock);window.removeEventListener("pageshow",pageShow);document.removeEventListener("freeze",lock);window.removeEventListener("pointerdown",activity);window.removeEventListener("keydown",activity);session.lock();unbindCrossTab();unsubscribe();};
 }
