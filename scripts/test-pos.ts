@@ -197,7 +197,7 @@ async function main(){
  assert.throws(()=>parseRupeesToPaise("-1"),/Invalid/);
  assert.throws(()=>parseRupeesToPaise("1.001"),/Invalid/);
  assert.throws(()=>parseRupeesToPaise("1e3"),/Invalid/);
- assert.throws(()=>parseRupeesToPaise("999999999999.99"),/safe range/);
+ assert.equal(parseRupeesToPaise("999999999999.99"),99999999999999);
  assert.throws(()=>calculateCashReconciliation(returned.business,{date:"2026-02-30",openingPaise:0,countedPaise:0}),/date/);
  assert.throws(()=>calculateCashReconciliation(returned.business,{date,openingPaise:-1,countedPaise:0}),/amount/);
  assert.equal(calculateCashReconciliation(returned.business,{date,openingPaise:Number.MAX_SAFE_INTEGER,countedPaise:0}).expectedPaise,Number.MAX_SAFE_INTEGER-66000);
