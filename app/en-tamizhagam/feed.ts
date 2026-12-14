@@ -33,11 +33,13 @@ export function parseTamizhagamFeed(value:unknown,now=Date.now()):TamizhagamFeed
   const parsed=entrySchema.safeParse(raw);
   if(!parsed.success){rejectedCount++;continue;}
   const item=parsed.data;
-  if(unique.has(item.id)){filteredCount++;continue;}
-  unique.add(item.id);
   const published=Date.parse(item.published_at),verified=Date.parse(item.verified_at),expires=item.expires_at?Date.parse(item.expires_at):null;
   if(published>now+300000||verified>now+300000||verified<published){filteredCount++;continue;}
   if(expires!==null&&(expires<=now||expires<published)){filteredCount++;continue;}
+  // Only an eligible item may claim an ID; an expired/future duplicate must not
+  // suppress a later valid revision of the same notice.
+  if(unique.has(item.id)){filteredCount++;continue;}
+  unique.add(item.id);
   items.push(item);
  }
  items.sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at));

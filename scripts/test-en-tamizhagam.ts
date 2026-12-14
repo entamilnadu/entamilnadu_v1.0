@@ -23,6 +23,13 @@ const mixed={...base,items:[
  {...base.items[3],id:"verified-before-published",verified_at:"2026-12-14T08:00:00+05:30"}
 ]};
 const filtered=parseTamizhagamFeed(mixed,now);assert.equal(filtered.items.length,0);assert.equal(filtered.filteredCount,4);
+const invalidFirstDuplicate=parseTamizhagamFeed({...base,items:[
+ {...base.items[0],id:"revised-notice",published_at:"2026-12-14T13:00:00+05:30"},
+ {...base.items[0],id:"revised-notice",title_ta:"சரியான திருத்தப்பட்ட அறிவிப்பு"}
+]},now);
+assert.equal(invalidFirstDuplicate.items.length,1);
+assert.equal(invalidFirstDuplicate.items[0].title_ta,"சரியான திருத்தப்பட்ட அறிவிப்பு");
+assert.equal(invalidFirstDuplicate.filteredCount,1);
 const partial=parseTamizhagamFeed({...base,items:[{...base.items[0],district:"unknown-district"},base.items[1]]},now);
 assert.equal(partial.items.length,1);assert.equal(partial.rejectedCount,1);assert.equal(partial.coverage?.covered,1);
 const invalidUrl=parseTamizhagamFeed({...base,items:[{...base.items[0],source_url:"http://www.tn.gov.in/notice"}]},now);

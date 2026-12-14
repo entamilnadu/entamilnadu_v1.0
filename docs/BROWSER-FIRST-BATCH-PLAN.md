@@ -239,3 +239,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-14 — W07 feed integrity and coverage visibility
 - Live feed read-only check: `entamilnadu_daily/data/latest.json` currently has zero items and `updated_at` `2026-12-12T00:00:00+05:30`; it is stale under the 36-hour threshold. No content was invented.
 - Added canonical 38-district validation, bounded 512 KiB streamed reads, per-item malformed-record isolation, future/expiry/verification checks, source-domain transparency and a coverage/freshness panel. Added deterministic feed integrity tests. W07 remains open for real content, primary-source/editorial review, daily publishing reliability and browser E2E.
+
+
+## 2026-12-14 — W07 duplicate revision eligibility fix
+- Feed item IDs are now reserved only after publication, verification and expiry checks pass. A future/expired first occurrence can no longer suppress a later eligible revision with the same ID.
+- Added a regression fixture with a future-dated duplicate preceding a valid corrected notice. The parser must retain the valid notice and count the rejected future entry as filtered.
+- This is parser/test coverage only; it does not change external feed content or publishing. W07 still requires reliable source updates, editorial review, full district coverage and browser E2E.
