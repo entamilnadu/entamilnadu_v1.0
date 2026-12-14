@@ -29,12 +29,28 @@ async function main(){
  const rpc=(body:unknown)=>handlePublicMcpMessage(body);
  const init=rpc({jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:MCP_VERSION}});
  assert.equal((init.body as any).result.protocolVersion,MCP_VERSION);
- const firstPage=(rpc({jsonrpc:"2.0",id:2,method:"tools/list"}).body as any).result;
- assert.equal(firstPage.tools.length,Math.min(50,PUBLIC_EXECUTION_TOOLS.length));
- assert.equal(firstPage.nextCursor,PUBLIC_EXECUTION_TOOLS.length>50?"50":undefined);
- const secondPage=(rpc({jsonrpc:"2.0",id:21,method:"tools/list",params:{cursor:firstPage.nextCursor}}).body as any).result;
- assert.equal(secondPage.tools.length,Math.min(50,Math.max(0,PUBLIC_EXECUTION_TOOLS.length-50)));
- assert.equal(new Set([...firstPage.tools,...secondPage.tools].map((t:any)=>t.name)).size,firstPage.tools.length+secondPage.tools.length);
+ const listedTools:any[]=[];
+ let cursor:string|undefined;
+ for(let page=0;page<Math.ceil(PUBLIC_EXECUTION_TOOLS.length/50);page++){
+  const payload:any={jsonrpc:"2.0",id:100+page,method:"tools/list"};
+  if(cursor!==undefined)payload.params={cursor};
+  const pageResponse=rpc(payload);
+  assert.equal(pageResponse.status,200);
+  const pageResult=(pageResponse.body as any).result;
+  assert.ok(Array.isArray(pageResult.tools));
+  assert.equal(pageResult.tools.length,Math.min(50,PUBLIC_EXECUTION_TOOLS.length-listedTools.length));
+  listedTools.push(...pageResult.tools);
+  if(pageResult.nextCursor===undefined){
+   assert.equal(listedTools.length,PUBLIC_EXECUTION_TOOLS.length);
+   break;
+  }
+  assert.equal(pageResult.nextCursor,String(listedTools.length));
+  cursor=pageResult.nextCursor;
+ }
+ assert.equal(listedTools.length,PUBLIC_EXECUTION_TOOLS.length);
+ const listedNames=new Set(listedTools.map((tool:any)=>tool.name));
+ assert.equal(listedNames.size,PUBLIC_EXECUTION_TOOLS.length);
+ for(const tool of numericApps)assert.ok(listedNames.has("numeric."+tool.id));
  assert.equal((rpc({jsonrpc:"2.0",id:22,method:"tools/list",params:{cursor:"01"}}).body as any).error.code,-32602);
  assert.equal((rpc({jsonrpc:"2.0",id:23,method:"tools/list",params:{cursor:"999999"}}).body as any).error.code,-32602);
  assert.equal((rpc({jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"numeric.percentage-change",arguments:{values:[10,20]}}}).body as any).result.structuredContent.value,"100");
@@ -56,8 +72,28 @@ async function main(){
  assert.equal(response.status,200);assert.ok((await response.json()).total>0);
  response=await handlePublicToolHttp(new Request("https://tools.entamilnadu.test/api/public-tools?limit=10000"),"api",true,yes);
  assert.equal(response.status,400);
- response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",id:8,method:"tools/list"},mcpHeaders),"mcp",true,yes);
- assert.equal(response.status,200);assert.ok((await response.json()).result.tools.length>=numericApps.length);
+ const httpListed:any[]=[];
+ let httpCursor:string|undefined;
+ for(let page=0;page<Math.ceil(PUBLIC_EXECUTION_TOOLS.length/50);page++){
+  const payload:any={jsonrpc:"2.0",id:200+page,method:"tools/list"};
+  if(httpCursor!==undefined)payload.params={cursor:httpCursor};
+  response=await handlePublicToolHttp(req("/api/mcp",payload,mcpHeaders),"mcp",true,yes);
+  assert.equal(response.status,200);
+  const pageResult=(await response.json() as any).result;
+  assert.ok(Array.isArray(pageResult.tools));
+  assert.equal(pageResult.tools.length,Math.min(50,PUBLIC_EXECUTION_TOOLS.length-httpListed.length));
+  httpListed.push(...pageResult.tools);
+  if(pageResult.nextCursor===undefined){
+   assert.equal(httpListed.length,PUBLIC_EXECUTION_TOOLS.length);
+   break;
+  }
+  assert.equal(pageResult.nextCursor,String(httpListed.length));
+  httpCursor=pageResult.nextCursor;
+ }
+ assert.equal(httpListed.length,PUBLIC_EXECUTION_TOOLS.length);
+ const httpNames=new Set(httpListed.map((tool:any)=>tool.name));
+ assert.equal(httpNames.size,PUBLIC_EXECUTION_TOOLS.length);
+ for(const tool of numericApps)assert.ok(httpNames.has("numeric."+tool.id));
  response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",method:"notifications/initialized"},mcpHeaders),"mcp",true,yes);
  assert.equal(response.status,202);
  response=await handlePublicToolHttp(req("/api/mcp",{jsonrpc:"2.0",id:1,method:"initialize"},apiHeaders),"mcp",true,yes);
