@@ -11,6 +11,8 @@ export class VaultSession {
  private deadline=0;
  private listeners=new Set<()=>void>();
  subscribeLock(listener:()=>void){this.listeners.add(listener);return ()=>{this.listeners.delete(listener);};}
+ /** Never expose an unlocked data key without checking idle expiry. Caller must discard it on lock. */
+ get documentKey():CryptoKey|null{return this.unlocked?this.key:null;}
  constructor(private readonly owner:string,private readonly idleMs=300000){}
  lock(){this.epoch++;this.key=null;this.snapshot=null;this.deadline=0;for(const listener of this.listeners)listener();}
  get unlocked(){if(this.key&&Date.now()>=this.deadline)this.lock();return this.key!==null;}

@@ -57,3 +57,7 @@ Our Shop now accepts an optional accountId and remounts its session when scope c
 ## 2026-12-14 — W01 CI-driven Our Shop correction
 - Investigated GitHub Actions build on commit 7f434ca: pnpm install, catalogue, artifacts, CSV checks passed; TypeScript failed with TS18046 at app/OurShop.tsx lines 37 and 40 because inferred union methods were of unknown type.
 - Fixed both backup branches using explicit, owner-scoped storage functions; strengthened scoped backup shape validation and export version/revision checks. Preserved legacy standalone behavior, scoped owner crypto context, default-off desktop gate, and no data migration. The previous GitHub CI failed, so acceptance remains pending until new CI passes.
+
+## 2026-12-14 — W01 guarded vault key bridge
+- Added `VaultSession.documentKey` accessor guarded by the existing idle-expiry check. This is an in-memory, non-extractable CryptoKey handle for account-bound document storage integration; it is null after explicit/idle lock. Added regression assertions for lock and immediate expiration. This does **not** enable desktop Docs and does not persist keys.
+- Previous push `f5baa07` GitHub CI completed successfully (build job status returned success). Targeted vault test script was extended but not executed in this tool runner; additional desktop window/identity lifecycle testing remains pending.
