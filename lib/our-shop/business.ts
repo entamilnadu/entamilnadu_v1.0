@@ -40,7 +40,7 @@ export function appendEntry(b:Business,e:Entry):Business{
  }else if(e.returnOf!==undefined)throw Error("Original sale reference only allowed on returns");
  const party=b.customers.find(p=>p.id===e.partyId),summary=summarize(b);
  if(e.partyId&&!party)throw new Error("Unknown party");
- if((e.kind==="sale"||e.kind==="receipt")&&party&&party.kind!=="customer"||(e.kind==="purchase"||e.kind==="payment")&&party&&party.kind!=="supplier")throw new Error("Invalid party type");
+ if((e.kind==="sale"||e.kind==="receipt"||e.kind==="return")&&party&&party.kind!=="customer"||(e.kind==="purchase"||e.kind==="payment")&&party&&party.kind!=="supplier")throw new Error("Invalid party type");
  if(e.kind==="expense"&&(e.partyId||e.paid!==e.amount))throw new Error("Expense must be paid in full");
  if(e.kind==="receipt"||e.kind==="payment"){if(!party||e.paid!==e.amount||e.amount>(e.kind==="receipt"?summary.dues[party.id]??0:-(summary.dues[party.id]??0)))throw new Error("Payment exceeds outstanding balance");}
  if(e.paid<e.amount&&!party)throw new Error("Credit requires a party");

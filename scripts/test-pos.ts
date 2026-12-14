@@ -94,7 +94,7 @@ async function main(){
  assert.equal(summarize(returned.business).stock.oil,9);
  assert.equal(summarize(returned.business).sales,35000);
  assert.equal(summarize(returned.business).returns,5000);
- assert.equal(summarize(returned.business).cashbook.cash,0);
+ assert.equal(summarize(returned.business).cashbook.cash,-66000,"Refund cashbook includes stock purchase cash movements");
  assert.equal(summarize(returned.business).cashbook.upi,20000);
  assert.equal(summarize(returned.business).dues.buyer,15000);
  assert.equal(returnableQuantity(returned.business,originalSale.id),0);
