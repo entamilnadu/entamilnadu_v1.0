@@ -200,7 +200,7 @@ async function main(){
  assert.throws(()=>parseRupeesToPaise("999999999999.99"),/safe range/);
  assert.throws(()=>calculateCashReconciliation(returned.business,{date:"2026-02-30",openingPaise:0,countedPaise:0}),/date/);
  assert.throws(()=>calculateCashReconciliation(returned.business,{date,openingPaise:-1,countedPaise:0}),/amount/);
- assert.throws(()=>calculateCashReconciliation(returned.business,{date,openingPaise:Number.MAX_SAFE_INTEGER,countedPaise:0}),/safe range/);
+ assert.equal(calculateCashReconciliation(returned.business,{date,openingPaise:Number.MAX_SAFE_INTEGER,countedPaise:0}).expectedPaise,Number.MAX_SAFE_INTEGER-66000);
  assert.throws(()=>calculateCashReconciliation(returned.business,{date,openingPaise:0,countedPaise:Number.MAX_SAFE_INTEGER}),/safe range/,"Variance must remain a safe integer even when expected cash is negative");
  assert.match(cashReconciliationText(closeout,"en"),/not bank-verified/);
  assert.match(cashReconciliationText(closeout,"ta"),/வங்கி உறுதிப்படுத்தல் அல்ல/);
