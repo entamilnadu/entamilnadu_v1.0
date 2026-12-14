@@ -16,3 +16,6 @@ Real two-device restore, low-storage/denied IndexedDB, browser race conditions, 
 
 ## Recovery resume after a partial write
 The encrypted document-import control also accepts the original complete recovery package while the vault is unlocked. It extracts only the sealed documents archive and authenticates with the **current** session data key; this avoids writing a vault a second time after a partial failure. Existing document IDs remain create-only with transaction-wide conflict rejection. The full backup stays encrypted and no secret material is copied to other browser tabs.
+
+## Safety refinements
+The encrypted-document-only download is also blocked while the editor has unsaved drafts. A lock between vault restore and document import is reported as partial recovery; users unlock the newly restored vault and select the same encrypted complete package in the document import control. Cross-account packages are rejected without mutating account vault records. New fake-IndexedDB regression cases cover these conditions.

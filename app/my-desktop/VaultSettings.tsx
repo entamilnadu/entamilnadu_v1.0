@@ -75,12 +75,12 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
    if(live.current)setBundleMessage(tr("முழுக் காப்பு மீட்கப்பட்டது. ஆவணங்கள்: ","Complete encrypted backup restored. Documents: ")+imported);
   }catch(e){if(live.current){
    if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);
-   else if(e instanceof Error&&e.message.includes("document import failed"))setBundleMessage(tr("பெட்டகம் மீட்கப்பட்டது; ஆவணங்கள் இறக்குமதி தோல்வி. மீண்டும் திறந்து இதே முழுக் காப்பை ஆவண இறக்குமதியில் தேர்ந்தெடுக்கவும்.","Vault restored but document import failed. Unlock and use this same complete backup in the encrypted document import form."));
+   else if(e instanceof Error&&(e.message.includes("document import failed")||e.message.includes("Vault restored but session locked")))setBundleMessage(tr("பெட்டகம் மீட்கப்பட்டது; ஆவணங்கள் இறக்குமதி தோல்வி. மீண்டும் திறந்து இதே முழுக் காப்பை ஆவண இறக்குமதியில் தேர்ந்தெடுக்கவும்.","Vault restored but document import failed. Unlock and use this same complete backup in the encrypted document import form."));
    else setError(true);
   }}finally{if(live.current){session.lock();try{const current=await readVault(owner);if(live.current)setExists(!!current);}catch{if(live.current)setError(true);}if(live.current)setBundleDraft(null);if(live.current)setBusy(false);}}
  }
  async function downloadDocuments(){
-  if(busy||!session.unlocked)return;
+  if(busy||!session.unlocked||hasUnsavedDocuments)return;
   setBusy(true);setError(false);
   try{
    const archive=await session.exportDocumentBackup();
@@ -157,11 +157,11 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  <div className="flex flex-wrap gap-2">
  <button type="button" onClick={()=>session.lock()}>{tr("பூட்டு","Lock vault")}</button>
  <button type="button" disabled={busy} onClick={()=>void download()}>{tr("பெட்டக காப்புப்பிரதி","Download vault backup")}</button>
- <button type="button" disabled={busy} onClick={()=>void downloadDocuments()}>{tr("மறையாக்க ஆவண காப்பு","Download encrypted documents")}</button>
+ <button type="button" disabled={busy||hasUnsavedDocuments} onClick={()=>void downloadDocuments()}>{tr("மறையாக்க ஆவண காப்பு","Download encrypted documents")}</button>
  <button type="button" disabled={busy||hasUnsavedDocuments} onClick={()=>void downloadComplete()}>{tr("முழு மறையாக்கக் காப்பு","Download complete encrypted backup")}</button>
  </div>
  <p className="text-sm">{tr("சேமிக்கப்படாத ஆவண மாற்றங்களை முதலில் சேமிக்கவும். மீட்பு அதே கணக்கு மற்றும் கடவுச்சொல்லுடன் மட்டுமே இயலும்.","Save pending document edits first. Recovery requires the same account and vault password.")}</p>
- {hasUnsavedDocuments&&<p role="status">{tr("சேமிக்காத ஆவணங்கள் உள்ளதால் முழுக் காப்பு நிறுத்தப்பட்டுள்ளது.","Complete backup disabled until document edits are saved.")}</p>
+ {hasUnsavedDocuments&&<p role="status">{tr("சேமிக்காத ஆவணங்கள் உள்ளதால் ஆவணக் காப்பு நிறுத்தப்பட்டுள்ளது.","Document backups disabled until unsaved edits are saved.")}</p>}
  {docMessage&&<p role="status">{docMessage}</p>}
  {docDraft?<div className="space-y-2">
   <p>{tr("ஆவணங்கள் எண்ணிக்கை","Documents inspected")}: {docDraft.count}. {tr("இருக்கும் ஆவணங்கள் மாற்றப்படாது; ஒரே ID இருந்தால் முழு இறக்குமதியும் நிராகரிக்கப்படும்.","Existing documents will never be overwritten; an ID conflict rejects the whole import.")}</p>

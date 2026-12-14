@@ -56,6 +56,9 @@ async function main(){
  const badOwner=JSON.parse(completeJson);badOwner.documents.owner="another-owner";
  await assert.rejects(inspectCompleteBackup(completeOwner,new Blob([JSON.stringify(badOwner)]),password));
  await assert.rejects(completeSetup.prepareCompleteRestore(completeArchive,password,()=>{}),/documents exist/);
+ const otherAccountRestore=new VaultSession("another-owner");
+ await assert.rejects(otherAccountRestore.prepareCompleteRestore(completeArchive,password,()=>{}),/account/i);
+ assert.equal(await readVault("another-owner"),null,"Rejected foreign recovery must not initialize another account");
  // Simulate another device with this account's vault but no document database.
  const documentsDatabase="entamilnadu-tamil-docs-account-v1:"+encodeURIComponent(completeOwner);
  async function clearDocumentDatabase(){
@@ -78,6 +81,7 @@ async function main(){
  assert.equal(recovered.length,1);
  assert.equal(recovered[0].text,"private-document");
  assert.equal(recovered[0].title,"மறைவு");
+ assert.deepEqual((await completeSetup.unlock(password) as {version:number;note:string}),{version:1,note:"secret-text"});
  await assert.rejects(completeSetup.prepareCompleteRestore(completeArchive,password,()=>{}),/documents exist/);
  // On interrupted post-vault document import, the SAME complete file is an accepted source.
  await completeSetup.unlock(password);
@@ -85,6 +89,7 @@ async function main(){
  const retry=await completeSetup.prepareDocumentImport(completeArchive);
  assert.equal(retry.count,1);
  assert.equal(await retry.commit(true),1);
+ await assert.rejects(retry.commit(true),/cancelled|locked/i,"Document recovery is one-shot");
  assert.equal((await accountDocumentStorage(completeOwner,completeSetup.documentKey!,()=>completeSetup.unlocked).listDocuments()).length,1);
  const repeat=await completeSetup.prepareDocumentImport(completeArchive);
  await assert.rejects(repeat.commit(true),/conflict/i,"Repeated imports cannot replace existing documents");
@@ -95,6 +100,11 @@ async function main(){
  await emptyDraft.commit(true);await emptySetup.unlock(password);
  const emptyBundle=await emptySetup.exportCompleteBackup();
  await emptySetup.save({version:1,note:"newer"});
+ const concurrentExporter=new VaultSession(emptyOwner);
+ await concurrentExporter.unlock(password);
+ await emptySetup.save({version:1,note:"newest"});
+ await assert.rejects(concurrentExporter.exportCompleteBackup(),/changed in another tab/);
+ concurrentExporter.lock();
  const restoreReady=await emptySetup.prepareCompleteRestore(emptyBundle,password,value=>{assert.equal((value as {note:string}).note,"original");});
  assert.equal(restoreReady.count,0);
  await assert.rejects(restoreReady.commit(false));

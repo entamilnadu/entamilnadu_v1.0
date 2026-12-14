@@ -332,3 +332,8 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - Added complete-package encrypted document retry under the existing unlocked vault after interrupted recovery; current AES-GCM key must authenticate the archive; no document overwrite or public upload.
 - Source mapping: existing `lib/desktop-vault/session.ts`, `lib/tamil-docs/account-backup.ts`, `lib/tamil-docs/account-storage.ts` and `app/my-desktop/VaultSettings.tsx`; no new platform or DB tables. B03.02–03 and B01.07/B06.01 advanced; real browser/device recovery remains pending. No flags or Vercel changes.
 - Local dependency install, TypeScript, full Next.js build and browser E2E unavailable in the execution container (GitHub clone network denied). CI verdict must be checked after consolidated push.
+
+## 2026-12-14 — W01 recovery UI and safety acceptance progression
+- Corrected missing TSX conditional brace in Vault Settings (prior CI TS1005), retained fully disabled preview gates. Both full and standalone encrypted document exports now refuse while the editor reports unsaved changes.
+- Completed cross-account recovery denial regression, recovered vault payload verification, one-shot document import enforcement, and stale concurrent vault export rejection. Partial restore interrupted by a vault lock now explains the same-file document import recovery path.
+- Backlog B01.07/B01.10/B03.02–03/B06.01 advanced, not closed pending cross-device/browser acceptance and new CI. No Vercel deployment or flags altered.

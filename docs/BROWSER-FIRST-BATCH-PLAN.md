@@ -30,3 +30,8 @@ A complete encrypted account backup/restore workflow now joins the existing vaul
 
 ## 2026-12-14 W01 complete recovery regression
 Fixed document test UUID and supported restoring encrypted document records from a complete bundle into an already-unlocked vault after a partial restore. Encrypted-document imports remain create-only and account/key bound. CI and live-browser acceptance remain required. See docs/W01-COMPLETE-BACKUP.md.
+
+## 2026-12-14 — W01 recovery UI and safety acceptance progression
+- Corrected missing TSX conditional brace in Vault Settings (prior CI TS1005), retained fully disabled preview gates. Both full and standalone encrypted document exports now refuse while the editor reports unsaved changes.
+- Completed cross-account recovery denial regression, recovered vault payload verification, one-shot document import enforcement, and stale concurrent vault export rejection. Partial restore interrupted by a vault lock now explains the same-file document import recovery path.
+- Backlog B01.07/B01.10/B03.02–03/B06.01 advanced, not closed pending cross-device/browser acceptance and new CI. No Vercel deployment or flags altered.

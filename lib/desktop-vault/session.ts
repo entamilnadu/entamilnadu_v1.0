@@ -120,7 +120,7 @@ export class VaultSession {
    if(await hasAccountDocumentRecords(this.owner))throw Error("Restore blocked: encrypted documents exist");
    if(epoch!==this.epoch)throw Error("Session locked");
    await restoreVault(this.owner,inspected.snapshot,inspected.key,current?.revision??null,validate);
-   if(epoch!==this.epoch)throw Error("Session locked during restore");
+   if(epoch!==this.epoch)throw Error("Vault restored but session locked; unlock and retry encrypted document import from the same complete backup");
    try{
     return await importEncryptedAccountDocuments(this.owner,inspected.key,()=>epoch===this.epoch,inspected.documents);
    }catch{
