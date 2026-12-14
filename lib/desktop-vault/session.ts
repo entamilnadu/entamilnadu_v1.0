@@ -14,6 +14,10 @@ export class VaultSession {
  /** Never expose an unlocked data key without checking idle expiry. Caller must discard it on lock. */
  get documentKey():CryptoKey|null{return this.unlocked?this.key:null;}
  constructor(private readonly owner:string,private readonly idleMs=300000){}
+ /** Validate an in-flight private-data operation after an asynchronous storage/crypto step. */
+/** Invalidate a previously captured data key when the vault locks. */
+ get accessEpoch(){return this.unlocked?this.epoch:null;}
+ isCurrentEpoch(epoch:number){return epoch===this.epoch&&this.unlocked;}
  lock(){this.epoch++;this.key=null;this.snapshot=null;this.deadline=0;for(const listener of this.listeners)listener();}
  get unlocked(){if(this.key&&Date.now()>=this.deadline)this.lock();return this.key!==null;}
  touch(){if(this.unlocked)this.deadline=Date.now()+this.idleMs;}
