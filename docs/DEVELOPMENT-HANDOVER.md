@@ -286,3 +286,6 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 
 ### W05 POS refund CI check and corrected cashbook expectation
 - GitHub Actions 49242223831: all existing suites passed up to the new `test:pos`; regression failed at test-pos.ts:97 because its expected cashbook balance ignored two prior **cash purchases totalling 66,000 paise**. Corrected the expectation to -66,000 paise; the refund correctly reverses only the original 5,000-paise cash sale, preserving purchase outflows. Tightened return journal validation to reject supplier-party returns. The code still requires full payment, same product/party, source reference, valid quantity and manual refund acknowledgement. Strict TypeScript and Next build did not run on that failing CI attempt, so new CI must verify. No deployment or feature activation.
+
+### 2026-12-14 — W05 POS JSON roundtrip regression check
+- CI 49242533724 passed earlier suites but POS regression failed comparing a decrypted JSON-serialized business to an in-memory business that retained optional properties explicitly set to `undefined`. JSON encryption omits those properties; no refund, stock or ledger mismatch occurred. Test now compares against the JSON-normalized original for both decrypted state and encrypted backup inspection; preserves strict actual accounting checks. CI revalidation required.

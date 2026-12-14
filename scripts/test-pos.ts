@@ -113,7 +113,7 @@ async function main(){
  const savedFull=await accountA.saveShop(committed,keys.key,full.business);
  const savedReturn=await accountA.saveShop(savedFull,keys.key,returned.business);
  assert.equal(savedReturn.revision,savedFull.revision+1);
- assert.deepEqual(await accountA.loadShop(savedReturn,keys.key),returned.business);
+ assert.deepEqual(await accountA.loadShop(savedReturn,keys.key),JSON.parse(JSON.stringify(returned.business)),"Encrypted JSON restores omit undefined optional values");
  await assert.rejects(accountA.saveShop(savedFull,keys.key,full.business),/changed|another tab/);
  assert.equal(await accountB.readShop(),null);
  const returnsArchive=accountA.exportBackup(savedReturn);
@@ -121,7 +121,7 @@ async function main(){
  assert.equal(returnsText.includes("POS refund"),false);
  assert.equal(returnsText.includes(business.name),false);
  const restoredReturn=await accountA.inspectBackup(returnsArchive,"secure-pos-test-password");
- assert.deepEqual(restoredReturn.value,returned.business);
+ assert.deepEqual(restoredReturn.value,JSON.parse(JSON.stringify(returned.business)));
  console.log("Account-scoped encrypted POS, atomic checkout and refund/stock/credit lifecycle regressions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
