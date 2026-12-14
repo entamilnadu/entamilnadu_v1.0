@@ -19,17 +19,21 @@ export default function CloudInferencePanel({owner,language,mode,enabled}:{owner
  },[owner,enabled]);
  useEffect(()=>{
   generation.current++;active.current?.abort();active.current=null;
-  setAnswer("");setConsented(false);setBusy(false);
+  setInput("");setAnswer("");setError("");setConsented(false);setBusy(false);
  },[mode]);
  useEffect(()=>{
   const hide=()=>{if(document.visibilityState!=="visible"){
    generation.current++;active.current?.abort();active.current=null;
-   setInput("");setAnswer("");setBusy(false);setConsented(false);
+   setInput("");setAnswer("");setError("");setBusy(false);setConsented(false);
   }};
+  const pageHide=()=>{
+   generation.current++;active.current?.abort();active.current=null;
+   setInput("");setAnswer("");setError("");setConsented(false);setBusy(false);
+  };
   const unload=()=>{generation.current++;active.current?.abort();active.current=null;};
   document.addEventListener("visibilitychange",hide);
-  window.addEventListener("pagehide",unload);
-  return()=>{unload();document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",unload);};
+  window.addEventListener("pagehide",pageHide);
+  return()=>{unload();document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",pageHide);};
  },[]);
  async function run(){
   if(!available||busy||!consented||!input.trim())return;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {handleCloudInference,cloudRequestSchema,createCloudStreamDecoder,relayCloudEvents,CLOUD_STREAM_LIMIT,type CloudDependencies} from "../lib/ai-engine/cloud-inference";
 import {checkRateLimit} from "../lib/rate-limit";
+import {streamAI} from "../lib/orchestrator";
 import {decideRoute} from "../lib/ai-engine/route-policy";
 import {resolveFeatureFlags} from "../lib/feature-flags";
 
@@ -32,6 +33,17 @@ async function main(){
  assert.equal(response.headers.get("cache-control"),"private, no-store");
  assert.equal(await response.text(),providerEvents+doneEvent);
  assert.equal(providers,1);assert.equal(quotaCalls,1);assert.equal(received,valid.prompt);assert.equal(register,"pechu");
+ // Verify real byte-fragmentation (including split Tamil UTF-8 code points).
+ const splitBytes=new TextEncoder().encode(providerEvents+doneEvent);
+ const fragments=new ReadableStream<Uint8Array>({start(c){
+  for(const byte of splitBytes)c.enqueue(Uint8Array.of(byte));
+  c.close();
+ }});
+ response=await handleCloudInference(request(valid),{...deps,infer:async()=>fragments});
+ assert.equal(await response.text(),providerEvents+doneEvent);
+ const withCrLf=(providerEvents+doneEvent).replace(/\n/g,"\r\n");
+ response=await handleCloudInference(request(valid),{...deps,infer:async()=>stream(withCrLf)});
+ assert.equal(await response.text(),withCrLf,"CRLF SSE frames must be recognized and preserved");
  const baselineProviders=providers,baselineQuota=quotaCalls;
  response=await handleCloudInference(request(valid),{...deps,enabled:false});
  assert.equal(response.status,404);
@@ -157,6 +169,47 @@ async function main(){
   if(beforeUrl===undefined)delete process.env.UPSTASH_REDIS_REST_URL;else process.env.UPSTASH_REDIS_REST_URL=beforeUrl;
   if(beforeToken===undefined)delete process.env.UPSTASH_REDIS_REST_TOKEN;else process.env.UPSTASH_REDIS_REST_TOKEN=beforeToken;
  }
- console.log("W02 private Cloud AI: auth/gates, explicit consent, routing, SSE, strict input, quota and provider isolation passed");
+ // The existing server orchestrator must not retry an aborted private prompt
+ // with another provider; legitimate rate-limit fallback remains available.
+ const oldKeys={
+  groq:process.env.GROQ_API_KEYS,google:process.env.GOOGLE_AI_STUDIO_KEYS,
+  router:process.env.OPENROUTER_API_KEYS
+ };
+ const beforeProviderFetch=globalThis.fetch;
+ try{
+  process.env.GROQ_API_KEYS="fake-groq";
+  process.env.GOOGLE_AI_STUDIO_KEYS="fake-google";
+  delete process.env.OPENROUTER_API_KEYS;
+  let networkCalls=0;
+  globalThis.fetch=(async()=>{networkCalls++;return new Response("data: [DONE]\n\n");}) as typeof fetch;
+  const alreadyStopped=new AbortController();alreadyStopped.abort();
+  await assert.rejects(streamAI([{role:"user",content:"private"}],alreadyStopped.signal),/cancelled/);
+  assert.equal(networkCalls,0,"Already cancelled requests cannot contact providers");
+  const abortDuringFetch=new AbortController();
+  globalThis.fetch=(async()=>{
+   networkCalls++;abortDuringFetch.abort();
+   return new Response("data: [DONE]\n\n");
+  }) as typeof fetch;
+  await assert.rejects(streamAI([{role:"user",content:"private"}],abortDuringFetch.signal),/cancelled/);
+  assert.equal(networkCalls,1,"Cancelled prompts must not be retried with a second provider");
+  globalThis.fetch=(async(input:RequestInfo|URL)=>{
+   networkCalls++;
+   return String(input).includes("api.groq.com")?
+    new Response(null,{status:429}):new Response("data: [DONE]\n\n",{status:200});
+  }) as typeof fetch;
+  const failover=await streamAI([{role:"user",content:"பதில்"}]);
+  assert.equal(failover.provider,"google-ai-studio","429 retry uses an approved configured provider");
+  assert.equal(networkCalls,3);
+ }finally{
+  globalThis.fetch=beforeProviderFetch;
+  for(const [key,value] of [
+   ["GROQ_API_KEYS",oldKeys.groq],
+   ["GOOGLE_AI_STUDIO_KEYS",oldKeys.google],
+   ["OPENROUTER_API_KEYS",oldKeys.router]
+  ] as const){
+   if(value===undefined)delete process.env[key];else process.env[key]=value;
+  }
+ }
+ console.log("W02 private Cloud AI: consent, cancellation, validated SSE, provider failover and quota passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

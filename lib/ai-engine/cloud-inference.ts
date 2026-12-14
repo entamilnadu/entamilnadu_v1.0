@@ -129,7 +129,7 @@ export function relayCloudEvents(source:ReadableStream<Uint8Array>,upstream:Abor
  // This also drops any provider data following a terminal [DONE].
  function consume(controller:ReadableStreamDefaultController<Uint8Array>):boolean{
   for(;;){
-   const boundary=/\\r?\\n\\r?\\n/.exec(pending);
+   const boundary=/\r?\n\r?\n/.exec(pending);
    if(!boundary)break;
    const end=boundary.index+boundary[0].length;
    const event=pending.slice(0,end);
