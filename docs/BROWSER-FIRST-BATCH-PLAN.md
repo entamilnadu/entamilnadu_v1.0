@@ -280,3 +280,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W05 catalog lifecycle progression
 - Seller catalog now supports authenticated manager edits and deactivate/reactivate operations without deleting historical item records. Public order creation continues to select only active items and snapshots item name/type/price, preserving existing order history when catalog details change.
 - B03.06/B03.09 advanced; no completion claim pending manual migration, live RLS validation and browser buyer/seller acceptance.
+
+
+## W05 — shared catalog price input contract (advanced; acceptance pending)
+- Catalog creation and editing use one tested parser for INR decimal input to integer paise, avoiding duplicated regex/conversion logic. Regression fixtures cover whole/decimal values, leading zeros, whitespace, signs, exponent notation, excess precision, blank and overlong input.
+- Server-side tenant membership, role, safe-integer and maximum-price validation remain authoritative. `one2Storefront` remains default OFF. Run `pnpm test:storefront`, TypeScript and production build in CI; no live migration, browser or payment verification is claimed.

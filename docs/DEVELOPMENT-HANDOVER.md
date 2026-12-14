@@ -603,3 +603,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Extended the gated One2 catalog API with manager-only item updates for name, description, paise price and active/inactive availability. Every update derives organization membership from the authenticated Supabase session and includes both item ID and organization ID in the database predicate; cross-tenant item IDs return not-found. Inputs are bounded and prices remain safe integer paise.
 - Added bilingual inline catalog editing and deactivate/reactivate controls in the existing Our Shop storefront panel. Inactive items remain visible to the seller for recovery but are excluded from the public active catalog/order RPC.
 - Added source-level regression assertions for manager authorization, tenant-scoped updates, paise validation and lifecycle controls. No live Supabase migration/browser acceptance was run; storefront remains default OFF.
+
+
+## 2026-12-15 — W05 shared storefront price parsing
+- Centralized seller-entered INR-to-paise parsing in `lib/storefront/price.ts`; create and edit forms now share the same strict decimal grammar and integer-paise conversion. Rejects signs, exponent notation, excess fractional digits, overlong whole amounts and blank values; trims surrounding whitespace.
+- Extended `scripts/test-storefront-orders.ts` with valid rupee/paise cases and malformed/overlong input regressions. The existing server-side safe-integer and maximum-price validation remains authoritative; client validation is usability only.
+- This is source/test implementation. Local execution and CI on this commit are not yet verified; live Supabase, buyer/seller browser, migration and payment-provider acceptance remain open. Storefront flag remains default OFF; no migration or deployment.

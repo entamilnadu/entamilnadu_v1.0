@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {canTransitionOrderStatus,isStorefrontSlug,isValidStorefrontQuantity} from "../lib/storefront/order-policy";
+import {parseRupeesToPaise} from "../lib/storefront/price";
 const read=(p:string)=>readFileSync(p,"utf8");
 const sql=read("supabase/storefront-orders.sql"),org=read("lib/auth/organization-context.ts"),roles=read("lib/auth/roles.ts");
 const create=read("app/api/orders/route.ts"),inbox=read("app/api/orders/inbox/route.ts"),store=read("app/api/storefront/route.ts"),items=read("app/api/storefront/items/route.ts");
@@ -18,6 +19,7 @@ assert.match(inbox,/\.eq\("organization_id",resolved\.context\.organizationId\)/
 assert.match(store,/hasOrganizationPermission/);assert.match(items,/hasOrganizationPermission/);assert.match(items,/export async function PATCH/);assert.match(items,/\.eq\("organization_id",resolved\.context\.organizationId\)/);assert.match(items,/hasOrganizationPermission\(resolved\.context\.role,"manage"\)/);assert.match(items,/body\.isActive/);assert.match(items,/Number\.isSafeInteger\(body\.pricePaise\)/);assert.match(panel,/api\/storefront\/items/);assert.match(panel,/is_active\?t\("பட்டியலிலிருந்து மறை","Deactivate"\)/);assert.match(store,/getFeatureFlags/);assert.match(items,/getFeatureFlags/);assert.match(inbox,/getFeatureFlags/);assert.match(publicRoute,/const publicStore=\{slug:store\.slug/);assert.doesNotMatch(publicRoute,/storefront:store[,}]/);assert.match(publicRoute,/getFeatureFlags/);
 assert.match(flags,/one2Storefront:false/);assert.match(flags,/!flags\.myDesktop/);assert.match(desktop,/storefrontEnabled=\{flags\.one2Storefront\}/);
 assert.match(publicPage,/api\/orders/);assert.match(publicPage,/Payment has not been collected/);assert.match(panel,/api\/orders\/inbox/);assert.match(panel,/api\/storefront\/items/);
+assert.equal(parseRupeesToPaise("0"),0);assert.equal(parseRupeesToPaise("12"),1200);assert.equal(parseRupeesToPaise("12.3"),1230);assert.equal(parseRupeesToPaise("12.34"),1234);assert.equal(parseRupeesToPaise("0001.05"),105);assert.equal(parseRupeesToPaise(" 12.34 "),1234);assert.equal(parseRupeesToPaise(""),null);assert.equal(parseRupeesToPaise("-1"),null);assert.equal(parseRupeesToPaise("1.234"),null);assert.equal(parseRupeesToPaise("1e3"),null);assert.equal(parseRupeesToPaise("12345678901"),null);
 assert.equal(isStorefrontSlug("tamil-kadai"),true);assert.equal(isStorefrontSlug("Bad slug"),false);assert.equal(isStorefrontSlug("ab"),false);
 assert.equal(isValidStorefrontQuantity(1),true);assert.equal(isValidStorefrontQuantity(99),true);assert.equal(isValidStorefrontQuantity(0),false);assert.equal(isValidStorefrontQuantity(1.5),false);assert.equal(isValidStorefrontQuantity(100),false);
 assert.equal(canTransitionOrderStatus("received","accepted"),true);assert.equal(canTransitionOrderStatus("accepted","fulfilled"),true);
