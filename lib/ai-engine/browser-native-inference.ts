@@ -42,7 +42,7 @@ export async function prepareNativeOffline(
   });
  }:undefined});
  if(signal.aborted){session.destroy();throw Error('Preparation cancelled');}
- let closed=false;
+ let closed=false,running=false;
  const pending=new Set<AbortController>();
  const close=()=>{if(closed)return;closed=true;signal.removeEventListener('abort',close);
   for(const controller of pending)controller.abort();pending.clear();session.destroy();};
@@ -52,17 +52,39 @@ export async function prepareNativeOffline(
   async run(text:string,requestSignal:AbortSignal):Promise<string>{
    if(closed||signal.aborted||requestSignal.aborted)throw Error('On-device session closed');
    if(!text.trim()||text.length>4000)throw Error('Prompt must be 1–4000 characters');
+   if(running)throw Error('On-device prompt already in progress');
+   running=true;
    const controller=new AbortController();
-   const cancel=()=>controller.abort();
+   const cancel=()=>{controller.abort();close();};
    requestSignal.addEventListener('abort',cancel,{once:true});
    pending.add(controller);
+   let rejectCancelled:()=>void=()=>{};
+   const cancelled=new Promise<never>((_,reject)=>{
+    rejectCancelled=()=>reject(Error('On-device session closed'));
+    controller.signal.addEventListener('abort',rejectCancelled,{once:true});
+   });
    try{
     if(closed||signal.aborted||requestSignal.aborted)throw Error('On-device session closed');
-    const response=await session.prompt(text,{signal:controller.signal});
+    // Some browser model implementations ignore AbortSignal and return late
+    // output. Promise.race revokes access promptly, without exposing the result.
+    const operation=Promise.resolve().then(()=>{
+     if(controller.signal.aborted)throw Error('On-device session closed');
+     return session.prompt(text,{signal:controller.signal});
+    });
+    const response=await Promise.race([operation,cancelled]);
     if(closed||signal.aborted||requestSignal.aborted||controller.signal.aborted)throw Error('On-device session closed');
-    if(typeof response!=='string'||response.length>12000){close();throw Error('Invalid on-device response');}
+    if(typeof response!=='string'||response.length>12000)throw Error('Invalid on-device response');
     return response;
-   }finally{pending.delete(controller);requestSignal.removeEventListener('abort',cancel);}
+   }catch(error){
+    const wasCancelled=closed||signal.aborted||requestSignal.aborted||controller.signal.aborted;
+    close();
+    if(wasCancelled)throw Error('On-device session closed');
+    throw error;
+   }finally{
+    running=false;pending.delete(controller);
+    controller.signal.removeEventListener('abort',rejectCancelled);
+    requestSignal.removeEventListener('abort',cancel);
+   }
   },
   close
  };

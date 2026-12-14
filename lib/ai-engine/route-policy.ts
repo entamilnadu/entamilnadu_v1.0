@@ -29,5 +29,8 @@ export async function executeInference<T>(ctx:RoutingContext,input:string,signal
  if(signal.aborted)throw Error("Request cancelled");
  const adapter=adapters[route.mode];
  if(!adapter)throw Error("Approved inference adapter unavailable");
- return adapter.run(input,signal);
+ const result=await adapter.run(input,signal);
+ // Never accept a late response after a routing, tab or request cancellation.
+ if(signal.aborted)throw Error("Request cancelled");
+ return result;
 }

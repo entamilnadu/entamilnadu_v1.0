@@ -35,9 +35,10 @@ async function main(){
  local.close();
  // A hidden-tab/unload cancellation must abort the browser prompt even if the
  // implementation ignores its signal and resolves after destruction.
- let captured:AbortSignal|null=null,release:((text:string)=>void)|null=null,abortedSessions=0;
+ let captured:AbortSignal|null=null,abortedSessions=0;
+ const deferred={fulfill:(_text:string)=>{}};
  const ongoing:NativePromptFactory={availability:async()=> "readily",create:async()=>({
-  prompt:async(_text,opts)=>{captured=opts?.signal??null;return new Promise<string>(resolve=>{release=resolve;});},
+  prompt:async(_text,opts)=>{captured=opts?.signal??null;return new Promise<string>(resolve=>{deferred.fulfill=resolve;});},
   destroy:()=>{abortedSessions++;}
  })};
  const root=new AbortController();
@@ -48,21 +49,38 @@ async function main(){
  pendingSession.close();
  assert.equal((captured as AbortSignal|null)?.aborted,true);
  assert.equal(abortedSessions,1);
- release?.("private response");
- await assert.rejects(inFlight,/closed/);
+ await assert.rejects(inFlight,/closed/,"Close must promptly reject even if the browser ignores AbortSignal");
+ deferred.fulfill("private response");
  const root2=new AbortController();
  const abortSession=await prepareNativeOffline(root2.signal,false,undefined,ongoing);
  const second=abortSession.run("secret",new AbortController().signal);
  await Promise.resolve();
  root2.abort();assert.equal(abortedSessions,2);
- release?.("late answer");
- await assert.rejects(second,/closed/);
+ await assert.rejects(second,/closed/,"Parent abort must promptly reject ignored browser requests");
+ deferred.fulfill("late answer");
+ const concurrent=await prepareNativeOffline(new AbortController().signal,false,undefined,ongoing);
+ const first=concurrent.run("first",new AbortController().signal);
+ await assert.rejects(concurrent.run("second",new AbortController().signal),/already in progress/);
+ concurrent.close();
+ await assert.rejects(first,/closed/);
+ deferred.fulfill("ignored");
+ let invalidDestroys=0;
+ const invalidFactory:NativePromptFactory={availability:async()=> "readily",create:async()=>({
+  prompt:async()=> "x".repeat(12001),destroy:()=>{invalidDestroys++;}
+ })};
+ const invalid=await prepareNativeOffline(new AbortController().signal,false,undefined,invalidFactory);
+ await assert.rejects(invalid.run("private",new AbortController().signal),/Invalid on-device response/);
+ assert.equal(invalidDestroys,1);
  let networkCalls=0;
  const offline=await prepareNativeOffline(new AbortController().signal,true,undefined,factory);
  const ctx={mode:"AUTO" as const,sensitivity:"private" as const,offlineReady:true,sharedApproved:false,cloudApproved:false,consentNetwork:false};
  assert.equal(decideRoute(ctx).mode,"Offline");
  const answer=await executeInference(ctx,"Tamil",new AbortController().signal,{Offline:offline,Cloud:{run:async()=>{networkCalls++;return "leak";}}});
  assert.equal(answer,"உள்ளக:Tamil");assert.equal(networkCalls,0);
+ const signalAfterStart=new AbortController();
+ await assert.rejects(executeInference(ctx,"private",signalAfterStart.signal,{Offline:{run:async()=>{
+  signalAfterStart.abort();return "stale private response";
+ }}}),/Request cancelled/);
  offline.close();
  console.log("Browser-native on-device inference adapter and consent tests passed");
 }

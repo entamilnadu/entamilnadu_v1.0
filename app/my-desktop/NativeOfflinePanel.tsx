@@ -15,7 +15,7 @@ export default function NativeOfflinePanel({owner,language,enabled,mode,onReadyC
  const session=useRef<NativeOfflineSession|null>(null);
  const preparation=useRef<AbortController|null>(null);
  const prompt=useRef<AbortController|null>(null);
- const alive=useRef(false),epoch=useRef(0);
+ const alive=useRef(false),epoch=useRef(0),previousMode=useRef(mode);
  useEffect(()=>{
   let current=true;alive.current=true;
   const currentEpoch=++epoch.current;
@@ -33,7 +33,13 @@ export default function NativeOfflinePanel({owner,language,enabled,mode,onReadyC
   window.addEventListener("pagehide",pagehide);
   return()=>{current=false;alive.current=false;document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",pagehide);release();};
  },[owner,enabled,onReadyChange]);
- useEffect(()=>{epoch.current++;prompt.current?.abort();prompt.current=null;setAnswer("");setBusy(old=>old==="run"?null:old);},[mode]);
+ useEffect(()=>{
+  if(previousMode.current!==mode){
+   previousMode.current=mode;
+   // Stop both model preparation and running prompts on any routing change.
+   unload();
+  }
+ },[mode]);
  function unload(){
   epoch.current++;prompt.current?.abort();preparation.current?.abort();session.current?.close();
   prompt.current=null;preparation.current=null;session.current=null;
@@ -80,7 +86,7 @@ export default function NativeOfflinePanel({owner,language,enabled,mode,onReadyC
   {progress!==null&&<p role="status" className="text-xs">{tr("பதிவிறக்க முன்னேற்றம்","Browser download progress")}: {progress}%</p>}
   {ready&&<><textarea className="w-full rounded border p-2" aria-label={tr("உள்ளக கோரிக்கை","On-device prompt")} value={input} onChange={e=>setInput(e.target.value)} rows={3} maxLength={4000} placeholder={tr("உங்கள் கேள்வி","Ask a question")}/>
   <button type="button" disabled={!!busy||!input.trim()||!(mode==="AUTO"||mode==="Offline")} onClick={()=>void run()} className="rounded border p-2">{tr("உள்ளகமாக இயக்கு","Run locally")}</button>
-  {busy==="run"&&<button type="button" onClick={()=>{epoch.current++;prompt.current?.abort();prompt.current=null;setBusy(null);setAnswer("");}} className="rounded border p-2">{tr("நிறுத்து","Cancel")}</button>}
+  {busy==="run"&&<button type="button" onClick={()=>{unload();setError(tr("செயல் நிறுத்தப்பட்டது.","On-device request cancelled."));}} className="rounded border p-2">{tr("நிறுத்து","Cancel")}</button>}
   {answer&&<pre aria-live="polite" className="whitespace-pre-wrap break-words rounded border p-2 text-sm">{answer}</pre>}</>}
   {error&&<p role="alert" className="text-sm">{error}</p>}
  </section>;
