@@ -140,3 +140,5 @@ Our Shop now accepts an optional accountId and remounts its session when scope c
 W02 side milestone: browser-native on-device adapter is implemented behind a new disabled central flag; W01 real-browser identity/privacy acceptance remains pending. See DEVELOPMENT-HANDOVER.md for source and test details.
 
 W02 separate milestone: approved wasm-abi-v1 worker implemented behind disabled gate; W01 browser acceptance pending. See DEVELOPMENT-HANDOVER.md.
+
+W04 separate batch: experimental public deterministic REST/MCP implemented behind disabled flags; W01 real-browser acceptance still pending. See docs/PUBLIC-TOOLS-API-MCP.md.

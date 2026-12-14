@@ -25,6 +25,7 @@ jobs:
       - run: pnpm test:ai-native
       - run: pnpm test:ai-wasm
       - run: pnpm test:features
+      - run: pnpm test:public-tools
       - run: pnpm test:account-documents
       - run: pnpm test:account-shop
       - run: pnpm exec tsc --noEmit

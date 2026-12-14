@@ -1,7 +1,7 @@
 // Shared feature policy. Until a trusted server-side configuration is wired,
 // advanced features must remain disabled. Never use client flags as authorization.
 export const FEATURE_DEFAULTS = {
- myDesktop:false, desktopVault:false, modelManager:false, browserNativeInference:false, externalWasmInference:false, guestChat:true, aiTools:true, instantApps:true, ourShop:false, tamilDocs:false, tamilDocsDictation:false, tamilDocsReadAloud:false, languageSelector:true, tanglish:true,
+ myDesktop:false, desktopVault:false, modelManager:false, browserNativeInference:false, externalWasmInference:false, publicToolApi:false, publicToolMcp:false, guestChat:true, aiTools:true, instantApps:true, ourShop:false, tamilDocs:false, tamilDocsDictation:false, tamilDocsReadAloud:false, languageSelector:true, tanglish:true,
  registration:false, login:false, chatHistory:false, personalLibrary:false,
  projects:false, bookmarks:false, documentLibrary:false, artifactWorkspace:false, artifactLibrary:false,
  cloudSync:false, profiles:false, donations:false
@@ -16,7 +16,7 @@ export function resolveFeatureFlags(config:unknown):FeatureFlags {
    if(Object.prototype.hasOwnProperty.call(source,key)&&typeof source[key]==="boolean")flags[key]=source[key] as boolean;
   }
  }
- if(!flags.instantApps){flags.ourShop=false;flags.tamilDocs=false;}
+ if(!flags.instantApps){flags.ourShop=false;flags.tamilDocs=false;flags.publicToolApi=false;flags.publicToolMcp=false;}
  if(!flags.tamilDocs){flags.tamilDocsDictation=false;flags.tamilDocsReadAloud=false;}
  if(!flags.myDesktop||!flags.login){flags.desktopVault=false;flags.modelManager=false;}
  if(!flags.modelManager){flags.browserNativeInference=false;flags.externalWasmInference=false;}
