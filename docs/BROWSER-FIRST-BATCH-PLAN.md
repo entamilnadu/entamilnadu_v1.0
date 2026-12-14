@@ -35,3 +35,10 @@ Fixed document test UUID and supported restoring encrypted document records from
 - Corrected missing TSX conditional brace in Vault Settings (prior CI TS1005), retained fully disabled preview gates. Both full and standalone encrypted document exports now refuse while the editor reports unsaved changes.
 - Completed cross-account recovery denial regression, recovered vault payload verification, one-shot document import enforcement, and stale concurrent vault export rejection. Partial restore interrupted by a vault lock now explains the same-file document import recovery path.
 - Backlog B01.07/B01.10/B03.02–03/B06.01 advanced, not closed pending cross-device/browser acceptance and new CI. No Vercel deployment or flags altered.
+
+## 2026-12-14 — W02 approved cache manifest boundary
+- Baseline `384bf129` CI succeeded (run `49268738846`, including TypeScript and production build). W01 live two-account/browser acceptance remains outstanding and is not claimed as complete.
+- Hardened the existing browser model cache's centrally approved execution boundary: check the complete approved artifact identity (including source URL, format and label), not only id/revision/hash/runtime, before install, inspect, read or remove. Prevent a stale or alternate manifest from being treated as approved cached executable material.
+- Download streaming now cancels the response reader on failure; retains approved exact-byte cap, checksum verification, immutable Hugging Face URLs, abort and fail-closed browser storage.
+- Extended `scripts/test-ai-engine.ts` regression for forged source/format/label and rejected deletion, using existing synthetic bytes without network access. B04.01, B04.09–14 and W02 model-manager safety advanced, not complete. Actual ONNX/GGUF inference, real provider testing and W06 shared node approval remain blocked.
+- No new providers or external keys; Super Admin approval, Tamil interface, local-first AUTO and disabled preview flags remain untouched. No Vercel deployment.

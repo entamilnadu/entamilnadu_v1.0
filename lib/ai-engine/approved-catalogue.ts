@@ -33,3 +33,7 @@ export function readApprovedModels(value:unknown):ApprovedModel[]{
 export function sameManifest(a:ModelManifest,b:ModelManifest){
  return a.id===b.id&&a.revision===b.revision&&a.runtime===b.runtime&&a.bytes===b.bytes&&a.sha256.toLowerCase()===b.sha256.toLowerCase();
 }
+/** Include execution format and source identity; a matching hash alone does not approve executable code. */
+export function sameApprovedArtifact(a:ApprovedModel,b:ApprovedModel){
+ return sameManifest(a,b)&&a.format===b.format&&a.url===b.url&&a.label===b.label;
+}

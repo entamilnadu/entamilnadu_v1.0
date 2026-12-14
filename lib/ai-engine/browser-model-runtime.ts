@@ -1,4 +1,4 @@
-import {readApprovedModels,sameManifest,type ApprovedModel} from "./approved-catalogue";
+import {readApprovedModels,sameApprovedArtifact,type ApprovedModel} from "./approved-catalogue";
 import {validManifest,verifyModelBytes} from "./browser-capabilities";
 import type {BrowserModelRuntime,ModelManifest,ModelState} from "./model-manager";
 
@@ -8,9 +8,18 @@ import type {BrowserModelRuntime,ModelManifest,ModelState} from "./model-manager
 export function createBrowserModelRuntime(owner:string,approved:readonly ApprovedModel[],fetcher:typeof fetch=fetch):BrowserModelRuntime{
  if(!owner||owner.length>128)throw Error("Invalid account");
  const entries=readApprovedModels(approved);
- const authorised=(m:ModelManifest)=>{const e=entries.find(x=>sameManifest(x,m));if(!e||!validManifest(m))throw Error("Model not centrally approved");return e;};
+ const authorised=(m:ModelManifest)=>{
+  // Never allow a previous catalogue entry with an identical id and checksum to
+  // impersonate a newly approved executable, source or execution format.
+  const parsed=readApprovedModels([m]);
+  const e=entries.find(x=>sameApprovedArtifact(x,parsed[0]));
+  if(!e||!validManifest(m))throw Error("Model not centrally approved");
+  return e;
+ };
  const cacheName="entamilnadu-approved-models-v1:"+encodeURIComponent(owner);
  const request=(m:ModelManifest)=>new Request("https://entamilnadu.local/__model_cache__/"+encodeURIComponent(m.id)+"/"+encodeURIComponent(m.revision)+"/"+m.sha256.toLowerCase());
+ // Earlier cache entries were keyed without format/source. Reverification before use
+ // remains mandatory, and disallowed manifests must never access even public bytes.
  const storage=async()=>{if(typeof caches==="undefined")throw Error("Browser model storage unavailable");return caches.open(cacheName);};
  const absent=(m:ModelManifest):ModelState=>({status:"absent",receivedBytes:0,totalBytes:m.bytes});
  async function inspect(m:ModelManifest):Promise<ModelState>{
@@ -45,6 +54,9 @@ export function createBrowserModelRuntime(owner:string,approved:readonly Approve
     chunks.push(next.value);
     onProgress({status:"downloading",receivedBytes:received,totalBytes:m.bytes});
    }
+  }catch(error){
+   try{await reader.cancel();}catch{}
+   throw error;
   }finally{reader.releaseLock();}
   if(signal.aborted||received!==m.bytes)throw Error("Incomplete model download");
   const bytes=new Uint8Array(received);let offset=0;
@@ -56,6 +68,7 @@ export function createBrowserModelRuntime(owner:string,approved:readonly Approve
   if(signal.aborted)throw Error("Model installation cancelled");
   await out.put(request(m),new Response(new Blob([bytes]),{headers:{"Content-Type":"application/octet-stream"}}));
   if(signal.aborted){await out.delete(request(m));throw Error("Model installation cancelled");}
+  // The caller can revoke the operation during asynchronous cache persistence.
   onProgress({status:"ready",receivedBytes:m.bytes,totalBytes:m.bytes});
  }
  async function readVerified(m:ModelManifest):Promise<ArrayBuffer>{
