@@ -142,3 +142,5 @@ W02 side milestone: browser-native on-device adapter is implemented behind a new
 W02 separate milestone: approved wasm-abi-v1 worker implemented behind disabled gate; W01 browser acceptance pending. See DEVELOPMENT-HANDOVER.md.
 
 W04 separate batch: experimental public deterministic REST/MCP implemented behind disabled flags; W01 real-browser acceptance still pending. See docs/PUBLIC-TOOLS-API-MCP.md.
+
+W05 separately gated account-isolated POS: encrypted atomic checkout, stock/credit ledger and tests added; W01 real-browser security acceptance still pending. Details in docs/W05-POS-SAFETY.md and DEVELOPMENT-HANDOVER.md.

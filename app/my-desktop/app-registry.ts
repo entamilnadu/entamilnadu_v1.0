@@ -7,7 +7,7 @@ export const desktopRegistry = [
  {id:"docs",ta:"தமிழ் ஆவணங்கள்",en:"Tamil Documents",icon:FileText,enabled:(f:FeatureFlags)=>f.instantApps&&f.tamilDocs},
  {id:"settings",ta:"அமைப்புகள்",en:"Settings",icon:Settings,enabled:(_f:FeatureFlags)=>true},
  {id:"model-manager",ta:"AI மாதிரி மேலாளர்",en:"AI Model Manager",icon:Cpu,enabled:(f:FeatureFlags)=>f.modelManager&&f.myDesktop&&f.login},
- {id:"pos",ta:"விற்பனை முனையம்",en:"POS",icon:ShoppingCart,enabled:(_f:FeatureFlags)=>false},
+ {id:"pos",ta:"விற்பனை முனையம்",en:"POS",icon:ShoppingCart,enabled:(f:FeatureFlags)=>f.pos&&f.login&&f.myDesktop&&f.instantApps&&f.ourShop},
  {id:"connect",ta:"என் தொடர்பு",en:"My Connect",icon:Phone,enabled:(_f:FeatureFlags)=>false},
 ] as const;
 export function matchesApp(app:{id:string;name:string;search?:string},query:string){

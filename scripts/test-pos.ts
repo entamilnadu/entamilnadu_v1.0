@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import "fake-indexeddb/auto";
+import {webcrypto} from "node:crypto";
+import {createShopKeys} from "../lib/our-shop/crypto";
+import {accountShopStorage} from "../lib/our-shop/account-storage";
+import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
+import {createPosCheckout,posReceiptText} from "../lib/our-shop/pos";
+async function main(){
+ if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
+ const accountA=accountShopStorage("pos-account-A"),accountB=accountShopStorage("pos-account-B");
+ const business:Business={
+  name:"தமிழ் பல்பொருள் கடை",
+  products:[{id:"rice",name:"அரிசி",price:15000,cost:9000},{id:"oil",name:"எண்ணெய்",price:5000,cost:3000}],
+  customers:[{id:"buyer",name:"வாடிக்கையாளர்",kind:"customer"},{id:"supplier",name:"வழங்குநர்",kind:"supplier"}],
+  transactions:[]
+ };
+ const date="2026-12-14";
+ const withRice=appendEntry(business,{id:"purchase-1",date,kind:"purchase",amount:36000,paid:36000,method:"cash",productId:"rice",quantity:4});
+ const inventory=appendEntry(withRice,{id:"purchase-2",date,kind:"purchase",amount:30000,paid:30000,method:"cash",productId:"oil",quantity:10});
+ const keys=await createShopKeys("secure-pos-test-password");
+ const initial=await accountA.createShop(keys.envelope,keys.key,inventory);
+ assert.equal(await accountB.readShop(),null);
+ const ref="123e4567-e89b-42d3-a456-426614174000";
+ const checkout={reference:ref,date,method:"upi" as const,paidPaise:20000,customerId:"buyer",cart:[{productId:"rice",quantity:2},{productId:"oil",quantity:1}]};
+ const prepared=createPosCheckout(inventory,checkout);
+ assert.equal(prepared.receipt.totalPaise,35000);
+ assert.equal(prepared.receipt.paidPaise,20000);
+ assert.equal(prepared.receipt.duePaise,15000);
+ assert.equal(prepared.receipt.paymentVerification,"manual-unverified");
+ assert.equal(prepared.receipt.lines.length,2);
+ assert.equal(prepared.business.transactions.length,4);
+ assert.equal(inventory.transactions.length,2,"Checkout generation does not mutate encrypted source");
+ const amounts=prepared.business.transactions.slice(-2);
+ assert.deepEqual(amounts.map(x=>x.paid),[20000,0]);
+ assert.deepEqual(amounts.map(x=>x.id),[ref+":1",ref+":2"]);
+ assert.equal(amounts[0].productId,"rice");
+ assert.match(amounts[0].note??"",/not gateway-verified/);
+ const totals=summarize(prepared.business);
+ assert.equal(totals.stock.rice,2);
+ assert.equal(totals.stock.oil,9);
+ assert.equal(totals.dues.buyer,15000);
+ assert.equal(totals.sales,35000);
+ assert.equal(totals.cashbook.upi,20000);
+ assert.equal(posReceiptText(prepared.receipt,"ta").includes("அரிசி"),true);
+ assert.equal(posReceiptText(prepared.receipt,"en").includes("not a bank/UPI payment verification"),true);
+ const committed=await accountA.saveShop(initial,keys.key,prepared.business);
+ assert.deepEqual(await accountA.loadShop(committed,keys.key),prepared.business);
+ assert.equal((await accountA.readShop())?.revision,2,"All cart lines saved under one atomic revision");
+ await assert.rejects(accountA.saveShop(initial,keys.key,inventory),/another tab|changed/);
+ await assert.rejects(accountB.loadShop(committed,keys.key));
+ const archive=accountA.exportBackup(committed);
+ const encryptedText=await archive.text();
+ assert.equal(encryptedText.includes(business.name),false);
+ assert.equal(encryptedText.includes("அரிசி"),false);
+ await assert.rejects(accountB.inspectBackup(archive,"secure-pos-test-password"),/account/);
+ const inspected=await accountA.inspectBackup(archive,"secure-pos-test-password");
+ assert.deepEqual(inspected.value,prepared.business);
+ const unchanged=JSON.stringify(prepared.business);
+ const bad=(change:Partial<typeof checkout>)=>()=>createPosCheckout(prepared.business,{...checkout,reference:"123e4567-e89b-42d3-a456-426614174099",...change});
+ assert.throws(bad({reference:ref}),/already recorded/);
+ assert.throws(bad({paidPaise:35001}),/exceeds total/);
+ assert.throws(bad({paidPaise:0,customerId:undefined}),/requires a customer/);
+ assert.throws(bad({customerId:"supplier"}),/Invalid customer/);
+ assert.throws(bad({customerId:"unknown"}),/Invalid customer/);
+ assert.throws(bad({cart:[]}),/1–30 items/);
+ assert.throws(bad({cart:[{productId:"rice",quantity:3}]}),/Insufficient stock/);
+ assert.throws(bad({cart:[{productId:"rice",quantity:2},{productId:"rice",quantity:1}]}),/Duplicate/);
+ assert.throws(bad({cart:[{productId:"fake",quantity:1}]}),/Unknown product/);
+ assert.throws(bad({cart:[{productId:"oil",quantity:0}]}),/Invalid quantity/);
+ assert.throws(bad({cart:[{productId:"oil",quantity:1.5}]}),/Invalid quantity/);
+ assert.throws(bad({cart:[{productId:"oil",quantity:1001}]}),/Invalid quantity/);
+ assert.throws(bad({reference:"not-a-reference"}),/reference/);
+ assert.throws(bad({date:"2026-02-30"}),/date/);
+ assert.throws(bad({method:"card" as "cash"}),/tender/);
+ assert.equal(JSON.stringify(prepared.business),unchanged,"Failed cart validation cannot partially alter the ledger");
+ const full=createPosCheckout(prepared.business,{reference:"123e4567-e89b-42d3-a456-426614174088",date,method:"cash",paidPaise:5000,cart:[{productId:"oil",quantity:1}]});
+ assert.equal(full.receipt.duePaise,0);
+ assert.equal(summarize(full.business).stock.oil,8);
+ assert.equal(full.business.transactions.at(-1)?.partyId,undefined);
+ console.log("Account-scoped encrypted POS, multi-line checkout, stock/credit, backup and atomic CAS regressions passed");
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

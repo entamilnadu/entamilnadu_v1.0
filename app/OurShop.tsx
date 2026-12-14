@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import OurShopLedger from "./OurShopLedger";
+import OurShopPOS from "./OurShopPOS";
 import {appendEntry,type Business} from "../lib/our-shop/business";
 import {z} from "zod";
 import {invoiceParticularsSchema} from "../lib/our-shop/invoice-particulars";
@@ -13,11 +14,11 @@ type Shop=Business;
 const id=z.string().min(1).max(160),nameSchema=z.string().trim().min(1).max(120),money=z.number().int().nonnegative().safe();
 const schema=z.object({name:nameSchema,products:z.array(z.object({id,name:nameSchema,price:money,cost:money}).strict()),customers:z.array(z.object({id,name:nameSchema,kind:z.enum(["customer","supplier"])}).strict()),transactions:z.array(z.object({id,date:z.string(),kind:z.enum(["sale","purchase","expense","receipt","payment"]),amount:money,paid:money,method:z.enum(["cash","upi","bank"]),partyId:id.optional(),productId:id.optional(),quantity:z.number().int().positive().safe().optional(),note:z.string().max(300).optional(),invoice:invoiceParticularsSchema.optional(),gst:z.object({taxable:money,rateBasisPoints:money,interState:z.boolean(),cgst:money,sgst:money,igst:money}).strict().optional()}).strict())}).strict();
 function validate(v:unknown):Shop{const s=schema.parse(v);for(const list of [s.products,s.customers,s.transactions])if(new Set(list.map(x=>x.id)).size!==list.length)throw Error("Duplicate ID");let checked:Business={...s,transactions:[]};for(const e of s.transactions)checked=appendEntry(checked,e);return checked;}
-type ShopProps={language?:"ta"|"en";accountId?:string};
+type ShopProps={language?:"ta"|"en";accountId?:string;mode?:"ledger"|"pos";onPendingChanges?:(pending:boolean)=>void};
 export default function OurShop(props:ShopProps){
  return <ShopSession key={props.accountId===undefined?"legacy":"account:"+props.accountId} {...props}/>;
 }
-function ShopSession({language="ta",accountId}:ShopProps){
+function ShopSession({language="ta",accountId,mode="ledger",onPendingChanges}:ShopProps){
  const [storage]=useState(()=>accountId===undefined?legacyStorage:accountShopStorage(accountId));
  const scoped=accountId!==undefined;
  const {readShop,createShop,loadShop,saveShop,restoreShop,replaceEnvelope,requestShopPersistence}=storage;
@@ -28,12 +29,19 @@ function ShopSession({language="ta",accountId}:ShopProps){
  const key=useRef<CryptoKey|null>(null),generation=useRef(0),running=useRef(false);
  useEffect(()=>{let live=true;readShop().then(s=>{if(live){setStored(s);setReady(true);}}).catch(()=>{if(live){setError("storage");setReady(false);}});return()=>{live=false;generation.current++;key.current=null;};},[]);
  function lock(){generation.current++;key.current=null;setShop(null);setPassword("");setConfirm("");setRecovery("");setName("");setError("");setSecret("");setNewPassword("");setNewConfirm("");setBackupFile(null);setBusy(false);}
+ // Account Shop must not keep decrypted business data in a backgrounded or dismissed tab.
+ useEffect(()=>{if(!scoped)return;const visibility=()=>{if(document.visibilityState!=="visible")lock();};
+  document.addEventListener("visibilitychange",visibility);
+  window.addEventListener("pagehide",lock);
+  visibility();
+  return()=>{document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",lock);};
+ },[scoped]);
  useEffect(()=>{if(!shop||recovery)return;let timer:ReturnType<typeof setTimeout>;const reset=()=>{clearTimeout(timer);timer=setTimeout(lock,300000);};const events=["pointerdown","keydown","touchstart"];events.forEach(e=>window.addEventListener(e,reset));reset();return()=>{clearTimeout(timer);events.forEach(e=>window.removeEventListener(e,reset));};},[shop,recovery]);
  async function submit(e:React.FormEvent){e.preventDefault();if(running.current||!ready)return;running.current=true;setBusy(true);setError("");const g=generation.current;try{
  const latest=await readShop();if(latest){const k=await unlockShop(latest.envelope,password);const value=validate(await loadShop(latest,k));if(g!==generation.current)return;setStored(latest);key.current=k;setShop(value);}
  else{if(!name.trim()||password.length<12||password!==confirm){setError("input");return;}const keys=await createShopKeys(password);const value:Shop={name:name.trim(),transactions:[],products:[],customers:[]};if(g!==generation.current)return;const snapshot=await createShop(keys.envelope,keys.key,value);if(g!==generation.current)return;setStored(snapshot);key.current=keys.key;setShop(value);setRecovery(keys.recoveryKey);void requestShopPersistence();}
  }catch{if(g===generation.current)setError("failed");}finally{running.current=false;if(g===generation.current){setBusy(false);setPassword("");setConfirm("");}}}
- async function save(value:Business){if(!stored||!key.current||running.current)throw new Error("Shop locked or busy");running.current=true;const g=generation.current;try{const next=await saveShop(stored,key.current,value);setStored(next);if(g===generation.current)setShop(value);}finally{running.current=false;}}
+ async function save(value:Business){if(!stored||!key.current||running.current)throw new Error("Shop locked or busy");running.current=true;const g=generation.current;try{const next=await saveShop(stored,key.current,value);if(g===generation.current){setStored(next);setShop(value);}}finally{running.current=false;}}
  async function maintenance(action:"restore"|"change"|"recover"){if(running.current)return;running.current=true;setBusy(true);setError("");const g=generation.current;try{
  if(action==="restore"){if(!backupFile||stored)throw Error();const b=await (scoped?accountShopStorage(accountId!).inspectBackup(backupFile,secret):inspectShopBackup(backupFile,secret));validate(b.value);if(g!==generation.current)return;const next=await restoreShop(b.snapshot,b.key,null,validate);setStored(next);if(g===generation.current)lock();}
  else{if(!stored||newPassword!==newConfirm)throw Error();const envelope=await changeShopPassword(stored.envelope,secret,newPassword,action==="recover");const k=await unlockShop(envelope,newPassword);if(g!==generation.current)return;const next=await replaceEnvelope(stored,envelope,k);if(g===generation.current){setStored(next);lock();}}
@@ -42,7 +50,7 @@ function ShopSession({language="ta",accountId}:ShopProps){
  const field="w-full rounded-lg border bg-transparent p-3";
  return <section className="space-y-4 p-4"><h2 className="text-xl font-semibold">{t("நம்ம கடை","Our Shop")}</h2>
  {error&&<p role="alert">{error==="input"?t("பெயர், குறைந்தது 12 எழுத்துகள் கொண்ட பொருந்தும் கடவுச்சொற்கள் தேவை.","Enter a name and matching passwords of at least 12 characters."):t("திறக்க அல்லது சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.","Unable to open or save. Please retry.")}</p>}
- {!ready?<p>{error==="storage"?t("சேமிப்பகத்தைத் திறக்க முடியவில்லை. பக்கத்தை மீண்டும் ஏற்றவும்.","Storage unavailable. Reload the page to retry."):t("சேமிப்பகம் திறக்கப்படுகிறது…","Opening storage…")}</p>:shop?<><div className="flex justify-between"><strong>{shop.name}</strong><button onClick={()=>{if(!recovery||window.confirm(t("மீட்புச் சாவியைச் சேமித்துவிட்டீர்களா?","Have you saved the recovery key?")))lock();}}>{t("பூட்டு","Lock")}</button></div>{recovery?<div className="space-y-3"><h3>{t("மீட்புச் சாவி","Recovery key")}</h3><p>{t("இந்தச் சாவியைப் பாதுகாப்பாக எழுதி வைக்கவும். கடவுச்சொல்லும் சாவியும் தொலைந்தால் தரவை மீட்க முடியாது.","Save this key securely. Losing both password and key prevents recovery.")}</p><code className="block break-all select-all">{recovery}</code><button className={field} onClick={()=>setRecovery("")}>{t("சேமித்துவிட்டேன்","I have saved it")}</button></div>:<><OurShopLedger business={shop} save={save} language={language}/><button className={field} onClick={download}>{t("மறையாக்கப்பட்ட காப்புநகல்","Download encrypted backup")}</button></>}</>:<form onSubmit={submit} className="space-y-3">
+ {!ready?<p>{error==="storage"?t("சேமிப்பகத்தைத் திறக்க முடியவில்லை. பக்கத்தை மீண்டும் ஏற்றவும்.","Storage unavailable. Reload the page to retry."):t("சேமிப்பகம் திறக்கப்படுகிறது…","Opening storage…")}</p>:shop?<><div className="flex justify-between"><strong>{shop.name}</strong><button onClick={()=>{if(!recovery||window.confirm(t("மீட்புச் சாவியைச் சேமித்துவிட்டீர்களா?","Have you saved the recovery key?")))lock();}}>{t("பூட்டு","Lock")}</button></div>{recovery?<div className="space-y-3"><h3>{t("மீட்புச் சாவி","Recovery key")}</h3><p>{t("இந்தச் சாவியைப் பாதுகாப்பாக எழுதி வைக்கவும். கடவுச்சொல்லும் சாவியும் தொலைந்தால் தரவை மீட்க முடியாது.","Save this key securely. Losing both password and key prevents recovery.")}</p><code className="block break-all select-all">{recovery}</code><button className={field} onClick={()=>setRecovery("")}>{t("சேமித்துவிட்டேன்","I have saved it")}</button></div>:<>{mode==="pos"&&scoped?<><OurShopPOS business={shop} save={save} language={language} onPendingChanges={onPendingChanges}/><details className="rounded-lg border p-3"><summary>{t("சரக்கிருப்பு, கொள்முதல், வாடிக்கையாளர்கள் மற்றும் பதிவேடு","Inventory, purchases, customers and shop ledger")}</summary><OurShopLedger business={shop} save={save} language={language}/></details></>:<OurShopLedger business={shop} save={save} language={language}/>}<button className={field} onClick={download}>{t("மறையாக்கப்பட்ட காப்புநகல்","Download encrypted backup")}</button></>}</>:<form onSubmit={submit} className="space-y-3">
  {!stored&&<label className="block">{t("கடையின் பெயர்","Shop name")}<input className={field} required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>}
  <label className="block">{t("கடவுச்சொல்","Password")}<input className={field} type="password" required autoComplete={stored?"current-password":"new-password"} minLength={stored?1:12} value={password} onChange={e=>setPassword(e.target.value)}/></label>
  {!stored&&<label className="block">{t("கடவுச்சொல்லை உறுதிப்படுத்தவும்","Confirm password")}<input className={field} type="password" required minLength={12} autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>}

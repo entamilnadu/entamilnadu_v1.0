@@ -35,4 +35,10 @@ assert.equal(resolveFeatureFlags({instantApps:false,publicToolApi:true,publicToo
 assert.equal(resolveFeatureFlags({instantApps:false,publicToolApi:true,publicToolMcp:true}).publicToolMcp,false);
 assert.equal(resolveFeatureFlags({instantApps:true,publicToolApi:true,publicToolMcp:true}).publicToolApi,true);
 assert.equal(resolveFeatureFlags({instantApps:true,publicToolApi:true,publicToolMcp:true}).publicToolMcp,true);
+assert.equal(resolveFeatureFlags(null).pos,false);
+assert.equal(resolveFeatureFlags({pos:true,ourShop:true,instantApps:true,login:false,myDesktop:true}).pos,false);
+assert.equal(resolveFeatureFlags({pos:true,ourShop:false,instantApps:true,login:true,myDesktop:true}).pos,false);
+assert.equal(resolveFeatureFlags({pos:true,ourShop:true,instantApps:false,login:true,myDesktop:true}).pos,false);
+assert.equal(resolveFeatureFlags({pos:true,ourShop:true,instantApps:true,login:true,myDesktop:false}).pos,false);
+assert.equal(resolveFeatureFlags({pos:true,ourShop:true,instantApps:true,login:true,myDesktop:true}).pos,true);
 console.log("Feature policy regression tests passed");
