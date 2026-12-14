@@ -42,6 +42,8 @@ async function main(){
  await assert.rejects(prepareApprovedWasm("account",manifest,[],abort.signal,options),/not approved/);
  assert.equal(workers,0);
  await assert.rejects(prepareApprovedWasm("account",{...manifest,format:"artifact"},[manifest],abort.signal,options),/not approved/);
+ await assert.rejects(prepareApprovedWasm("account",{...manifest,label:"Replaced executable"},[manifest],abort.signal,options),/not approved/);
+ await assert.rejects(prepareApprovedWasm("account",{...manifest,url:manifest.url.replace("owner/model","another/model")},[manifest],abort.signal,options),/not approved/);
  assert.equal(workers,0);
  const session=await prepareApprovedWasm("account",manifest,[manifest],abort.signal,options);
  assert.equal(session.isOpen(),true);
@@ -59,6 +61,17 @@ async function main(){
  const before=terminated;
  await assert.rejects(prepareApprovedWasm("account",manifest,[manifest],new AbortController().signal,{...options,workerFactory:()=>new SilentWorker() as unknown as Worker,timeoutMs:20}),/timed out|closed/);
  assert.equal(terminated,before+1);
+ // A cancellation after worker initialization must not produce a runnable session.
+ const stopDuringInit=new AbortController();
+ let sawInit:()=>void=()=>{},releaseInit:()=>void=()=>{};
+ const started=new Promise<void>(resolve=>{sawInit=resolve;});
+ const gate=new Promise<void>(resolve=>{releaseInit=resolve;});
+ class DelayedWorker extends FakeWorker{
+  postMessage(m:any){if(m.type==="init"){sawInit();void gate.then(()=>super.postMessage(m));}else super.postMessage(m);}
+ }
+ const late=prepareApprovedWasm("account",manifest,[manifest],stopDuringInit.signal,{...options,workerFactory:()=>new DelayedWorker() as unknown as Worker});
+ await started;stopDuringInit.abort();releaseInit();
+ await assert.rejects(late,/closed|cancelled/);
  console.log("WASM ABI, worker lifecycle, routing isolation and timeout checks passed");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

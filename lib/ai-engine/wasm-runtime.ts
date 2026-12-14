@@ -1,5 +1,5 @@
 import {createBrowserModelRuntime} from "./browser-model-runtime";
-import {readApprovedModels,sameManifest,type ApprovedModel} from "./approved-catalogue";
+import {readApprovedModels,sameApprovedArtifact,type ApprovedModel} from "./approved-catalogue";
 import type {InferenceAdapter} from "./route-policy";
 export interface WasmOfflineSession extends InferenceAdapter<string>{close():void;isOpen():boolean}
 export interface WasmOptions{
@@ -11,7 +11,7 @@ const createWorker=()=>new Worker(new URL("./wasm-inference.worker.ts",import.me
 export async function prepareApprovedWasm(owner:string,manifest:ApprovedModel,approved:readonly ApprovedModel[],signal:AbortSignal,options:WasmOptions={}):Promise<WasmOfflineSession>{
  if(signal.aborted)throw Error("WASM preparation cancelled");
  const entries=readApprovedModels(approved);
- const entry=entries.find(m=>sameManifest(m,manifest)&&m.format===manifest.format&&m.url===manifest.url);
+ const entry=entries.find(m=>sameApprovedArtifact(m,manifest));
  if(!entry||entry.format!=="wasm-abi-v1"||entry.runtime!=="wasm")throw Error("Model not approved for WASM execution");
  const bytes=await (options.bytesReader??createBrowserModelRuntime(owner,entries)).readVerified(entry);
  if(signal.aborted)throw Error("WASM preparation cancelled");
