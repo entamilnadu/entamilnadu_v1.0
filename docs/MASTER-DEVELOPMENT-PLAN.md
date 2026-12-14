@@ -370,3 +370,9 @@ No workstream is complete solely because code, contracts, unit tests or CI exist
 - Added a Tamil/English date-scoped cash drawer close-out panel to the existing account-isolated POS. Operators enter opening float and physically counted closing cash; expected cash is derived from the existing shared ledger's cash movements for that date, including sales/receipts, purchases/payments, expenses and recorded cash refunds.
 - Displays expected cash, counted cash and variance, with an optional bilingual plain-text close-out export. The workflow is read-only and does not post ledger entries or persist a close record; it is not payment-provider verification or statutory accounting. Export is unencrypted and requires confirmation.
 - Added POS regression coverage for balanced and short cash close-outs, date isolation, paise parsing, invalid dates and safe-integer overflow. No feature gate or payment integration changed. Live drawer/browser acceptance remains open.
+
+
+## 2026-12-15 — W05 encrypted POS cash close history
+- Added append-only cash-close snapshots to the existing encrypted, account-isolated Shop payload. Each record captures a UUID, close timestamp, opening/counting amounts, expected cash, variance, ledger movement and transaction counts. It never posts a journal entry or mutates stock, dues or cashbook.
+- Added a 500-record bound, duplicate-ID rejection, calculation-invariant validation on Shop open/restore, latest-ten bilingual history display and inclusion in the existing ciphertext-only backup. The optional field preserves compatibility with existing Shop records.
+- POS regressions cover ledger immutability, duplicate/tampered record rejection, encrypted IndexedDB persistence and backup recovery. This is not a server-authorized cashier signature, provider settlement proof or statutory account close; browser acceptance and staff roles remain open.
