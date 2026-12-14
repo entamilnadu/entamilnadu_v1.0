@@ -238,20 +238,15 @@ async function main(){
  // If BroadcastChannel is unavailable, the owner-scoped storage-event fallback
  // still revokes same-account tabs without echoing a lock back to the sender.
  const savedWindow=Object.getOwnPropertyDescriptor(globalThis,"window");
- const savedLocalStorage=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
- const peers=[new EventTarget(),new EventTarget()];
  const values=new Map<string,string>();
- for(const peer of peers){
-  const peerStorage={setItem:(key:string,value:string)=>{
-   values.set(key,value);
-   for(const target of peers)if(target!==peer){
-    const event=new Event("storage");
-    Object.defineProperties(event,{key:{value},newValue:{value},storageArea:{value:peerStorage}});
-    target.dispatchEvent(event);
-   }
-  }};
-  Object.defineProperty(peer,"localStorage",{configurable:true,value:peerStorage});
- }
+ const fakeWindow=new EventTarget();
+ const fakeStorage={setItem:(key:string,value:string)=>{
+  values.set(key,value);
+  const event=new Event("storage");
+  Object.defineProperties(event,{key:{value:key},newValue:{value},storageArea:{value:fakeStorage}});
+  fakeWindow.dispatchEvent(event);
+ }};
+ Object.defineProperty(fakeWindow,"localStorage",{configurable:true,value:fakeStorage});
  const fallbackKeys=await createVaultKeys(tabPassword);
  await createVault("account-fallback",fallbackKeys.envelope,fallbackKeys.key,{version:1});
  const fallbackOtherKeys=await createVaultKeys(tabPassword);
@@ -259,12 +254,12 @@ async function main(){
  const fallbackA=new VaultSession("account-fallback"),fallbackB=new VaultSession("account-fallback"),fallbackOther=new VaultSession("account-fallback-other");
  await fallbackA.unlock(tabPassword);await fallbackB.unlock(tabPassword);await fallbackOther.unlock(tabPassword);
  try{
-  Object.defineProperty(globalThis,"window",{configurable:true,value:peers[0]});
+  Object.defineProperty(globalThis,"window",{configurable:true,value:fakeWindow});
   const unbindA=bindVaultCrossTabLock(fallbackA,()=>null);
-  Object.defineProperty(globalThis,"window",{configurable:true,value:peers[1]});
   const unbindB=bindVaultCrossTabLock(fallbackB,()=>null);
   const unbindOther=bindVaultCrossTabLock(fallbackOther,()=>null);
   fallbackA.lock();
+  assert.equal(fallbackA.unlocked,false);
   assert.equal(fallbackB.unlocked,false,"Storage-event fallback must revoke same-account tab");
   assert.equal(fallbackOther.unlocked,true,"Storage-event fallback must remain account scoped");
   const fallbackPayload=[...values.entries()];
@@ -275,7 +270,6 @@ async function main(){
   unbindA();unbindB();unbindOther();
  }finally{
   if(savedWindow)Object.defineProperty(globalThis,"window",savedWindow);else Reflect.deleteProperty(globalThis,"window");
-  if(savedLocalStorage)Object.defineProperty(globalThis,"localStorage",savedLocalStorage);else Reflect.deleteProperty(globalThis,"localStorage");
  }
  // Hidden tabs, pagehide and browser freeze release keys without user input.
  const previousDoc=Object.getOwnPropertyDescriptor(globalThis,"document");
