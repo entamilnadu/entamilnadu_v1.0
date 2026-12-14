@@ -41,7 +41,8 @@ export function bindVaultLock(session:VaultSession,onLock:()=>void){
  const lock=()=>{session.lock();onLock();};
  const visibility=()=>{if(document.visibilityState!=="visible")lock();};
  const activity=()=>session.touch();
- const timer=window.setInterval(()=>{if(!session.unlocked)onLock();},1000);
+ let wasUnlocked=session.unlocked;
+ const timer=window.setInterval(()=>{const unlocked=session.unlocked;if(wasUnlocked&&!unlocked)onLock();wasUnlocked=unlocked;},250);
  document.addEventListener("visibilitychange",visibility);
  window.addEventListener("pagehide",lock);
  window.addEventListener("pointerdown",activity);

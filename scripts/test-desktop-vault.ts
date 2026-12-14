@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import "fake-indexeddb/auto";
+import {webcrypto} from "node:crypto";
+import {createVaultKeys,unlockVault,changeVaultPassword} from "../lib/desktop-vault/crypto";
+import {createVault,loadVault,saveVault,readVault,restoreVault,replaceVaultEnvelope} from "../lib/desktop-vault/storage";
+import {VaultSession} from "../lib/desktop-vault/session";
+if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
+async function main(){
+ const password="test-password-123",nextPassword="new-password-456";
+ const {key,envelope,recoveryKey}=await createVaultKeys(password);
+ const initial=await createVault("account-a",envelope,key,{note:"private"});
+ assert.equal(await readVault("account-b"),null);
+ await assert.rejects(loadVault("account-b",initial,key));
+ await assert.rejects(unlockVault(envelope,"incorrect"));
+ assert.deepEqual(await loadVault("account-a",initial,await unlockVault(envelope,password)),{note:"private"});
+ await assert.rejects(loadVault("account-a",{...initial,revision:2},key));
+ const updated=await saveVault("account-a",initial,key,{note:"updated"});
+ await assert.rejects(saveVault("account-a",initial,key,{}));
+ const rotated=await changeVaultPassword(envelope,recoveryKey,nextPassword,true);
+ const replaced=await replaceVaultEnvelope("account-a",updated,rotated,key);
+ await assert.rejects(unlockVault(replaced.envelope,password));
+ assert.deepEqual(await loadVault("account-a",replaced,await unlockVault(rotated,nextPassword)),{note:"updated"});
+ await assert.rejects(restoreVault("account-b",initial,key,null,()=>{}));
+ await assert.rejects(restoreVault("account-a",initial,key,replaced.revision,()=>{throw Error("invalid");}));
+ const restored=await restoreVault("account-a",initial,key,replaced.revision,()=>{});
+ assert.ok(restored.revision>replaced.revision);
+ assert.deepEqual(await loadVault("account-a",restored,key),{note:"private"});
+ const session=new VaultSession("account-a");
+ const pending=session.unlock(password);session.lock();await assert.rejects(pending);
+ assert.equal(session.unlocked,false);
+ await session.unlock(password);await session.save({note:"session"});session.lock();
+ await assert.rejects(session.save({}));
+ const expiring=new VaultSession("account-a",0);await expiring.unlock(password);assert.equal(expiring.unlocked,false);
+ console.log("Desktop vault regression checks passed");
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});
