@@ -11,6 +11,8 @@ export const cloudRequestSchema=z.object({
 export type CloudRequest=z.infer<typeof cloudRequestSchema>;
 export const CLOUD_BODY_LIMIT=8192;
 export const CLOUD_STREAM_LIMIT=256*1024; // transport ceiling, even for malformed/non-text SSE
+export const CLOUD_IDLE_TIMEOUT_MS=15000;
+export const CLOUD_TOTAL_TIMEOUT_MS=45000;
 const CLOUD_EVENT_LIMIT=8192;
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Cookie, Origin"};
 const json=(error:string,status:number)=>Response.json({error},{status,headers});
@@ -100,16 +102,26 @@ export async function handleCloudInference(req:Request,dependencies:CloudDepende
  * actual upstream inference signal. No provider error messages or raw malformed
  * events are stored or returned as a completed response.
  */
-export function relayCloudEvents(source:ReadableStream<Uint8Array>,upstream:AbortController,onFinish:()=>void=()=>{}){
+export function relayCloudEvents(source:ReadableStream<Uint8Array>,upstream:AbortController,onFinish:()=>void=()=>{},
+ limits:{idleMs?:number;totalMs?:number}={}){
  const reader=source.getReader();
  const decoder=new TextDecoder("utf-8",{fatal:true});
  const encoder=new TextEncoder();
  const validate=createCloudStreamDecoder();
  let stopped=false,cleaned=false,total=0,pending="";
+ let idleTimer:ReturnType<typeof setTimeout>|null=null;
+ let deadlineTimer:ReturnType<typeof setTimeout>|null=null;
+ const idleMs=limits.idleMs??CLOUD_IDLE_TIMEOUT_MS;
+ const totalMs=limits.totalMs??CLOUD_TOTAL_TIMEOUT_MS;
+ const clearTimers=()=>{
+  if(idleTimer!==null){clearTimeout(idleTimer);idleTimer=null;}
+  if(deadlineTimer!==null){clearTimeout(deadlineTimer);deadlineTimer=null;}
+ };
  let streamController:ReadableStreamDefaultController<Uint8Array>|null=null;
  const cleanup=()=>{
   if(cleaned)return;
   cleaned=true;
+  clearTimers();
   upstream.signal.removeEventListener("abort",onAbort);
   onFinish();
  };
@@ -149,6 +161,18 @@ export function relayCloudEvents(source:ReadableStream<Uint8Array>,upstream:Abor
    if(upstream.signal.aborted){onAbort();return;}
    upstream.signal.addEventListener("abort",onAbort,{once:true});
    if(upstream.signal.aborted){onAbort();return;}
+   // A provider can return HTTP 200 but never finish its SSE stream.
+   // Both limits also cover a provider which slowly trickles bytes forever.
+   const bounded=(value:number)=>Number.isSafeInteger(value)&&value>0&&value<=120000;
+   if(!bounded(idleMs)||!bounded(totalMs)){
+    onAbort();return;
+   }
+   const resetIdle=()=>{
+    if(idleTimer!==null)clearTimeout(idleTimer);
+    idleTimer=setTimeout(onAbort,idleMs);
+   };
+   resetIdle();
+   deadlineTimer=setTimeout(onAbort,totalMs);
    void (async()=>{
     try{
      let finished=false;
@@ -156,6 +180,7 @@ export function relayCloudEvents(source:ReadableStream<Uint8Array>,upstream:Abor
       const next=await reader.read();
       if(next.done)break;
       if(!(next.value instanceof Uint8Array))throw Error("Invalid provider stream");
+      resetIdle();
       total+=next.value.byteLength;
       if(total>CLOUD_STREAM_LIMIT)throw Error("Cloud stream exceeded limit");
       pending+=decoder.decode(next.value,{stream:true});
@@ -214,4 +239,46 @@ export function createCloudStreamDecoder(){
   }
   return {text,done:finished};
  }};
+}
+
+/** A bounded client reader for the verified Cloud SSE stream. No partial output
+ * may be committed after a mode/account change or an aborted request.
+ * It never stores prompt text or results outside the caller's in-memory UI.
+ */
+export async function readCloudAnswer(body:ReadableStream<Uint8Array>,signal:AbortSignal,
+ onPartial:(text:string)=>void=()=>{}):Promise<string>{
+ if(signal.aborted)throw Error("Cloud request cancelled");
+ const reader=body.getReader();
+ const decoder=new TextDecoder("utf-8",{fatal:true});
+ const events=createCloudStreamDecoder();
+ let answer="",done=false;
+ const cancel=()=>{void reader.cancel().catch(()=>{});};
+ signal.addEventListener("abort",cancel,{once:true});
+ try{
+  for(;;){
+   if(signal.aborted)throw Error("Cloud request cancelled");
+   const next=await reader.read();
+   if(signal.aborted)throw Error("Cloud request cancelled");
+   if(next.done)break;
+   if(!(next.value instanceof Uint8Array))throw Error("Invalid Cloud stream");
+   const part=events.push(decoder.decode(next.value,{stream:true}));
+   answer+=part.text;
+   done=part.done;
+   if(part.text&&!signal.aborted)onPartial(answer);
+   if(done)break;
+  }
+  if(!done){
+   const part=events.push(decoder.decode());
+   answer+=part.text;
+   done=part.done;
+   if(part.text&&!signal.aborted)onPartial(answer);
+  }
+  if(signal.aborted)throw Error("Cloud request cancelled");
+  if(!done||!answer.trim())throw Error("Incomplete Cloud response");
+  return answer;
+ }finally{
+  signal.removeEventListener("abort",cancel);
+  if(!done||signal.aborted)await reader.cancel().catch(()=>{});
+  reader.releaseLock();
+ }
 }

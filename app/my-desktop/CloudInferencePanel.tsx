@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {createCloudStreamDecoder} from "@/lib/ai-engine/cloud-inference";
+import {readCloudAnswer} from "@/lib/ai-engine/cloud-inference";
 import type {EngineMode} from "@/lib/ai-engine/route-policy";
 
 /** Nothing is sent until Cloud mode, an explicit checkbox and a second confirmation.
@@ -37,41 +37,23 @@ export default function CloudInferencePanel({owner,language,mode,enabled}:{owner
  },[]);
  async function run(){
   if(!available||busy||!consented||!input.trim())return;
+  const submittedPrompt=input,submittedRegister=register,requestEpoch=generation.current;
   const agreed=window.confirm(tr(
    "இந்தக் கோரிக்கை உங்கள் சாதனத்தை விட்டு வெளியேறி, எங்கள் சேவையகத்திலிருந்து அங்கீகரிக்கப்பட்ட மூன்றாம் தரப்பு AI வழங்குநருக்கு அனுப்பப்படும். தனிப்பட்ட தகவலைப் பகிர விரும்புகிறீர்களா?",
    "Your prompt will leave this device and be transmitted by our server to a configured third-party AI provider. Do you consent to sending this specific prompt?"
   ));
   setConsented(false);
-  if(!agreed)return;
+  if(!agreed||!available||requestEpoch!==generation.current)return;
   const job=new AbortController();active.current?.abort();active.current=job;
   const requestId=++generation.current;
   setAnswer("");setError("");setBusy(true);
   try{
-   const response=await fetch("/api/ai/infer",{method:"POST",credentials:"same-origin",cache:"no-store",signal:job.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"Cloud",sensitivity:"private",consent:true,prompt:input,register})});
+   const response=await fetch("/api/ai/infer",{method:"POST",credentials:"same-origin",cache:"no-store",signal:job.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"Cloud",sensitivity:"private",consent:true,prompt:submittedPrompt,register:submittedRegister})});
    if(!response.ok||!response.body)throw Error(response.status===429?"quota":response.status===503?"unavailable":"rejected");
-   const reader=response.body.getReader();
-   const decoder=new TextDecoder("utf-8",{fatal:true});
-   const events=createCloudStreamDecoder();
-   let text="",done=false;
-   try{
-    while(!done){
-     const next=await reader.read();
-     if(next.done)break;
-     if(job.signal.aborted||generation.current!==requestId)throw Error("cancelled");
-     const chunk=events.push(decoder.decode(next.value,{stream:true}));
-     text+=chunk.text;done=chunk.done;
-     setAnswer(text);
-    }
-    if(!done){
-     const final=events.push(decoder.decode());text+=final.text;done=final.done;
-    }
-    if(!done&&!job.signal.aborted)throw Error("incomplete");
-    if(!text.trim())throw Error("empty");
-    if(!job.signal.aborted&&generation.current===requestId)setAnswer(text);
-   }finally{
-    if(!done)void reader.cancel().catch(()=>{});
-    reader.releaseLock();
-   }
+   const text=await readCloudAnswer(response.body,job.signal,partial=>{
+    if(!job.signal.aborted&&generation.current===requestId)setAnswer(partial);
+   });
+   if(!job.signal.aborted&&generation.current===requestId)setAnswer(text);
   }catch(e){
    if(!job.signal.aborted&&generation.current===requestId){
     setAnswer("");

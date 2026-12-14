@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {handleCloudInference,cloudRequestSchema,createCloudStreamDecoder,relayCloudEvents,CLOUD_STREAM_LIMIT,type CloudDependencies} from "../lib/ai-engine/cloud-inference";
+import {handleCloudInference,cloudRequestSchema,createCloudStreamDecoder,relayCloudEvents,readCloudAnswer,CLOUD_STREAM_LIMIT,type CloudDependencies} from "../lib/ai-engine/cloud-inference";
 import {checkRateLimit} from "../lib/rate-limit";
 import {streamAI} from "../lib/orchestrator";
 import {decideRoute} from "../lib/ai-engine/route-policy";
@@ -148,6 +148,55 @@ async function main(){
  const overLimit=new ReadableStream<Uint8Array>({start(c){c.enqueue(new Uint8Array(CLOUD_STREAM_LIMIT+1));c.close();}});
  const oversized=relayCloudEvents(overLimit,new AbortController());
  await assert.rejects(new Response(oversized).text(),/Cloud stream interrupted/);
+
+ // Browser reader consumes split Tamil UTF-8, emits only active-request text,
+ // and rejects incomplete, malformed, empty and cancelled streams.
+ const bytes=new TextEncoder().encode(providerEvents+doneEvent);
+ const chunks=new ReadableStream<Uint8Array>({start(c){
+  for(const byte of bytes)c.enqueue(Uint8Array.of(byte));
+  c.close();
+ }});
+ const updates:string[]=[];
+ assert.equal(await readCloudAnswer(chunks,new AbortController().signal,part=>updates.push(part)),"வணக்கம்");
+ assert.deepEqual(updates,["வணக்கம்"]);
+ await assert.rejects(readCloudAnswer(stream(providerEvents),new AbortController().signal),/Incomplete/);
+ await assert.rejects(readCloudAnswer(stream(doneEvent),new AbortController().signal),/Incomplete/);
+ await assert.rejects(readCloudAnswer(stream('data: {"error":"SECRET"}\n\n'),new AbortController().signal),/provider error/);
+ const preAborted=new AbortController();preAborted.abort();
+ await assert.rejects(readCloudAnswer(stream(providerEvents,doneEvent),preAborted.signal),/cancelled/);
+ let cancelledBody=false,waitingRead=false;
+ const hanging=new ReadableStream<Uint8Array>({
+  pull(){waitingRead=true;return new Promise<void>(()=>{});},
+  cancel(){cancelledBody=true;}
+ });
+ const abortReader=new AbortController();
+ const blocked=readCloudAnswer(hanging,abortReader.signal);
+ await Promise.resolve();
+ assert.equal(waitingRead,true);
+ abortReader.abort();
+ await assert.rejects(blocked,/cancelled/);
+ assert.equal(cancelledBody,true);
+ // Idle time and absolute response deadline terminate a hung upstream stream.
+ let idleCancelled=false;
+ const idleSource=new ReadableStream<Uint8Array>({
+  pull(){return new Promise<void>(()=>{});},
+  cancel(){idleCancelled=true;}
+ });
+ const idleController=new AbortController();
+ const idleRelay=relayCloudEvents(idleSource,idleController,()=>{},{idleMs:10,totalMs:60});
+ await assert.rejects(new Response(idleRelay).text(),/cancelled/);
+ assert.equal(idleController.signal.aborted,true);
+ assert.equal(idleCancelled,true);
+ let absoluteCancelled=false;
+ const trickle=new ReadableStream<Uint8Array>({
+  pull(controller){controller.enqueue(new TextEncoder().encode(": heartbeat\n\n"));return new Promise<void>(()=>{});},
+  cancel(){absoluteCancelled=true;}
+ });
+ const totalController=new AbortController();
+ const totalRelay=relayCloudEvents(trickle,totalController,()=>{},{idleMs:200,totalMs:10});
+ await assert.rejects(new Response(totalRelay).text(),/cancelled/);
+ assert.equal(totalController.signal.aborted,true);
+ assert.equal(absoluteCancelled,true);
 
  const beforeUrl=process.env.UPSTASH_REDIS_REST_URL,beforeToken=process.env.UPSTASH_REDIS_REST_TOKEN,previousFetch=globalThis.fetch;
  try{
