@@ -5,6 +5,7 @@ import {createAdminClient} from "@/lib/supabase/admin";
 import {checkRateLimit} from "@/lib/rate-limit";
 import {PeerReplayGuard} from "@/lib/my-connect/replay-guard";
 import {verifyPeerSignalEnvelope,peerSignalAckSchema,peerSignalSendSchema} from "@/lib/my-connect/signaling";
+import {isPeerInboxAtCapacity} from "@/lib/my-connect/signaling-limits";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","Vary":"Cookie"};
@@ -55,6 +56,9 @@ export async function POST(req:Request){
  if(sender.error||target.error)return reply({error:"Peer identity registry unavailable."},503);
  if(!sender.data)return reply({error:"Register this account's peer identity first."},409);
  if(!target.data)return reply({error:"Recipient has no registered My Connect identity."},404);
+ const pending=await auth.admin.from("connect_peer_signals").select("id",{count:"exact",head:true}).eq("to_user_id",recipientId).gt("expires_at",new Date().toISOString());
+ if(pending.error)return reply({error:"Could not check recipient signaling capacity."},503);
+ if(isPeerInboxAtCapacity(pending.count??0))return reply({error:"Recipient signaling inbox is full. Ask them to open My Connect and clear pending signals."},429);
  if(sender.data.fingerprint!==envelope.payload.fingerprint)return reply({error:"Signed identity does not match the account registry."},403);
  if(!(await verifyPeerSignalEnvelope(sender.data.public_key,sender.data.fingerprint,auth.user.id,envelope,new PeerReplayGuard())))return reply({error:"Invalid, expired or replayed peer signal."},400);
  const expiresAt=new Date(Date.now()+120000).toISOString();

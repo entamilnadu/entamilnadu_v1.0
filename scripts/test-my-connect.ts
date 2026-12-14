@@ -4,6 +4,7 @@ import {createVaultKeys} from "../lib/desktop-vault/crypto";
 import {ensurePeerIdentity,signPeerEnvelope,verifyPeerEnvelope,clearPeerIdentity} from "../lib/my-connect/peer-identity";
 import {PeerReplayGuard,verifyAndAcceptPeerEnvelope} from "../lib/my-connect/replay-guard";
 import {peerSignalBodySchema,peerSignalEnvelopeSchema,verifyPeerSignalEnvelope} from "../lib/my-connect/signaling";
+import {MAX_PENDING_PEER_SIGNALS_PER_RECIPIENT,isPeerInboxAtCapacity} from "../lib/my-connect/signaling-limits";
 async function main(){
  const ownerA="11111111-1111-4111-8111-111111111111",ownerB="22222222-2222-4222-8222-222222222222";
  const vaultA=await createVaultKeys("my-connect-test-password-a"),vaultB=await createVaultKeys("my-connect-test-password-b");
@@ -44,6 +45,12 @@ async function main(){
  assert.equal(peerSignalEnvelopeSchema.safeParse({...offer,payload:{...offer.payload,body:{type:"ice",callId:"123e4567-e89b-42d3-a456-426614174099",candidate:"x".repeat(4097),sdpMid:null,sdpMLineIndex:0}}}).success,false);
  assert.equal(peerSignalEnvelopeSchema.safeParse({...offer,payload:{...offer.payload,body:{type:"ping",extra:"unexpected"}}}).success,false);
  assert.equal(peerSignalEnvelopeSchema.safeParse({...offer,signature:"not-a-signature"}).success,false);
+ assert.equal(MAX_PENDING_PEER_SIGNALS_PER_RECIPIENT,50);
+ assert.equal(isPeerInboxAtCapacity(0),false);
+ assert.equal(isPeerInboxAtCapacity(49),false);
+ assert.equal(isPeerInboxAtCapacity(50),true);
+ assert.equal(isPeerInboxAtCapacity(51),true);
+ assert.equal(isPeerInboxAtCapacity(Number.NaN),true,"Invalid capacity counts fail closed");
  const otherKey=await createVaultKeys("my-connect-wrong-vault-password");
  await assert.rejects(()=>ensurePeerIdentity(ownerA,otherKey.key,()=>true));
  await assert.rejects(()=>ensurePeerIdentity(ownerA,vaultA.key,()=>false));

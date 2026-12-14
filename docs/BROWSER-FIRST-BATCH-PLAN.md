@@ -250,3 +250,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-14 — W03 signed signaling inbox
 - Added authenticated same-origin My Connect signal send/poll/ack APIs, signed P-256 envelopes, sender registry verification, timestamp/schema bounds, recipient identity checks, duplicate sequence/nonce rejection and two-minute queue expiry. Supabase migration is manual and service-role-only.
 - Added Tamil/English signed ping/pong connection test UI after the account identity is registered. No chat or media content is sent by this UI. Offer/answer/ICE/hangup payload schemas are bounded for a later WebRTC phase; no WebRTC is claimed. B07.01–02 advanced, not complete. Flags remain OFF.
+
+
+## 2026-12-15 — W03 recipient inbox admission guard
+- Added a best-effort cap of 50 unexpired queued signaling rows per recipient, checked before accepting a new signed envelope. Added a `(to_user_id, expires_at)` index and deterministic boundary/fail-closed tests.
+- This limits ordinary pending-signal accumulation but is not a concurrency-proof database quota: simultaneous sends can race the count. The two-minute expiry, sender rate limit, signature verification and recipient acknowledgment remain in place. No migration applied; the index is included in the existing manual signaling migration. No WebRTC/media or feature-gate change.

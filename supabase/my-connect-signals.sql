@@ -18,3 +18,5 @@ alter table public.connect_peer_signals enable row level security;
 revoke all on public.connect_peer_signals from anon,authenticated;
 grant select,insert,delete on public.connect_peer_signals to service_role;
 comment on table public.connect_peer_signals is 'Two-minute, signed My Connect signaling envelopes only. Not a chat/history store. Service-role API access only.';
+-- Supports bounded recipient-inbox admission checks without scanning all pending envelopes.
+create index if not exists connect_peer_signals_recipient_expiry_idx on public.connect_peer_signals(to_user_id,expires_at);

@@ -572,3 +572,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Reused the existing account-vault encrypted P-256 peer identity, server public-key registry, signature canonicalization and replay guard. Added an authenticated same-origin signaling inbox with signed ping/pong and bounded offer/answer/ICE/hangup envelope contracts. Server validates sender account, registered fingerprint, signature, timestamp, payload schema and recipient registration; unique sender sequence/nonce constraints reject duplicate submissions.
 - Signaling rows are service-role-only, have a two-minute expiry and are deleted after recipient acknowledgment or on expired-inbox cleanup. No chat content, private key, SDP/media or message history is persisted by the current UI; current UI only exercises ping/pong. The API contract accepts bounded WebRTC signaling envelopes for the next client phase, but no WebRTC call is claimed.
 - Added a manual Supabase migration, bilingual account-ID ping/pong UI, fingerprint comparison warning and deterministic signature/replay/schema tests. My Connect flags and Desktop vault preview remain default OFF; migration is not applied. Live two-account browser test and WebRTC/ICE/TURN/media remain pending.
+
+
+## 2026-12-15 — W03 recipient inbox admission guard
+- Added a best-effort 50-row unexpired recipient inbox ceiling before queuing a signed My Connect signal, with a recipient/expiry index and deterministic tests for below-limit, at-limit, over-limit and invalid counts.
+- The ceiling is read-before-insert and can be exceeded briefly by concurrent senders; it is not represented as a strict DB quota. No migration applied, flags enabled, WebRTC/media or deployment.
