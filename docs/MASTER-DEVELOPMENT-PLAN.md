@@ -363,3 +363,10 @@ No workstream is complete solely because code, contracts, unit tests or CI exist
 ## 2026-12-14 — W03 signed short-lived signaling
 - Added an authenticated, same-origin, bounded signaling inbox for signed My Connect envelopes. It checks account identity, registered P-256 fingerprint, signature, freshness, strict signal schema and recipient registration. Database uniqueness blocks replayed sequence/nonce; rows are service-role-only and expire after two minutes.
 - B07.01/B07.02 advanced partially. The bilingual UI currently tests connectivity with signed ping/pong only. Offer/answer/ICE/hangup envelope validation is prepared, but WebRTC negotiation, TURN, calls, messaging, file/screen sharing, live two-account browser acceptance and migration application remain open. No feature flags enabled or deployment initiated.
+
+
+
+## 2026-12-15 — W05 POS cash drawer reconciliation
+- Added a Tamil/English date-scoped cash drawer close-out panel to the existing account-isolated POS. Operators enter opening float and physically counted closing cash; expected cash is derived from the existing shared ledger's cash movements for that date, including sales/receipts, purchases/payments, expenses and recorded cash refunds.
+- Displays expected cash, counted cash and variance, with an optional bilingual plain-text close-out export. The workflow is read-only and does not post ledger entries or persist a close record; it is not payment-provider verification or statutory accounting. Export is unencrypted and requires confirmation.
+- Added POS regression coverage for balanced and short cash close-outs, date isolation, paise parsing, invalid dates and safe-integer overflow. No feature gate or payment integration changed. Live drawer/browser acceptance remains open.

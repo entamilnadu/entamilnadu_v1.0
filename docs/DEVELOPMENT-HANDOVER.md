@@ -577,3 +577,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W03 recipient inbox admission guard
 - Added a best-effort 50-row unexpired recipient inbox ceiling before queuing a signed My Connect signal, with a recipient/expiry index and deterministic tests for below-limit, at-limit, over-limit and invalid counts.
 - The ceiling is read-before-insert and can be exceeded briefly by concurrent senders; it is not represented as a strict DB quota. No migration applied, flags enabled, WebRTC/media or deployment.
+
+
+
+## 2026-12-15 — W05 POS cash drawer reconciliation
+- Added a Tamil/English read-only daily cash close-out aid in the existing encrypted account-Shop POS. It derives expected drawer cash from opening float plus date-scoped ledger cash movement and compares the operator's counted cash; supports a bilingual plain-text close-out export after explicit unencrypted-export confirmation.
+- It does not mutate the journal, persist close history, verify UPI/bank settlement or claim statutory accounting. Regression tests added for balanced/short variance, date isolation, rupee-to-paise validation, invalid dates and safe-integer overflow. Real drawer/browser acceptance remains pending.

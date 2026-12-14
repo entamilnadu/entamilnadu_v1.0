@@ -37,3 +37,10 @@ Credit-sale returns and GST tax credit notes are deliberately unavailable until 
 
 ### W05 POS refund CI check and corrected cashbook expectation
 - GitHub Actions 49242223831: all existing suites passed up to the new `test:pos`; regression failed at test-pos.ts:97 because its expected cashbook balance ignored two prior **cash purchases totalling 66,000 paise**. Corrected the expectation to -66,000 paise; the refund correctly reverses only the original 5,000-paise cash sale, preserving purchase outflows. Tightened return journal validation to reject supplier-party returns. The code still requires full payment, same product/party, source reference, valid quantity and manual refund acknowledgement. Strict TypeScript and Next build did not run on that failing CI attempt, so new CI must verify. No deployment or feature activation.
+
+
+## Cash drawer reconciliation (operator close-out aid)
+
+- Added a date-scoped cash close-out calculator inside POS. The operator enters opening float and physically counted closing cash; expected cash is opening float plus the existing ledger's net cash movements for that date. Cash sales/receipts, purchases/payments, expenses and recorded cash refunds are included through the shared `summarize` ledger calculation.
+- The result displays expected, counted and variance amounts and can be exported as a bilingual plain-text close-out note. It is a read-only calculation: it does not add ledger transactions, persist a signed close, verify a bank/payment provider, or replace statutory accounting. The downloaded note is unencrypted and requires explicit confirmation.
+- Deterministic tests cover cash movement reconciliation, shortage variance, date isolation, integer-paise parsing, invalid dates and overflow. Live drawer counting and merchant acceptance remain required.

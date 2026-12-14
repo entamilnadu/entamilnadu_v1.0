@@ -255,3 +255,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W03 recipient inbox admission guard
 - Added a best-effort cap of 50 unexpired queued signaling rows per recipient, checked before accepting a new signed envelope. Added a `(to_user_id, expires_at)` index and deterministic boundary/fail-closed tests.
 - This limits ordinary pending-signal accumulation but is not a concurrency-proof database quota: simultaneous sends can race the count. The two-minute expiry, sender rate limit, signature verification and recipient acknowledgment remain in place. No migration applied; the index is included in the existing manual signaling migration. No WebRTC/media or feature-gate change.
+
+
+
+## 2026-12-15 — W05 POS cash drawer reconciliation
+- Added a read-only daily cash close-out aid to the existing POS. The expected drawer balance uses the shared ledger's date-filtered cash movements; the operator supplies opening float and counted closing cash. Difference is displayed as a variance, not posted to the ledger.
+- Added bilingual UI and explicit-confirmation plain-text export, plus tests for balanced/short close-outs, date isolation, currency precision, invalid input and overflow. No persistent close history, payment verification or statutory claim. W05 remains partial.

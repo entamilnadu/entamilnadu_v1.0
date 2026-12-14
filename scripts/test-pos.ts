@@ -5,6 +5,7 @@ import {createShopKeys} from "../lib/our-shop/crypto";
 import {accountShopStorage} from "../lib/our-shop/account-storage";
 import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
 import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
+import {calculateCashReconciliation,parseRupeesToPaise,cashReconciliationText} from "../lib/our-shop/cash-reconciliation";
 import {recordBill} from "../lib/our-shop/billing";
 import {createGstCreditNoteDraft,discardGstCreditNoteDraft,creditNoteDraftText,validateCreditNoteDrafts} from "../lib/our-shop/credit-notes";
 async function main(){
@@ -178,6 +179,31 @@ async function main(){
  assert.equal((await creditBackup.text()).includes("CN-003"),false,"Credit-note draft numbers remain encrypted at rest");
  const creditInspected=await accountC.inspectBackup(creditBackup,"secure-pos-test-password");
  assert.deepEqual(creditInspected.value,afterDiscard.business);
+
+ const closeout=calculateCashReconciliation(returned.business,{date,openingPaise:100000,countedPaise:34000});
+ assert.equal(closeout.cashMovementPaise,-66000);
+ assert.equal(closeout.expectedPaise,34000);
+ assert.equal(closeout.countedPaise,34000);
+ assert.equal(closeout.variancePaise,0);
+ assert.equal(closeout.cashTransactionCount,4);
+ const shortage=calculateCashReconciliation(returned.business,{date,openingPaise:100000,countedPaise:30000});
+ assert.equal(shortage.variancePaise,-4000);
+ const nextDay=calculateCashReconciliation(returned.business,{date:"2026-12-15",openingPaise:100000,countedPaise:100000});
+ assert.equal(nextDay.cashMovementPaise,0);
+ assert.equal(nextDay.expectedPaise,100000);
+ assert.equal(nextDay.cashTransactionCount,0);
+ assert.equal(parseRupeesToPaise("123.45"),12345);
+ assert.equal(parseRupeesToPaise("7"),700);
+ assert.throws(()=>parseRupeesToPaise("-1"),/Invalid/);
+ assert.throws(()=>parseRupeesToPaise("1.001"),/Invalid/);
+ assert.throws(()=>parseRupeesToPaise("1e3"),/Invalid/);
+ assert.throws(()=>parseRupeesToPaise("999999999999.99"),/safe range/);
+ assert.throws(()=>calculateCashReconciliation(returned.business,{date:"2026-02-30",openingPaise:0,countedPaise:0}),/date/);
+ assert.throws(()=>calculateCashReconciliation(returned.business,{date,openingPaise:-1,countedPaise:0}),/amount/);
+ assert.throws(()=>calculateCashReconciliation(returned.business,{date,openingPaise:Number.MAX_SAFE_INTEGER,countedPaise:0}),/safe range/);
+ assert.throws(()=>calculateCashReconciliation(returned.business,{date,openingPaise:0,countedPaise:Number.MAX_SAFE_INTEGER}),/safe range/,"Variance must remain a safe integer even when expected cash is negative");
+ assert.match(cashReconciliationText(closeout,"en"),/not bank-verified/);
+ assert.match(cashReconciliationText(closeout,"ta"),/வங்கி உறுதிப்படுத்தல் அல்ல/);
  console.log("Account-scoped encrypted POS, atomic checkout and refund/stock/credit lifecycle regressions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
