@@ -1,4 +1,5 @@
 import {exportVaultBackup,inspectVaultBackup} from "./backup";
+import {buildCompleteBackup,inspectCompleteBackup} from "./complete-backup";
 import {exportEncryptedAccountDocuments,inspectEncryptedAccountDocuments,importEncryptedAccountDocuments} from "../tamil-docs/account-backup";
 import {unlockVault,createVaultKeys,changeVaultPassword} from "./crypto";
 import {createVault,restoreVault,replaceVaultEnvelope,readVault,loadVault,saveVault,hasAccountDocumentRecords,type VaultSnapshot} from "./storage";
@@ -63,6 +64,21 @@ export class VaultSession {
   return exportVaultBackup(snapshot);
  }
  /** Separate encrypted Tamil Documents archive: the vault snapshot alone omits documents. */
+ /** Single-file account recovery package containing the vault and separately encrypted Tamil Documents. */
+ async exportCompleteBackup(){
+  if(!this.unlocked||!this.snapshot)throw Error("Vault locked");
+  const epoch=this.epoch,revision=this.snapshot.revision;
+  const vault=await this.exportBackup();
+  if(!this.isCurrentEpoch(epoch))throw Error("Session locked during recovery export");
+  const documents=await this.exportDocumentBackup();
+  if(!this.isCurrentEpoch(epoch))throw Error("Session locked during recovery export");
+  const latest=await readVault(this.owner);
+  if(!this.isCurrentEpoch(epoch)||!latest||latest.revision!==revision)
+   throw Error("Vault changed during recovery export; reopen and retry");
+  const bundle=await buildCompleteBackup(this.owner,vault,documents);
+  if(!this.isCurrentEpoch(epoch))throw Error("Session locked during recovery export");
+  return bundle;
+ }
  async exportDocumentBackup(){
   if(!this.unlocked||!this.key)throw Error("Vault locked");
   const epoch=this.epoch,key=this.key;
@@ -84,6 +100,32 @@ export class VaultSession {
    if(!this.isCurrentEpoch(epoch))throw Error("Session locked during document import");
    this.touch();
    return imported;
+  }};
+ }
+ /** Inspect both encrypted components before any write. Existing documents cannot be overwritten. */
+ async prepareCompleteRestore(file:Blob,password:string,validate:(value:unknown)=>void){
+  this.lock();
+  const epoch=this.epoch;
+  const current=await readVault(this.owner);
+  const inspected=await inspectCompleteBackup(this.owner,file,password);
+  validate(inspected.value);
+  if(epoch!==this.epoch)throw Error("Session locked");
+  if(await hasAccountDocumentRecords(this.owner))throw Error("Restore blocked: encrypted documents exist");
+  if(epoch!==this.epoch)throw Error("Session locked");
+  let used=false;
+  return {count:inspected.documents.length,replacesExisting:!!current,commit:async(confirmed:boolean)=>{
+   if(!confirmed||used||epoch!==this.epoch)throw Error("Restore cancelled");
+   used=true;
+   if(await hasAccountDocumentRecords(this.owner))throw Error("Restore blocked: encrypted documents exist");
+   if(epoch!==this.epoch)throw Error("Session locked");
+   await restoreVault(this.owner,inspected.snapshot,inspected.key,current?.revision??null,validate);
+   if(epoch!==this.epoch)throw Error("Session locked during restore");
+   try{
+    return await importEncryptedAccountDocuments(this.owner,inspected.key,()=>epoch===this.epoch,inspected.documents);
+   }catch{
+    // The vault may already have been restored. The encrypted recovery file is still usable.
+    throw Error("Vault restored but document import failed; retry encrypted document import from the original recovery package");
+   }
   }};
  }
  async prepareRestore(file:Blob,password:string,validate:(value:unknown)=>void){

@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {VaultSession,bindVaultLock} from "@/lib/desktop-vault/session";
 import {readVault,hasAccountDocumentRecords} from "@/lib/desktop-vault/storage";
 type Draft=Awaited<ReturnType<VaultSession["prepareInitialization"]>>;
-export default function VaultSettings({owner,language,onDocumentKey}:{owner:string;language:"ta"|"en";onDocumentKey?:(key:CryptoKey|null,session?:VaultSession)=>void}){
+export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDocuments=false}:{owner:string;language:"ta"|"en";onDocumentKey?:(key:CryptoKey|null,session?:VaultSession)=>void;hasUnsavedDocuments?:boolean}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [session]=useState(()=>new VaultSession(owner));
  const [exists,setExists]=useState<boolean|null>(null),[password,setPassword]=useState(""),[confirm,setConfirm]=useState("");
@@ -15,10 +15,13 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
  const [docFile,setDocFile]=useState<File|null>(null);
  const [docDraft,setDocDraft]=useState<Awaited<ReturnType<VaultSession["prepareDocumentImport"]>>|null>(null);
  const [docMessage,setDocMessage]=useState("");
+ const [bundleImporting,setBundleImporting]=useState(false),[bundleFile,setBundleFile]=useState<File|null>(null);
+ const [bundleDraft,setBundleDraft]=useState<Awaited<ReturnType<VaultSession["prepareCompleteRestore"]>>|null>(null);
+ const [bundleMessage,setBundleMessage]=useState("");
  const live=useRef(false),generation=useRef(0);
  useEffect(()=>{
   live.current=true;
-  const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);setRestoreBlocked(false);setDocFile(null);setDocDraft(null);setDocMessage("");});
+  const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);setRestoreBlocked(false);setDocFile(null);setDocDraft(null);setDocMessage("");setBundleImporting(false);setBundleFile(null);setBundleDraft(null);});
   readVault(owner).then(v=>{if(live.current)setExists(!!v);}).catch(()=>{if(live.current)setError(true);});
   return ()=>{live.current=false;generation.current++;detach();onDocumentKey?.(null);};
  },[owner,session]);
@@ -38,6 +41,43 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
   try{const blob=await session.exportBackup();if(!live.current||!session.unlocked)return;
    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="desktop-vault-encrypted.json";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch{if(live.current)setError(true);}
+ }
+ async function downloadComplete(){
+  if(busy||hasUnsavedDocuments)return;
+  setBusy(true);setError(false);
+  try{
+   const archive=await session.exportCompleteBackup();
+   if(!live.current||!session.unlocked)return;
+   const url=URL.createObjectURL(archive),a=document.createElement("a");
+   a.href=url;a.download="entamilnadu-encrypted-complete-backup.json";a.click();
+   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch{if(live.current)setError(true);}
+  finally{if(live.current)setBusy(false);}
+ }
+ async function inspectBundle(){
+  if(busy||!bundleFile)return;
+  setBusy(true);setError(false);setBundleMessage("");
+  const g=generation.current;
+  try{
+   const prepared=await session.prepareCompleteRestore(bundleFile,password,value=>{
+    if(!value||typeof value!=="object"||Array.isArray(value)||(value as {version?:unknown}).version!==1)
+     throw Error("Unsupported vault data");
+   });
+   if(live.current&&generation.current===g+1)setBundleDraft(prepared);
+  }catch(e){if(live.current){if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);else setError(true);}}
+  finally{if(live.current)setBusy(false);}
+ }
+ async function applyBundleRestore(){
+  if(busy||!bundleDraft)return;
+  setBusy(true);setError(false);
+  try{
+   const imported=await bundleDraft.commit(true);
+   if(live.current)setBundleMessage(tr("முழுக் காப்பு மீட்கப்பட்டது. ஆவணங்கள்: ","Complete encrypted backup restored. Documents: ")+imported);
+  }catch(e){if(live.current){
+   if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);
+   else if(e instanceof Error&&e.message.includes("document import failed"))setBundleMessage(tr("பெட்டகம் மீட்கப்பட்டது; ஆவணங்களை தனியே மீட்கவும்.","Vault restored; document import failed. Keep this backup and recover documents separately."));
+   else setError(true);
+  }}finally{if(live.current){session.lock();try{const current=await readVault(owner);if(live.current)setExists(!!current);}catch{if(live.current)setError(true);}if(live.current)setBundleDraft(null);if(live.current)setBusy(false);}}
  }
  async function downloadDocuments(){
   if(busy||!session.unlocked)return;
@@ -109,7 +149,8 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
  return <section className="space-y-3 border-t border-line pt-3">
  <h3 className="font-semibold">{tr("மறையாக்கப் பெட்டகம்","Encrypted vault")}</h3>
  <p>{tr("சோதனை அம்சம். முக்கியத் தகவல்களைச் சேமிக்க வேண்டாம்.","Experimental. Do not store sensitive data.")}</p>
- <p className="text-sm">{tr("பெட்டக காப்புப்பிரதி தமிழ் ஆவணங்களை உள்ளடக்காது; அவை தனியே மறையாக்கப்பட்டுள்ளன.","Vault backup does not include separately encrypted Tamil Documents. Export documents individually before any recovery.")}</p>
+ <p className="text-sm">{tr("முழுக் காப்பு பெட்டகத்தையும் மறையாக்கப்பட்ட தமிழ் ஆவணங்களையும் இணைக்கிறது; தனிக் காப்புகள் இன்னும் கிடைக்கும்.","Complete encrypted backup combines the vault and Tamil Documents; separate legacy backups remain available.")}</p>
+ {bundleMessage&&<p role="status">{bundleMessage}</p>}
  {restoreBlocked&&<p role="alert">{tr("இந்தக் கணக்கில் மறையாக்கப்பட்ட ஆவணங்கள் உள்ளன. புதிய பெட்டகம் உருவாக்கவும் பழையதை மாற்றவும் முடியாது; ஆவணங்களை மீட்க அசல் சாவி தேவை.","Vault creation or restore blocked: encrypted documents already exist for this account. The original vault key is needed to recover them.")}</p>}
  {error&&<p role="alert">{tr("செயல் தோல்வியடைந்தது. மீண்டும் முயலவும்.","Operation failed. Check credentials or reopen settings.")}</p>}
  {exists===null?<p>{tr("சரிபார்க்கப்படுகிறது","Checking storage")}</p>:unlocked?<div className="space-y-3">
@@ -117,8 +158,10 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
  <button type="button" onClick={()=>session.lock()}>{tr("பூட்டு","Lock vault")}</button>
  <button type="button" disabled={busy} onClick={()=>void download()}>{tr("பெட்டக காப்புப்பிரதி","Download vault backup")}</button>
  <button type="button" disabled={busy} onClick={()=>void downloadDocuments()}>{tr("மறையாக்க ஆவண காப்பு","Download encrypted documents")}</button>
+ <button type="button" disabled={busy||hasUnsavedDocuments} onClick={()=>void downloadComplete()}>{tr("முழு மறையாக்கக் காப்பு","Download complete encrypted backup")}</button>
  </div>
- <p className="text-sm">{tr("பெட்டகத்தையும் ஆவணங்களையும் தனித்தனி மறையாக்கப்பட்ட கோப்புகளாகப் பாதுகாக்கவும். மீட்டமைப்பது அதே கணக்கு மற்றும் பெட்டகச் சாவியுடன் மட்டுமே இயலும்.","Keep both encrypted files together. Document recovery requires the same account and vault encryption key.")}</p>
+ <p className="text-sm">{tr("சேமிக்கப்படாத ஆவண மாற்றங்களை முதலில் சேமிக்கவும். மீட்பு அதே கணக்கு மற்றும் கடவுச்சொல்லுடன் மட்டுமே இயலும்.","Save pending document edits first. Recovery requires the same account and vault password.")}</p>
+ {hasUnsavedDocuments&&<p role="status">{tr("சேமிக்காத ஆவணங்கள் உள்ளதால் முழுக் காப்பு நிறுத்தப்பட்டுள்ளது.","Complete backup disabled until document edits are saved.")}</p>
  {docMessage&&<p role="status">{docMessage}</p>}
  {docDraft?<div className="space-y-2">
   <p>{tr("ஆவணங்கள் எண்ணிக்கை","Documents inspected")}: {docDraft.count}. {tr("இருக்கும் ஆவணங்கள் மாற்றப்படாது; ஒரே ID இருந்தால் முழு இறக்குமதியும் நிராகரிக்கப்படும்.","Existing documents will never be overwritten; an ID conflict rejects the whole import.")}</p>
@@ -130,7 +173,7 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
   </label>
   <button type="submit" disabled={busy||!docFile}>{tr("காப்பைச் சரிபார்","Inspect encrypted document backup")}</button>
  </form>}
- </div>:restore?<div className="space-y-2"><p>{tr("காப்புப்பிரதியை மீட்டமைக்கவா? தற்போதைய தரவு மாற்றப்படும்.","Restore this backup? Existing vault data will be replaced.")}</p><p>{tr("காப்புப்பிரதியின் கடவுச்சொல் மீண்டும் பயன்படும்.","The backup password will become active.")}</p><button disabled={busy} onClick={()=>void applyRestore()}>{tr("உறுதிசெய்","Confirm restore")}</button>{" "}<button disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></div>:importing?<form onSubmit={e=>{e.preventDefault();void inspect();}} className="space-y-2"><input type="file" accept=".json,application/json" aria-label={tr("காப்புப்பிரதி","Backup file")} onChange={e=>setFile(e.target.files?.[0]??null)} required disabled={busy}/><label className="block">{tr("காப்புப்பிரதி கடவுச்சொல்","Backup password")}<input type="password" className="block w-full border p-2" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label><button disabled={busy||!file} type="submit">{tr("சரிபார்","Inspect backup")}</button>{" "}<button type="button" disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></form>:draft?<div className="space-y-2">
+ </div>:bundleDraft?<div className="space-y-2"><p>{tr("முழுக் காப்பு சரிபார்க்கப்பட்டது. ஆவணங்கள்: ","Encrypted bundle verified. Documents: ")}{bundleDraft.count}. {bundleDraft.replacesExisting?tr("ஏற்கெனவே உள்ள பெட்டகம் மாற்றப்படும்.","Existing vault will be replaced."):tr("புதிய பெட்டகம் உருவாகும்.","A new vault will be created.")}</p><p>{tr("ஏற்கெனவே உள்ள ஆவணங்கள் ஒருபோதும் மாற்றப்படாது.","Existing documents cannot be overwritten. Recovery is only available when this account has no documents.")}</p><button disabled={busy} onClick={()=>void applyBundleRestore()}>{tr("முழு மீட்பை உறுதிசெய்","Confirm complete recovery")}</button>{" "}<button disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></div>:bundleImporting?<form onSubmit={e=>{e.preventDefault();void inspectBundle();}} className="space-y-2"><input type="file" accept=".json,application/json" aria-label={tr("முழுக் காப்பு","Complete backup file")} onChange={e=>setBundleFile(e.target.files?.[0]??null)} required disabled={busy}/><label className="block">{tr("காப்பின் கடவுச்சொல்","Backup password")}<input type="password" className="block w-full border p-2" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label><button disabled={busy||!bundleFile} type="submit">{tr("முழுக் காப்பைச் சரிபார்","Verify complete backup")}</button>{" "}<button type="button" disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></form>:restore?<div className="space-y-2"><p>{tr("காப்புப்பிரதியை மீட்டமைக்கவா? தற்போதைய தரவு மாற்றப்படும்.","Restore this backup? Existing vault data will be replaced.")}</p><p>{tr("காப்புப்பிரதியின் கடவுச்சொல் மீண்டும் பயன்படும்.","The backup password will become active.")}</p><button disabled={busy} onClick={()=>void applyRestore()}>{tr("உறுதிசெய்","Confirm restore")}</button>{" "}<button disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></div>:importing?<form onSubmit={e=>{e.preventDefault();void inspect();}} className="space-y-2"><input type="file" accept=".json,application/json" aria-label={tr("காப்புப்பிரதி","Backup file")} onChange={e=>setFile(e.target.files?.[0]??null)} required disabled={busy}/><label className="block">{tr("காப்புப்பிரதி கடவுச்சொல்","Backup password")}<input type="password" className="block w-full border p-2" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label><button disabled={busy||!file} type="submit">{tr("சரிபார்","Inspect backup")}</button>{" "}<button type="button" disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></form>:draft?<div className="space-y-2">
  <p>{tr("மீட்புச் சாவியை பாதுகாப்பாகச் சேமிக்கவும்.","Save this recovery key securely before continuing.")}</p>
  <code className="block break-all select-all">{draft.recoveryKey}</code>
  <label className="block"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/> {tr("சாவியைச் சேமித்தேன்","I saved the recovery key")}</label>
@@ -145,6 +188,7 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
  {!exists&&<label className="block">{tr("கடவுச்சொல்லை உறுதிசெய் (12 எழுத்துகள்)","Confirm password (12 characters minimum)")}<input className="block w-full border p-2" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} required disabled={busy}/></label>}
  <button disabled={busy} type="submit">{exists?tr("திற","Unlock"):tr("தயார் செய்","Prepare vault")}</button>
  <button type="button" disabled={busy} onClick={()=>{session.lock();setRestoreBlocked(false);setImporting(true);}}>{tr("காப்புப்பிரதியை மீட்டமை","Restore encrypted backup")}</button>{" "}
+ <button type="button" disabled={busy} onClick={()=>{session.lock();setRestoreBlocked(false);setBundleImporting(true);}}>{tr("முழுக் காப்பிலிருந்து மீட்க","Restore complete encrypted backup")}</button>{" "}
  {exists&&<button type="button" disabled={busy} onClick={()=>{session.lock();setRecover(true);}}>{tr("கடவுச்சொல் மறந்துவிட்டதா?","Forgot vault password?")}</button>}
  </form>}
  </section>;

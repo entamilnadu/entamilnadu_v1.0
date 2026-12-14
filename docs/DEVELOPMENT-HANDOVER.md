@@ -320,3 +320,8 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - Desktop vault backup now rereads the encrypted account revision before export; a stale unlocked tab fails closed rather than downloading an obsolete snapshot.
 - Added regression case for a concurrent same-account save that changes the vault revision after a different tab unlocks.
 - W01 browser acceptance, live account isolation, deployment and complete build remain pending. No features enabled; no Vercel deployment requested.
+
+## 2026-12-14 — W01 complete encrypted Desktop recovery package
+- Reused existing AES-GCM vault/session and encrypted Tamil Documents backup; added single-file ciphertext-only complete export and staged same-owner/password/key authenticated restore, document create-only import and revision-based conflict defense.
+- Desktop Settings now offers bilingual download/verify/confirm flows. Unsaved document drafts block the new complete export; legacy separate backups stay supported.
+- Added regression scenarios for confidentiality, tampering, wrong account/password, document conflict and empty-doc restore. Live multi-browser, low-storage and cross-database partial-restore acceptance remain pending; no flags enabled and no Vercel deployment.

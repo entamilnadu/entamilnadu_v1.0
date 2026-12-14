@@ -24,3 +24,6 @@ Updated 2026-12-13. This execution order supersedes all older batch sequencing, 
 
 ## 2026-12-14 progress
 W01 backup revision safety: export checks the latest persisted revision and current vault epoch. Concurrent stale-export regression added; local full Next.js build and real browser acceptance remain pending.
+
+## 2026-12-14 W01 recovery package
+A complete encrypted account backup/restore workflow now joins the existing vault and encrypted Docs archives (see docs/W01-COMPLETE-BACKUP.md), with guarded export, two-component authentication, explicit confirmation and create-only document import. Requires CI and real-browser acceptance; W01 not marked complete.
