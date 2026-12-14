@@ -33,6 +33,30 @@ async function main(){
  const local=await prepareNativeOffline(new AbortController().signal,false,undefined,delayed);
  await assert.rejects(local.run("private",pending.signal),/closed/);
  local.close();
+ // A hidden-tab/unload cancellation must abort the browser prompt even if the
+ // implementation ignores its signal and resolves after destruction.
+ let captured:AbortSignal|null=null,release:((text:string)=>void)|null=null,abortedSessions=0;
+ const ongoing:NativePromptFactory={availability:async()=> "readily",create:async()=>({
+  prompt:async(_text,opts)=>{captured=opts?.signal??null;return new Promise<string>(resolve=>{release=resolve;});},
+  destroy:()=>{abortedSessions++;}
+ })};
+ const root=new AbortController();
+ const pendingSession=await prepareNativeOffline(root.signal,false,undefined,ongoing);
+ const inFlight=pendingSession.run("private",new AbortController().signal);
+ await Promise.resolve();
+ assert.equal((captured as AbortSignal|null)?.aborted,false);
+ pendingSession.close();
+ assert.equal((captured as AbortSignal|null)?.aborted,true);
+ assert.equal(abortedSessions,1);
+ release?.("private response");
+ await assert.rejects(inFlight,/closed/);
+ const root2=new AbortController();
+ const abortSession=await prepareNativeOffline(root2.signal,false,undefined,ongoing);
+ const second=abortSession.run("secret",new AbortController().signal);
+ await Promise.resolve();
+ root2.abort();assert.equal(abortedSessions,2);
+ release?.("late answer");
+ await assert.rejects(second,/closed/);
  let networkCalls=0;
  const offline=await prepareNativeOffline(new AbortController().signal,true,undefined,factory);
  const ctx={mode:"AUTO" as const,sensitivity:"private" as const,offlineReady:true,sharedApproved:false,cloudApproved:false,consentNetwork:false};

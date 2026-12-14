@@ -74,3 +74,10 @@ Fixed document test UUID and supported restoring encrypted document records from
 - Hardened the existing isolated WASM worker protocol: reject unsolicited/malformed response IDs, non-boolean status and oversized worker messages by terminating the entire session and rejecting in-flight requests. Worker entry validates run prompt types and bounds output before posting back. This closes the trust boundary when a worker malfunctions, instead of leaving it running.
 - Added deterministic fake-worker regressions for unsolicited replies and execution timeout. No new execution service, network permissions or provider configuration.
 - B04.01 and B04.09–14 advanced, pending live browser/runtime acceptance; W01 production identity/storage denial remains pending. Existing feature gates remain disabled; no Vercel deployment or SQL migration applied.
+
+## 2026-12-14 — W02 browser-native offline session lifecycle
+- Baseline `main` `dba5943b` CI `49271801896` passed, including W01/W02 suites, TypeScript and production build.
+- Reused the browser-native Prompt API adapter. An on-device session now holds abort controllers for in-flight prompts, closes/destroys on parent cancellation, and refuses responses returned after closing; invalid or oversized browser responses also destroy the session. No network prompt adapter added.
+- Existing bilingual NativeOfflinePanel now revokes the session on tab hidden/pagehide/owner switch, cancels stale asynchronous model preparations and completed prompts with a generation epoch, clears transient input/output, and drops results when mode switches or the user cancels. Failure unloads the affected model session; the Super Admin feature gate stays OFF.
+- Added deterministic adapter regressions for delayed browser responses after close and parent abort. Still requires physical-browser Prompt API feature availability, real English/Tamil inference, multi-account browser acceptance, and native model download consent UX acceptance. B04.01, B04.09–14 and B01.10 advanced; no W01 or W02 acceptance marked complete.
+- No Vercel deployment, flags, or SQL migrations changed.
