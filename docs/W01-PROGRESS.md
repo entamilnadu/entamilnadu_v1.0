@@ -127,3 +127,6 @@ Our Shop now accepts an optional accountId and remounts its session when scope c
 
 ### W02 CI correction and Super Admin catalogue editor
 - GitHub Actions 49234540718 passed desktop/vault and TNACC checks but stopped at new AI Engine script because the project runs tsx in CommonJS mode (top-level await unsupported). Wrapped the regression suite in async main(). Added Super Admin model catalogue load/save/revoke controls directly to existing token-protected admin page, reusing the new server-side authenticated API; approvals remain empty by default. Subsequent CI must verify TypeScript, production build and all regression checks. SQL schema is not applied automatically.
+
+### W02 TypeScript fixture compatibility
+- Latest GitHub Actions run 49234673627 passed AI Engine, vault, desktop, account-docs, account-shop and TNACC regressions; TypeScript rejected the test's `Uint8Array<ArrayBufferLike>` as a `BlobPart` at scripts/test-ai-engine.ts:34. Test now creates a concrete ArrayBuffer-backed Uint8Array before wrapping in Blob; runtime code unchanged. Next CI must verify typecheck/build.

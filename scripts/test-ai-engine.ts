@@ -37,7 +37,7 @@ const store={
 };
 Object.defineProperty(globalThis,"caches",{value:{open:async()=>store},configurable:true});
 let downloads=0;
-const fakeFetch=(async (_url:string,opts:RequestInit)=>{downloads++;assert.equal(opts.credentials,"omit");assert.equal(opts.redirect,"error");return new Response(new Blob([content]),{status:200,headers:{"content-length":String(content.length)}});}) as typeof fetch;
+const fakeFetch=(async (_url:string,opts:RequestInit)=>{downloads++;assert.equal(opts.credentials,"omit");assert.equal(opts.redirect,"error");return new Response(new Blob([new Uint8Array(content)]),{status:200,headers:{"content-length":String(content.length)}});}) as typeof fetch;
 const runtime=createBrowserModelRuntime("account-1",[m],fakeFetch);
 assert.equal((await runtime.inspect(m)).status,"absent");
 const progress:string[]=[];
