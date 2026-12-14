@@ -242,3 +242,6 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 
 ### W02 TypeScript fixture compatibility
 - Latest GitHub Actions run 49234673627 passed AI Engine, vault, desktop, account-docs, account-shop and TNACC regressions; TypeScript rejected the test's `Uint8Array<ArrayBufferLike>` as a `BlobPart` at scripts/test-ai-engine.ts:34. Test now creates a concrete ArrayBuffer-backed Uint8Array before wrapping in Blob; runtime code unchanged. Next CI must verify typecheck/build.
+
+### W02 verified TypeScript Blob fixture fix
+- CI run 49234815149: all targeted regression scripts and TNACC passed, but strict TypeScript still rejected the Uint8Array Blob constructor overload in the AI Engine test fixture. Changed only the fixture to provide its known TextEncoder-owned ArrayBuffer; separately verified the type with the installed TypeScript compiler. Full CI for the next commit is required. No runtime policy or model feature flags changed.
