@@ -89,15 +89,15 @@ async function main(){
 
  // Orphaned account documents can survive vault row deletion. Never initialize or
  // restore a different key over them, including between preparation and commit.
- const orphanOwner="account-orphaned-docs",otherKey=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
- await accountDocumentStorage(orphanOwner,otherKey,()=>true).saveDocument({id:crypto.randomUUID(),title:"Orphaned",text:"Preserve",updated:0,revision:0},null);
+ const orphanOwner="account-orphaned-docs",orphanDocumentKey=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+ await accountDocumentStorage(orphanOwner,orphanDocumentKey,()=>true).saveDocument({id:crypto.randomUUID(),title:"Orphaned",text:"Preserve",updated:0,revision:0},null);
  assert.equal(await readVault(orphanOwner),null);
  assert.equal(await hasAccountDocumentRecords(orphanOwner),true);
  await assert.rejects(new VaultSession(orphanOwner).prepareInitialization(password,{version:1}),/documents exist/);
  assert.equal(await readVault(orphanOwner),null);
  const lateOwner="account-documents-created-during-init";
  const lateDraft=await new VaultSession(lateOwner).prepareInitialization(password,{version:1});
- await accountDocumentStorage(lateOwner,otherKey,()=>true).saveDocument({id:crypto.randomUUID(),title:"Late",text:"Preserve",updated:0,revision:0},null);
+ await accountDocumentStorage(lateOwner,orphanDocumentKey,()=>true).saveDocument({id:crypto.randomUUID(),title:"Late",text:"Preserve",updated:0,revision:0},null);
  await assert.rejects(lateDraft.commit(true),/documents exist/);
  assert.equal(await readVault(lateOwner),null);
  // Generate an authentic self-account encrypted snapshot without creating a vault record.
