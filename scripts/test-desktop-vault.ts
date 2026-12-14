@@ -252,6 +252,10 @@ async function main(){
   }};
   Object.defineProperty(peer,"localStorage",{configurable:true,value:peerStorage});
  }
+ const fallbackKeys=await createVaultKeys(tabPassword);
+ await createVault("account-fallback",fallbackKeys.envelope,fallbackKeys.key,{version:1});
+ const fallbackOtherKeys=await createVaultKeys(tabPassword);
+ await createVault("account-fallback-other",fallbackOtherKeys.envelope,fallbackOtherKeys.key,{version:1});
  const fallbackA=new VaultSession("account-fallback"),fallbackB=new VaultSession("account-fallback"),fallbackOther=new VaultSession("account-fallback-other");
  await fallbackA.unlock(tabPassword);await fallbackB.unlock(tabPassword);await fallbackOther.unlock(tabPassword);
  try{
