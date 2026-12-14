@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {VaultSession,bindVaultLock} from "@/lib/desktop-vault/session";
 import {readVault} from "@/lib/desktop-vault/storage";
 type Draft=Awaited<ReturnType<VaultSession["prepareInitialization"]>>;
-export default function VaultSettings({owner,language}:{owner:string;language:"ta"|"en"}){
+export default function VaultSettings({owner,language,onDocumentKey}:{owner:string;language:"ta"|"en";onDocumentKey?:(key:CryptoKey|null)=>void}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [session]=useState(()=>new VaultSession(owner));
  const [exists,setExists]=useState<boolean|null>(null),[password,setPassword]=useState(""),[confirm,setConfirm]=useState("");
@@ -14,9 +14,9 @@ export default function VaultSettings({owner,language}:{owner:string;language:"t
  const live=useRef(false),generation=useRef(0);
  useEffect(()=>{
   live.current=true;
-  const detach=bindVaultLock(session,()=>{generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);});
+  const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);});
   readVault(owner).then(v=>{if(live.current)setExists(!!v);}).catch(()=>{if(live.current)setError(true);});
-  return ()=>{live.current=false;generation.current++;detach();};
+  return ()=>{live.current=false;generation.current++;detach();onDocumentKey?.(null);};
  },[owner,session]);
  async function submit(){
   if(busy||exists===null)return;
@@ -25,7 +25,7 @@ export default function VaultSettings({owner,language}:{owner:string;language:"t
   setBusy(true);setError(false);setPassword("");setConfirm("");
   try{
    // Session methods synchronously lock before starting; capture generation afterwards.
-   if(exists){const pending=session.unlock(secret),g=generation.current;await pending;if(live.current&&g===generation.current&&session.unlocked)setUnlocked(true);}
+   if(exists){const pending=session.unlock(secret),g=generation.current;await pending;if(live.current&&g===generation.current&&session.unlocked){setUnlocked(true);onDocumentKey?.(session.documentKey);}}
    else{const pending=session.prepareInitialization(secret,{version:1}),g=generation.current;const next=await pending;if(live.current&&g===generation.current)setDraft(next);}
   }catch{if(live.current)setError(true);}
   finally{if(live.current)setBusy(false);}
