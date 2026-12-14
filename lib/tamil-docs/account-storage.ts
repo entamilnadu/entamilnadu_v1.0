@@ -1,4 +1,5 @@
 import {documentSchema,type TamilDocument} from "./storage";
+import {z} from "zod";
 import {encryptVaultRecord,decryptVaultRecord,type Sealed} from "../desktop-vault/crypto";
 type RecordRow={id:string;revision:number;data:Sealed};
 export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>boolean){
@@ -22,5 +23,33 @@ export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>b
  const row:RecordRow={id:next.id,revision:next.revision,data:await encryptVaultRecord(key,context(next.id,next.revision),next)};
  requireActive();const db=await open();try{requireActive();return await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite"),store=tx.objectStore("documents"),r=store.get(next.id);r.onsuccess=()=>{if(!isActive()){tx.abort();return;}if((r.result?.revision??null)!==expected){tx.abort();return;}store.put(row);};tx.oncomplete=()=>{try{requireActive();resolve(next);}catch(error){reject(error);}};tx.onabort=()=>reject(Error("Document changed, vault locked or storage unavailable"));tx.onerror=()=>reject(tx.error);});}finally{db.close();}
  }
- return {listDocuments,saveDocument};
+ /** Import only new documents. All entries must succeed in a single IndexedDB transaction,
+  * so conflicts cannot silently overwrite existing account data or partially import.
+  */
+ async function importDocuments(documents:TamilDocument[]):Promise<number>{
+  requireActive();
+  const verified=z.array(documentSchema).max(1000).parse(documents);
+  const ids=new Set<string>();
+  for(const doc of verified){if(ids.has(doc.id))throw Error("Duplicate document in backup");ids.add(doc.id);}
+  if(!verified.length)return 0;
+  const rows=await Promise.all(verified.map(async doc=>({
+   id:doc.id,revision:doc.revision,data:await encryptVaultRecord(key,context(doc.id,doc.revision),doc)
+  })));
+  requireActive();
+  const db=await open();
+  try{
+   requireActive();
+   return await new Promise<number>((resolve,reject)=>{
+    const tx=db.transaction("documents","readwrite"),store=tx.objectStore("documents");
+    tx.oncomplete=()=>{try{requireActive();resolve(rows.length);}catch(error){reject(error);}};
+    tx.onabort=()=>reject(Error("Document import conflict or storage unavailable"));
+    tx.onerror=()=>reject(tx.error??Error("Document import failed"));
+    for(const row of rows){
+     const request=store.add(row);
+     request.onsuccess=()=>{if(!isActive())tx.abort();};
+    }
+   });
+  }finally{db.close();}
+ }
+ return {listDocuments,saveDocument,importDocuments};
 }

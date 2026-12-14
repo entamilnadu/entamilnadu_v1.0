@@ -12,10 +12,13 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
  const [importing,setImporting]=useState(false),[file,setFile]=useState<File|null>(null);
  const [restore,setRestore]=useState<Awaited<ReturnType<VaultSession["prepareRestore"]>>|null>(null);
  const [restoreBlocked,setRestoreBlocked]=useState(false);
+ const [docFile,setDocFile]=useState<File|null>(null);
+ const [docDraft,setDocDraft]=useState<Awaited<ReturnType<VaultSession["prepareDocumentImport"]>>|null>(null);
+ const [docMessage,setDocMessage]=useState("");
  const live=useRef(false),generation=useRef(0);
  useEffect(()=>{
   live.current=true;
-  const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);setRestoreBlocked(false);});
+  const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);setRestoreBlocked(false);setDocFile(null);setDocDraft(null);setDocMessage("");});
   readVault(owner).then(v=>{if(live.current)setExists(!!v);}).catch(()=>{if(live.current)setError(true);});
   return ()=>{live.current=false;generation.current++;detach();onDocumentKey?.(null);};
  },[owner,session]);
@@ -35,6 +38,41 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
   try{const blob=await session.exportBackup();if(!live.current||!session.unlocked)return;
    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="desktop-vault-encrypted.json";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch{if(live.current)setError(true);}
+ }
+ async function downloadDocuments(){
+  if(busy||!session.unlocked)return;
+  setBusy(true);setError(false);
+  try{
+   const archive=await session.exportDocumentBackup();
+   if(!live.current||!session.unlocked)return;
+   const url=URL.createObjectURL(archive),a=document.createElement("a");
+   a.href=url;a.download="tamil-documents-encrypted.json";a.click();
+   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch{if(live.current)setError(true);}
+  finally{if(live.current)setBusy(false);}
+ }
+ async function inspectDocuments(){
+  if(busy||!docFile||!session.unlocked)return;
+  setBusy(true);setError(false);setDocMessage("");
+  const g=generation.current;
+  try{
+   const next=await session.prepareDocumentImport(docFile);
+   if(live.current&&g===generation.current)setDocDraft(next);
+  }catch{if(live.current&&g===generation.current)setError(true);}
+  finally{if(live.current)setBusy(false);}
+ }
+ async function applyDocumentImport(){
+  if(busy||!docDraft)return;
+  setBusy(true);setError(false);
+  const g=generation.current;
+  try{
+   const imported=await docDraft.commit(true);
+   if(live.current&&g===generation.current){
+    setDocMessage(tr("மறையாக்கப்பட்ட ஆவணங்கள் மீட்டமைக்கப்பட்டன. ஆவணங்கள் சாளரத்தை மீண்டும் திறக்கவும்.","Encrypted documents restored. Reopen the Documents window to refresh the list.")+" ("+imported+")");
+    setDocDraft(null);setDocFile(null);
+   }
+  }catch{if(live.current&&g===generation.current)setError(true);}
+  finally{if(live.current)setBusy(false);}
  }
  async function inspect(){
   if(!file||busy)return;
@@ -74,7 +112,25 @@ export default function VaultSettings({owner,language,onDocumentKey}:{owner:stri
  <p className="text-sm">{tr("பெட்டக காப்புப்பிரதி தமிழ் ஆவணங்களை உள்ளடக்காது; அவை தனியே மறையாக்கப்பட்டுள்ளன.","Vault backup does not include separately encrypted Tamil Documents. Export documents individually before any recovery.")}</p>
  {restoreBlocked&&<p role="alert">{tr("ஏற்கெனவே மறையாக்கப்பட்ட ஆவணங்கள் இருப்பதால் இந்த பெட்டகத்தை மாற்ற முடியாது. பழைய சாவியின்றி ஆவணங்கள் திறக்க முடியாமல் போகும்.","Restore blocked: encrypted documents exist for this account. Replacing the vault may make them permanently unreadable.")}</p>}
  {error&&<p role="alert">{tr("செயல் தோல்வியடைந்தது. மீண்டும் முயலவும்.","Operation failed. Check credentials or reopen settings.")}</p>}
- {exists===null?<p>{tr("சரிபார்க்கப்படுகிறது","Checking storage")}</p>:unlocked?<div><button onClick={()=>session.lock()}>{tr("பூட்டு","Lock vault")}</button>{" "}<button onClick={()=>void download()}>{tr("காப்புப்பிரதி பதிவிறக்கு","Download encrypted backup")}</button></div>:restore?<div className="space-y-2"><p>{tr("காப்புப்பிரதியை மீட்டமைக்கவா? தற்போதைய தரவு மாற்றப்படும்.","Restore this backup? Existing vault data will be replaced.")}</p><p>{tr("காப்புப்பிரதியின் கடவுச்சொல் மீண்டும் பயன்படும்.","The backup password will become active.")}</p><button disabled={busy} onClick={()=>void applyRestore()}>{tr("உறுதிசெய்","Confirm restore")}</button>{" "}<button disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></div>:importing?<form onSubmit={e=>{e.preventDefault();void inspect();}} className="space-y-2"><input type="file" accept=".json,application/json" aria-label={tr("காப்புப்பிரதி","Backup file")} onChange={e=>setFile(e.target.files?.[0]??null)} required disabled={busy}/><label className="block">{tr("காப்புப்பிரதி கடவுச்சொல்","Backup password")}<input type="password" className="block w-full border p-2" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label><button disabled={busy||!file} type="submit">{tr("சரிபார்","Inspect backup")}</button>{" "}<button type="button" disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></form>:draft?<div className="space-y-2">
+ {exists===null?<p>{tr("சரிபார்க்கப்படுகிறது","Checking storage")}</p>:unlocked?<div className="space-y-3">
+ <div className="flex flex-wrap gap-2">
+ <button type="button" onClick={()=>session.lock()}>{tr("பூட்டு","Lock vault")}</button>
+ <button type="button" disabled={busy} onClick={()=>void download()}>{tr("பெட்டக காப்புப்பிரதி","Download vault backup")}</button>
+ <button type="button" disabled={busy} onClick={()=>void downloadDocuments()}>{tr("மறையாக்க ஆவண காப்பு","Download encrypted documents")}</button>
+ </div>
+ <p className="text-sm">{tr("பெட்டகத்தையும் ஆவணங்களையும் தனித்தனி மறையாக்கப்பட்ட கோப்புகளாகப் பாதுகாக்கவும். மீட்டமைப்பது அதே கணக்கு மற்றும் பெட்டகச் சாவியுடன் மட்டுமே இயலும்.","Keep both encrypted files together. Document recovery requires the same account and vault encryption key.")}</p>
+ {docMessage&&<p role="status">{docMessage}</p>}
+ {docDraft?<div className="space-y-2">
+  <p>{tr("ஆவணங்கள் எண்ணிக்கை","Documents inspected")}: {docDraft.count}. {tr("இருக்கும் ஆவணங்கள் மாற்றப்படாது; ஒரே ID இருந்தால் முழு இறக்குமதியும் நிராகரிக்கப்படும்.","Existing documents will never be overwritten; an ID conflict rejects the whole import.")}</p>
+  <button type="button" disabled={busy} onClick={()=>void applyDocumentImport()}>{tr("இறக்குமதியை உறுதிப்படுத்து","Confirm encrypted document import")}</button>{" "}
+  <button type="button" disabled={busy} onClick={()=>{setDocDraft(null);setDocFile(null);}}>{tr("ரத்து","Cancel")}</button>
+ </div>:<form className="space-y-2" onSubmit={e=>{e.preventDefault();void inspectDocuments();}}>
+  <label className="block text-sm">{tr("மறையாக்கப்பட்ட ஆவண காப்பைத் தேர்ந்தெடுக்கவும்","Choose encrypted document backup")}
+   <input type="file" accept=".json,application/json" required disabled={busy} className="block w-full" onChange={e=>{setDocFile(e.target.files?.[0]??null);setDocDraft(null);setDocMessage("");}}/>
+  </label>
+  <button type="submit" disabled={busy||!docFile}>{tr("காப்பைச் சரிபார்","Inspect encrypted document backup")}</button>
+ </form>}
+ </div>:restore?<div className="space-y-2"><p>{tr("காப்புப்பிரதியை மீட்டமைக்கவா? தற்போதைய தரவு மாற்றப்படும்.","Restore this backup? Existing vault data will be replaced.")}</p><p>{tr("காப்புப்பிரதியின் கடவுச்சொல் மீண்டும் பயன்படும்.","The backup password will become active.")}</p><button disabled={busy} onClick={()=>void applyRestore()}>{tr("உறுதிசெய்","Confirm restore")}</button>{" "}<button disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></div>:importing?<form onSubmit={e=>{e.preventDefault();void inspect();}} className="space-y-2"><input type="file" accept=".json,application/json" aria-label={tr("காப்புப்பிரதி","Backup file")} onChange={e=>setFile(e.target.files?.[0]??null)} required disabled={busy}/><label className="block">{tr("காப்புப்பிரதி கடவுச்சொல்","Backup password")}<input type="password" className="block w-full border p-2" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label><button disabled={busy||!file} type="submit">{tr("சரிபார்","Inspect backup")}</button>{" "}<button type="button" disabled={busy} onClick={()=>session.lock()}>{tr("ரத்து","Cancel")}</button></form>:draft?<div className="space-y-2">
  <p>{tr("மீட்புச் சாவியை பாதுகாப்பாகச் சேமிக்கவும்.","Save this recovery key securely before continuing.")}</p>
  <code className="block break-all select-all">{draft.recoveryKey}</code>
  <label className="block"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/> {tr("சாவியைச் சேமித்தேன்","I saved the recovery key")}</label>

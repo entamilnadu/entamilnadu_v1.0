@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
 import {webcrypto} from "node:crypto";
 import {accountDocumentStorage} from "../lib/tamil-docs/account-storage";
+import {exportEncryptedAccountDocuments,inspectEncryptedAccountDocuments,importEncryptedAccountDocuments} from "../lib/tamil-docs/account-backup";
+import {VaultSession} from "../lib/desktop-vault/session";
 async function main(){
  if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
@@ -42,5 +44,59 @@ async function main(){
  await assert.rejects(protectedStore.saveDocument({...guardedDoc,text:"no write"},0),/locked/);
  active=true;
  assert.equal((await protectedStore.listDocuments())[0].text,guardedDoc.text);
+ // Full encrypted archive: no plaintext titles/text, authenticated account, all-or-nothing import.
+ const owner="archive-test",archiveStore=accountDocumentStorage(owner,key,()=>true);
+ const first=await archiveStore.saveDocument({...doc,id:crypto.randomUUID(),text:"secret archived content"},null);
+ const second=await archiveStore.saveDocument({...doc,id:crypto.randomUUID(),title:"ரகசியம்",text:"second document"},null);
+ const archive=await exportEncryptedAccountDocuments(owner,key,()=>true);
+ const serialized=await archive.text();
+ assert.equal(serialized.includes("secret archived content"),false);
+ assert.equal(serialized.includes("ரகசியம்"),false);
+ assert.equal(serialized.includes(first.id),false);
+ const inspected=await inspectEncryptedAccountDocuments(owner,key,()=>true,archive);
+ assert.equal(inspected.length,2);
+ await assert.rejects(inspectEncryptedAccountDocuments("another-account",key,()=>true,archive),/different account/);
+ await assert.rejects(inspectEncryptedAccountDocuments(owner,wrong,()=>true,archive));
+ await assert.rejects(inspectEncryptedAccountDocuments(owner,key,()=>false,archive),/locked/);
+ await assert.rejects(inspectEncryptedAccountDocuments(owner,key,()=>true,new Blob(["{}"])));
+ const bad=JSON.parse(serialized);bad.data.ciphertext="00"+bad.data.ciphertext.slice(2);
+ await assert.rejects(inspectEncryptedAccountDocuments(owner,key,()=>true,new Blob([JSON.stringify(bad)])));
+ await assert.rejects(importEncryptedAccountDocuments(owner,key,()=>true,inspected),/conflict/);
+ assert.equal((await archiveStore.listDocuments()).length,2);
+ // Simulate a fresh device with the same verified account + vault key.
+ await new Promise<void>((resolve,reject)=>{
+  const request=indexedDB.deleteDatabase("entamilnadu-tamil-docs-account-v1:"+encodeURIComponent(owner));
+  request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error);
+ });
+ // One colliding record must roll back the other insert, not partially restore.
+ await archiveStore.saveDocument({...first,revision:0},null);
+ await assert.rejects(importEncryptedAccountDocuments(owner,key,()=>true,inspected),/conflict/);
+ assert.deepEqual(await archiveStore.listDocuments(),[first]);
+ await new Promise<void>((resolve,reject)=>{
+  const request=indexedDB.deleteDatabase("entamilnadu-tamil-docs-account-v1:"+encodeURIComponent(owner));
+  request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error);
+ });
+ assert.equal(await importEncryptedAccountDocuments(owner,key,()=>true,inspected),2);
+ const restoredDocs=await archiveStore.listDocuments();
+ assert.deepEqual(restoredDocs.map(d=>d.id).sort(),[first.id,second.id].sort());
+ assert.equal(restoredDocs.find(d=>d.id===first.id)?.text,first.text);
+ assert.equal(restoredDocs.find(d=>d.id===second.id)?.title,second.title);
+ await assert.rejects(importEncryptedAccountDocuments(owner,key,()=>false,inspected),/locked/);
+ // VaultSession's import approval is one-shot, bound to the current unlocked epoch.
+ const {createVaultKeys}=await import("../lib/desktop-vault/crypto");
+ const {createVault}=await import("../lib/desktop-vault/storage");
+ const password="documents-backup-password";
+ const vaultKey=await createVaultKeys(password);
+ await createVault("session-backup",vaultKey.envelope,vaultKey.key,{version:1});
+ const secure=new VaultSession("session-backup");
+ await secure.unlock(password);
+ const sessionDocs=accountDocumentStorage("session-backup",secure.documentKey!,()=>secure.unlocked);
+ await sessionDocs.saveDocument({...doc,id:crypto.randomUUID()},null);
+ const sessionArchive=await secure.exportDocumentBackup();
+ const pendingImport=await secure.prepareDocumentImport(sessionArchive);
+ assert.equal(pendingImport.count,1);
+ secure.lock();
+ await assert.rejects(pendingImport.commit(true),/locked/);
+ await assert.rejects(secure.exportDocumentBackup(),/locked/);
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
