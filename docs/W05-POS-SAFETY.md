@@ -26,3 +26,11 @@ Only a verified Desktop account can launch POS. The existing encrypted Shop owne
 `pnpm test:pos` covers atomic two-line checkout, stock/dues, receipts, payment validation, supplier vs customer policies, duplicated/invalid carts, wrong-account storage and backups, and concurrent IndexedDB writes. `pnpm test:features` covers default OFF and dependency gates. CI also runs TypeScript and production build.
 
 Pending: actual browser POS testing; payment gateway/webhook verification; returns, refunds and multi-user role controls; storefront order synchronization and permissions; GST receipts and tax compliance. Do not enable for merchant production until these are verified.
+
+## Returns and refunds (W05 second batch)
+
+The POS now includes **Returns / refunds** for eligible fully paid, non-GST-invoiced sale lines. The operator selects an original sale, a bounded number of return units, and a tender method. The system derives the original unit price and prohibits returns beyond the original quantity, including returns recorded in earlier transactions. The operator must separately acknowledge that a refund has been made.
+
+The resulting `return` journal entry retains `returnOf` (original sale transaction ID), original party and product, return quantity, recorded full amount, tender method and manual/unverified label. Account Shop commits the entire new encrypted ledger snapshot with revision compare-and-swap. Stock increases, recorded cashbook decreases and net sales decrease. Returns are NOT proof of UPI/bank refunds; the optional plain-text receipt is unencrypted and explicitly warns about payment status.
+
+Credit-sale returns and GST tax credit notes are deliberately unavailable until accounting, invoice and provider verification rules are approved. Legacy product ledger and business reports replay return transactions; POS tests exercise rollback and encrypted recovery. No server-side payment refund is called.

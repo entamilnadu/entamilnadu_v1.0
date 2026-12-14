@@ -144,3 +144,5 @@ W02 separate milestone: approved wasm-abi-v1 worker implemented behind disabled 
 W04 separate batch: experimental public deterministic REST/MCP implemented behind disabled flags; W01 real-browser acceptance still pending. See docs/PUBLIC-TOOLS-API-MCP.md.
 
 W05 separately gated account-isolated POS: encrypted atomic checkout, stock/credit ledger and tests added; W01 real-browser security acceptance still pending. Details in docs/W05-POS-SAFETY.md and DEVELOPMENT-HANDOVER.md.
+
+W05 additional work: append-only manual refund journal, stock/net-sales/cashbook adjustment and account-scoped encrypted CAS save; TypeScript POS fixture repaired. W01 real-browser acceptance remains pending.

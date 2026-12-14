@@ -4,7 +4,7 @@ import {webcrypto} from "node:crypto";
 import {createShopKeys} from "../lib/our-shop/crypto";
 import {accountShopStorage} from "../lib/our-shop/account-storage";
 import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
-import {createPosCheckout,posReceiptText} from "../lib/our-shop/pos";
+import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
 async function main(){
  if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
  const accountA=accountShopStorage("pos-account-A"),accountB=accountShopStorage("pos-account-B");
@@ -21,7 +21,7 @@ async function main(){
  const initial=await accountA.createShop(keys.envelope,keys.key,inventory);
  assert.equal(await accountB.readShop(),null);
  const ref="123e4567-e89b-42d3-a456-426614174000";
- const checkout={reference:ref,date,method:"upi" as const,paidPaise:20000,customerId:"buyer",cart:[{productId:"rice",quantity:2},{productId:"oil",quantity:1}]};
+ const checkout:PosCheckout={reference:ref,date,method:"upi",paidPaise:20000,customerId:"buyer",cart:[{productId:"rice",quantity:2},{productId:"oil",quantity:1}]};
  const prepared=createPosCheckout(inventory,checkout);
  assert.equal(prepared.receipt.totalPaise,35000);
  assert.equal(prepared.receipt.paidPaise,20000);
@@ -77,6 +77,51 @@ async function main(){
  assert.equal(full.receipt.duePaise,0);
  assert.equal(summarize(full.business).stock.oil,8);
  assert.equal(full.business.transactions.at(-1)?.partyId,undefined);
- console.log("Account-scoped encrypted POS, multi-line checkout, stock/credit, backup and atomic CAS regressions passed");
+
+ // Fully paid, non-GST sale lines can be returned, partially or in full. Never mark
+ // the operator-entered refund as proof that the UPI/bank provider settled.
+ const originalSale=full.business.transactions.at(-1)!;
+ assert.equal(returnableQuantity(full.business,originalSale.id),1);
+ assert.equal(returnableQuantity(full.business,ref+":1"),0,"Partially paid credit is not returnable without a credit-note workflow");
+ const refundReference="123e4567-e89b-42d3-a456-426614174091";
+ const refund={reference:refundReference,date,sourceTransactionId:originalSale.id,quantity:1,method:"cash" as const,acknowledged:true};
+ const returned=createPosReturn(full.business,refund);
+ assert.equal(returned.receipt.amountPaise,5000);
+ assert.equal(returned.receipt.verification,"manual-unverified");
+ assert.equal(returned.business.transactions.length,6);
+ assert.equal(returned.business.transactions.at(-1)?.kind,"return");
+ assert.equal(returned.business.transactions.at(-1)?.returnOf,originalSale.id);
+ assert.equal(summarize(returned.business).stock.oil,9);
+ assert.equal(summarize(returned.business).sales,35000);
+ assert.equal(summarize(returned.business).returns,5000);
+ assert.equal(summarize(returned.business).cashbook.cash,0);
+ assert.equal(summarize(returned.business).cashbook.upi,20000);
+ assert.equal(summarize(returned.business).dues.buyer,15000);
+ assert.equal(returnableQuantity(returned.business,originalSale.id),0);
+ assert.match(posRefundReceiptText(returned.receipt,"ta"),/திருப்பிய தொகை/);
+ assert.match(posRefundReceiptText(returned.receipt,"en"),/not proof of a bank or UPI refund/);
+ assert.throws(()=>createPosReturn(returned.business,{...refund,reference:"123e4567-e89b-42d3-a456-426614174092"}),/Return exceeds remaining/);
+ assert.throws(()=>createPosReturn(full.business,{...refund,quantity:2}),/Return exceeds remaining/);
+ assert.throws(()=>createPosReturn(full.business,{...refund,quantity:0}),/Return exceeds remaining/);
+ assert.throws(()=>createPosReturn(full.business,{...refund,acknowledged:false}),/acknowledgment/);
+ assert.throws(()=>createPosReturn(full.business,{...refund,sourceTransactionId:"unknown"}),/Original sale/);
+ assert.throws(()=>createPosReturn(full.business,{...refund,sourceTransactionId:ref+":1"}),/Return exceeds remaining/);
+ assert.throws(()=>createPosReturn(full.business,{...refund,reference:"not-valid"}),/refund reference/);
+ assert.throws(()=>createPosReturn(full.business,{...refund,method:"card" as "cash"}),/tender/);
+ assert.throws(()=>createPosReturn(full.business,{...refund,date:"2026-12-13"}),/Return does not match original sale/);
+ // Validate the complete journal through the same existing account-Shop recovery path.
+ const savedFull=await accountA.saveShop(committed,keys.key,full.business);
+ const savedReturn=await accountA.saveShop(savedFull,keys.key,returned.business);
+ assert.equal(savedReturn.revision,savedFull.revision+1);
+ assert.deepEqual(await accountA.loadShop(savedReturn,keys.key),returned.business);
+ await assert.rejects(accountA.saveShop(savedFull,keys.key,full.business),/changed|another tab/);
+ assert.equal(await accountB.readShop(),null);
+ const returnsArchive=accountA.exportBackup(savedReturn);
+ const returnsText=await returnsArchive.text();
+ assert.equal(returnsText.includes("POS refund"),false);
+ assert.equal(returnsText.includes(business.name),false);
+ const restoredReturn=await accountA.inspectBackup(returnsArchive,"secure-pos-test-password");
+ assert.deepEqual(restoredReturn.value,returned.business);
+ console.log("Account-scoped encrypted POS, atomic checkout and refund/stock/credit lifecycle regressions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

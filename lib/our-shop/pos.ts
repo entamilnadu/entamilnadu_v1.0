@@ -84,3 +84,58 @@ export function posReceiptText(receipt:PosReceipt,language:"ta"|"en"="ta"):strin
  ];
  return lines.join("\n");
 }
+
+/** Returns are append-only journal entries. Only fully paid POS sale lines without
+ * GST invoices are refundable in this pilot; credit/tax credit-note flows are deferred.
+ */
+export type PosReturn={
+ reference:string;date:string;sourceTransactionId:string;
+ quantity:number;method:TenderMethod;acknowledged:boolean;
+};
+export type PosRefundReceipt={
+ reference:string;originalTransactionId:string;date:string;
+ shop:string;product:string;quantity:number;amountPaise:number;
+ method:TenderMethod;verification:"manual-unverified";
+};
+export function returnableQuantity(business:Business,sourceId:string):number{
+ const sale=business.transactions.find(t=>t.id===sourceId);
+ if(!sale||sale.kind!=="sale"||!sale.productId||!sale.quantity||sale.paid!==sale.amount||sale.gst||sale.invoice||sale.amount%sale.quantity!==0)return 0;
+ const returned=business.transactions.filter(t=>t.kind==="return"&&t.returnOf===sourceId).reduce((n,t)=>n+(t.quantity??0),0);
+ return Math.max(0,sale.quantity-returned);
+}
+export function createPosReturn(business:Business,input:PosReturn):{business:Business;receipt:PosRefundReceipt}{
+ required(uuid.test(input.reference),"Invalid refund reference");
+ required(input.acknowledged===true,"Manual refund acknowledgment required");
+ required(["cash","upi","bank"].includes(input.method),"Invalid tender method");
+ const source=business.transactions.find(t=>t.id===input.sourceTransactionId);
+ required(!!source&&source.kind==="sale"&&!!source.productId&&!!source.quantity,"Original sale not found");
+ const product=business.products.find(p=>p.id===source.productId);
+ required(!!product,"Original product unavailable");
+ required(Number.isSafeInteger(input.quantity)&&input.quantity>0&&input.quantity<=returnableQuantity(business,source.id),"Return exceeds remaining sold quantity");
+ const refund=(source.amount/source.quantity)*input.quantity;
+ required(paise(refund)&&refund>0,"Invalid refund amount");
+ const entry:Entry={
+  id:input.reference,date:input.date,kind:"return",
+  amount:refund,paid:refund,method:input.method,productId:source.productId,
+  quantity:input.quantity,partyId:source.partyId,returnOf:source.id,
+  note:"POS refund "+input.reference+"; operator-recorded tender, NOT gateway-verified"
+ };
+ const next=appendEntry(business,entry);
+ return {business:next,receipt:{
+  reference:input.reference,originalTransactionId:source.id,date:input.date,shop:business.name,
+  product:product.name,quantity:input.quantity,amountPaise:refund,
+  method:input.method,verification:"manual-unverified"
+ }};
+}
+export function posRefundReceiptText(receipt:PosRefundReceipt,language:"ta"|"en"="ta"){
+ const t=(ta:string,en:string)=>language==="ta"?ta:en;
+ return [
+  receipt.shop,t("POS திருப்பித் தொகை ரசீது","POS return/refund receipt")+" "+receipt.reference,
+  t("மூல விற்பனை","Original sale")+": "+receipt.originalTransactionId,
+  t("நாள்","Date")+": "+receipt.date,
+  receipt.product+" × "+receipt.quantity,
+  t("திருப்பிய தொகை","Recorded refund")+": ₹"+(receipt.amountPaise/100).toFixed(2),
+  t("முறை","Method")+": "+receipt.method,
+  t("முக்கிய குறிப்பு: இந்த ரசீது UPI/வங்கி பணம் திருப்பியதற்கான ஆதாரம் அல்ல.","Important: this receipt is not proof of a bank or UPI refund.")
+ ].join("\n");
+}

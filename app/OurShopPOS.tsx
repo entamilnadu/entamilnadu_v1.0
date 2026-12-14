@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useState} from "react";
 import {summarize,type Business,type Entry} from "@/lib/our-shop/business";
 import {createPosCheckout,posReceiptText,type CartLine,type PosReceipt} from "@/lib/our-shop/pos";
+import OurShopRefunds from "./OurShopRefunds";
 
 function toPaise(s:string):number{
  if(!/^\d{1,12}(\.\d{1,2})?$/.test(s))throw Error("Invalid payment amount");
@@ -26,7 +27,8 @@ export default function OurShopPOS({business,save,language,onPendingChanges}:{bu
  const [receipt,setReceipt]=useState<PosReceipt|null>(null);
  const [error,setError]=useState("");
  const [busy,setBusy]=useState(false);
- useEffect(()=>{onPendingChanges?.(cart.length>0);return()=>onPendingChanges?.(false);},[cart.length,onPendingChanges]);
+ const [refundPending,setRefundPending]=useState(false);
+ useEffect(()=>{onPendingChanges?.(cart.length>0||refundPending);return()=>onPendingChanges?.(false);},[cart.length,refundPending,onPendingChanges]);
  const stock=useMemo(()=>summarize(business).stock,[business]);
  const total=cart.reduce((sum,line)=>{
   const item=business.products.find(p=>p.id===line.productId);
@@ -60,7 +62,7 @@ export default function OurShopPOS({business,save,language,onPendingChanges}:{bu
   }finally{setBusy(false);}
  }
  function exportReceipt(){
-  if(!receipt)return;
+  if(!receipt||!window.confirm(tr("இந்த ரசீது மறையாக்கம் செய்யப்படாது. பதிவிறக்கவா?","This receipt is unencrypted. Download?")))return;
   const blob=new Blob([posReceiptText(receipt,language)],{type:"text/plain;charset=utf-8"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="POS-"+receipt.reference+".txt";link.click();
@@ -113,5 +115,6 @@ export default function OurShopPOS({business,save,language,onPendingChanges}:{bu
    <pre className="whitespace-pre-wrap break-all text-sm">{posReceiptText(receipt,language)}</pre>
    <button type="button" className="rounded border px-3 py-2" onClick={exportReceipt}>{tr("ரசீதைக் பதிவிறக்கு","Download receipt")}</button>
   </section>}
+  <OurShopRefunds business={business} save={save} language={language} onPendingChanges={setRefundPending}/>
  </section>;
 }
