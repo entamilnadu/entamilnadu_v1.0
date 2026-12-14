@@ -315,3 +315,8 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - **Quota integration:** Extended existing `checkRateLimit` with optional `durable:true` requiring Upstash Redis; no in-memory fallback during quota errors; other chat/tool callers retain existing behavior. No network/provider requests are made if feature disabled, no trusted user, bad origin/body, missing consent or Redis quota denied. Provider credentials remain only on the server. Request-side no-history promise does not imply third-party providers do not log.
 - Added `scripts/test-ai-cloud.ts`, `test:ai-cloud` package script, GitHub CI step, feature-policy regressions and `docs/W02-CLOUD-INFERENCE.md` contract and acceptance guide. This is a functional opt-in Cloud streaming route **not** an implementation of ONNX/GGUF inference or TNACC Shared. Real provider/browser acceptance and quota infrastructure remain blocked; latest commit CI needs verification.
 - **Backlog:** W02 B04.01–02, B04.09–14 and B01.08 advanced; NOT complete. Prior W01 encrypted workspace/browser acceptance, W04 public MCP and W05 verified payments remain pending. No Vercel deployment and no feature activation.
+
+## 2026-12-14 W01 backup consistency hardening
+- Desktop vault backup now rereads the encrypted account revision before export; a stale unlocked tab fails closed rather than downloading an obsolete snapshot.
+- Added regression case for a concurrent same-account save that changes the vault revision after a different tab unlocks.
+- W01 browser acceptance, live account isolation, deployment and complete build remain pending. No features enabled; no Vercel deployment requested.

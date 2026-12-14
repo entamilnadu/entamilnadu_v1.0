@@ -41,6 +41,15 @@ async function main(){
  assert.equal(await draft.commit(true),1);
  await assert.rejects(draft.commit(true));
  assert.equal(setup.unlocked,false);
+ // A stale live tab must not produce a misleading older encrypted backup.
+ const staleExporter=new VaultSession("account-c");
+ await staleExporter.unlock(password);
+ const latestC=await readVault("account-c");
+ assert.ok(latestC);
+ await saveVault("account-c",latestC!,await unlockVault(latestC!.envelope,password),{note:"changed in other tab"});
+ await assert.rejects(staleExporter.exportBackup(),/changed in another tab/);
+ staleExporter.lock();
+ // Export must also be revoked if a lock races with asynchronous storage inspection.
  const cancelled=await new VaultSession("account-d").prepareInitialization(password,{});
  const interrupted=new VaultSession("account-e");
  const pendingSetup=await interrupted.prepareInitialization(password,{});

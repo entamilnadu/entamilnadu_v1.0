@@ -54,7 +54,13 @@ export class VaultSession {
  }
  async exportBackup(){
   if(!this.unlocked||!this.snapshot)throw new Error("Vault locked");
-  return exportVaultBackup(this.snapshot);
+  const epoch=this.epoch,snapshot=this.snapshot;
+  // A second tab can save a newer revision: never silently export an obsolete backup.
+  const current=await readVault(this.owner);
+  if(!this.isCurrentEpoch(epoch))throw new Error("Session locked during backup");
+  if(!current||current.revision!==snapshot.revision)throw new Error("Vault changed in another tab; reopen before exporting");
+  this.touch();
+  return exportVaultBackup(snapshot);
  }
  /** Separate encrypted Tamil Documents archive: the vault snapshot alone omits documents. */
  async exportDocumentBackup(){

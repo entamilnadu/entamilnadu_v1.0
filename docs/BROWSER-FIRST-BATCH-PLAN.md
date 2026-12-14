@@ -21,3 +21,6 @@ Updated 2026-12-13. This execution order supersedes all older batch sequencing, 
 - Tamil-first EN/TN toggle, free tools except paid public slug registration, central Super Admin, encryption and user isolation remain mandatory.
 - One consolidated commit per coherent major batch where feasible, not per file or minor change. Stage locally where possible; fetch current main before publishing; never force push. Run targeted tests and full build where available, record unverified checks, keep unverified features gated. No deployment work. Maintain a source-to-target mapping and evidence log in each batch.
 - If full local checkout/build is unavailable, record the blocker; do not claim acceptance. Existing backlog remains authoritative for detailed requirements.
+
+## 2026-12-14 progress
+W01 backup revision safety: export checks the latest persisted revision and current vault epoch. Concurrent stale-export regression added; local full Next.js build and real browser acceptance remain pending.
