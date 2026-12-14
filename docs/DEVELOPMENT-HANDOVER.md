@@ -563,4 +563,6 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 
 
 ## 2026-12-14 — W01 cross-tab lock fallback
-- Added a best-effort account-scoped localStorage storage-event fallback when BroadcastChannel is unavailable or cannot be constructed. The lock signal contains no user data or key material; storage exceptions are fail-soft and never prevent local locking. Deterministic fallback tests cover same-account revocation and other-account isolation.\n- Browser/device verification remains pending; fallback is cooperative and cannot guarantee revocation in a suspended/killed tab. All feature gates remain unchanged.\n
+- Added a best-effort account-scoped localStorage storage-event fallback when BroadcastChannel is unavailable or cannot be constructed. The lock signal contains no user data or key material; storage exceptions are fail-soft and never prevent local locking. Deterministic fallback tests cover same-account revocation and other-account isolation.
+- Browser/device verification remains pending; fallback is cooperative and cannot guarantee revocation in a suspended/killed tab. All feature gates remain unchanged.
+
