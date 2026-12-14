@@ -3,8 +3,9 @@ import {calculateGst} from "./gst";
 export type EntryGst={taxable:number;rateBasisPoints:number;interState:boolean;cgst:number;sgst:number;igst:number};
 export type Party={id:string;name:string;kind:"customer"|"supplier"};
 export type Product={id:string;name:string;price:number;cost:number};
-export type Entry={id:string;date:string;kind:"sale"|"purchase"|"expense"|"receipt"|"payment"|"return";amount:number;paid:number;method:"cash"|"upi"|"bank";partyId?:string;productId?:string;quantity?:number;returnOf?:string;note?:string;gst?:EntryGst;invoice?:InvoiceParticulars};
-export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[]};
+export type CreditNoteDraft={id:string;number:string;date:string;sourceTransactionId:string;originalInvoiceNumber:string;originalInvoiceDate:string;sellerName:string;sellerAddress:string;sellerGstin:string;buyerName:string;buyerAddress:string;buyerGstin?:string;placeOfSupply:string;description:string;hsn:string;unit:string;quantity:number;taxable:number;rateBasisPoints:number;interState:boolean;cgst:number;sgst:number;igst:number;total:number;reason:string;status:"draft"};
+export type Entry={id:string;date:string;kind:"sale"|"purchase"|"expense"|"receipt"|"payment"|"return";amount:number;paid:number;method:"cash"|"upi"|"bank";partyId?:string;productId?:string;quantity?:number;returnOf?:string;note?:string;gst?:EntryGst;invoice?:InvoiceParticulars;invoiceLineIndex?:number};
+export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[]};
 const money=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 export function summarize(b:Business,from="",to="9999-12-31"){
  const stock:Record<string,number>=Object.create(null),dues:Record<string,number>=Object.create(null),cashbook={cash:0,upi:0,bank:0};let sales=0,returns=0,purchases=0,expenses=0;
@@ -22,6 +23,7 @@ export function appendEntry(b:Business,e:Entry):Business{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!Number.isFinite(Date.parse(e.date))||new Date(e.date).toISOString().slice(0,10)!==e.date)throw new Error("Invalid date");
  if(!["sale","purchase","expense","receipt","payment","return"].includes(e.kind)||!["cash","upi","bank"].includes(e.method)||!money(e.amount)||!money(e.paid)||e.amount===0||e.paid>e.amount)throw new Error("Invalid transaction");
  if(e.invoice){invoiceParticularsSchema.parse(e.invoice);if(!e.gst||e.kind!=="sale")throw Error("Invoice requires GST sale");}
+ if(e.invoiceLineIndex!==undefined&&(!e.invoice||e.kind!=="sale"||!Number.isSafeInteger(e.invoiceLineIndex)||e.invoiceLineIndex<0||e.invoiceLineIndex>=e.invoice.lines.length))throw Error("Invalid invoice line reference");
  if(e.gst){const g=e.gst;if(e.kind!=="sale"||typeof g.interState!=="boolean")throw Error("Invalid GST entry");const tax=calculateGst([{quantity:1,unitPrice:g.taxable,rateBasisPoints:g.rateBasisPoints}],g.interState);if(tax.total!==e.amount||tax.cgst!==g.cgst||tax.sgst!==g.sgst||tax.igst!==g.igst)throw Error("Invalid GST totals");}
  if(e.kind==="return"){
   if(!e.returnOf||!e.productId||!Number.isSafeInteger(e.quantity)||!e.quantity||e.quantity<1||e.paid!==e.amount||e.gst||e.invoice)

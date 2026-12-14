@@ -535,3 +535,10 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Public MCP endpoint now supports non-credentialed CORS for browser clients; REST API remains same-origin. Redis quota and feature flags remain required.
 - CI tests cover modern/legacy requests, version negotiation, header mismatch, discovery, SSE, CORS, pagination and security. No live MCP Inspector test yet. Resources, prompts, subscriptions and private MCP transport remain unsupported. W04 remains partial.
 
+
+
+## 2026-12-14 — W05 internal GST credit-note draft workflow
+- Detailed GST invoice metadata is now retained on every invoice sale line with its line index, allowing each product line to reference the original invoice.
+- Added encrypted account-Shop credit-note drafts linked to the original GST sale line. Draft tax reversals use cumulative proportional rounding so multiple partial drafts sum exactly to the original line's taxable value and CGST/SGST/IGST totals. Duplicate numbers and over-return quantities are rejected; backup restore validates draft/source/invoice linkage and recalculates amounts.
+- Drafts are internal and unissued: they do not post ledger entries, alter stock, change receivables/cashbook, create refunds or claim GSTN filing. Downloaded text explicitly says not statutory, not issued, accountant review pending, and no refund settlement verified.
+- Staff roles/authorization, statutory issuance, GSTN filing, verified payment/refund settlement, storefront reconciliation and live browser acceptance remain open. W05 remains partial.

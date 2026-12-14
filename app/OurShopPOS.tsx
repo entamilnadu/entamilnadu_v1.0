@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import {summarize,type Business,type Entry} from "@/lib/our-shop/business";
 import {createPosCheckout,posReceiptText,type CartLine,type PosReceipt} from "@/lib/our-shop/pos";
 import OurShopRefunds from "./OurShopRefunds";
+import OurShopGstCreditNotes from "./OurShopGstCreditNotes";
 
 function toPaise(s:string):number{
  if(!/^\d{1,12}(\.\d{1,2})?$/.test(s))throw Error("Invalid payment amount");
@@ -28,7 +29,8 @@ export default function OurShopPOS({business,save,language,onPendingChanges}:{bu
  const [error,setError]=useState("");
  const [busy,setBusy]=useState(false);
  const [refundPending,setRefundPending]=useState(false);
- useEffect(()=>{onPendingChanges?.(cart.length>0||refundPending);return()=>onPendingChanges?.(false);},[cart.length,refundPending,onPendingChanges]);
+ const [creditNotePending,setCreditNotePending]=useState(false);
+ useEffect(()=>{onPendingChanges?.(cart.length>0||refundPending||creditNotePending);return()=>onPendingChanges?.(false);},[cart.length,refundPending,creditNotePending,onPendingChanges]);
  const stock=useMemo(()=>summarize(business).stock,[business]);
  const total=cart.reduce((sum,line)=>{
   const item=business.products.find(p=>p.id===line.productId);
@@ -116,5 +118,6 @@ export default function OurShopPOS({business,save,language,onPendingChanges}:{bu
    <button type="button" className="rounded border px-3 py-2" onClick={exportReceipt}>{tr("ரசீதைக் பதிவிறக்கு","Download receipt")}</button>
   </section>}
   <OurShopRefunds business={business} save={save} language={language} onPendingChanges={setRefundPending}/>
+  <OurShopGstCreditNotes business={business} save={save} language={language} onPendingChanges={setCreditNotePending}/>
  </section>;
 }

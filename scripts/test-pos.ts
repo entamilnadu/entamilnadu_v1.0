@@ -5,6 +5,8 @@ import {createShopKeys} from "../lib/our-shop/crypto";
 import {accountShopStorage} from "../lib/our-shop/account-storage";
 import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
 import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
+import {recordBill} from "../lib/our-shop/billing";
+import {createGstCreditNoteDraft,discardGstCreditNoteDraft,creditNoteDraftText,validateCreditNoteDrafts} from "../lib/our-shop/credit-notes";
 async function main(){
  if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
  const accountA=accountShopStorage("pos-account-A"),accountB=accountShopStorage("pos-account-B");
@@ -122,6 +124,60 @@ async function main(){
  assert.equal(returnsText.includes(business.name),false);
  const restoredReturn=await accountA.inspectBackup(returnsArchive,"secure-pos-test-password");
  assert.deepEqual(restoredReturn.value,JSON.parse(JSON.stringify(returned.business)));
+ // Detailed GST invoice lines support encrypted internal credit-note drafts only.
+ const gstInvoice=recordBill(inventory,{
+  id:"gst-bill-001",date,lines:[
+   {productId:"rice",quantity:2,unitPrice:15000,rateBasisPoints:1800},
+   {productId:"oil",quantity:1,unitPrice:5000,rateBasisPoints:1800}
+  ],paid:41300,method:"upi",partyId:"buyer",interState:false,
+  particulars:{number:"INV-001",sellerName:"தமிழ் கடை",sellerAddress:"Chennai, Tamil Nadu",sellerGstin:"33AAAAA0000A1Z5",buyerName:"Buyer",buyerAddress:"Chennai, Tamil Nadu",placeOfSupply:"33",reverseCharge:false,lines:[
+   {description:"Rice",hsn:"100630",unit:"BAG"},{description:"Oil",hsn:"151190",unit:"BTL"}
+  ]}
+ });
+ const gstLine=gstInvoice.transactions.find(x=>x.id==="gst-bill-001:0")!;
+ const gstSecondLine=gstInvoice.transactions.find(x=>x.id==="gst-bill-001:1")!;
+ assert.equal(gstLine.invoiceLineIndex,0);assert.equal(gstSecondLine.invoiceLineIndex,1);
+ assert.equal(gstLine.invoice?.number,"INV-001");assert.equal(gstSecondLine.invoice?.number,"INV-001","Every line retains the original invoice reference");
+ const beforeGstDraft=summarize(gstInvoice);
+ const draft1=createGstCreditNoteDraft(gstInvoice,{id:"123e4567-e89b-42d3-a456-426614174101",number:"CN-001",date,sourceTransactionId:gstLine.id,quantity:1,reason:"Goods returned"});
+ assert.equal(draft1.draft.status,"draft");assert.equal(draft1.draft.originalInvoiceNumber,"INV-001");
+ assert.equal(draft1.draft.taxable,15000);assert.equal(draft1.draft.cgst,1350);assert.equal(draft1.draft.sgst,1350);assert.equal(draft1.draft.igst,0);assert.equal(draft1.draft.total,17700);
+ assert.equal(draft1.business.transactions.length,gstInvoice.transactions.length,"Draft must not post an accounting entry");
+ assert.deepEqual(summarize(draft1.business),beforeGstDraft,"Draft must not change sales, stock, dues or cashbook");
+ const draft2=createGstCreditNoteDraft(draft1.business,{id:"123e4567-e89b-42d3-a456-426614174102",number:"CN-002",date,sourceTransactionId:gstLine.id,quantity:1,reason:"Second returned unit"});
+ assert.equal(draft2.draft.taxable,15000);assert.equal(draft2.draft.cgst,1350);assert.equal(draft2.draft.sgst,1350);assert.equal(draft2.draft.total,17700);
+ assert.equal(draft2.business.creditNoteDrafts?.length,2);
+ assert.throws(()=>createGstCreditNoteDraft(draft2.business,{id:"123e4567-e89b-42d3-a456-426614174103",number:"CN-003",date,sourceTransactionId:gstLine.id,quantity:1,reason:"Excess return"}),/exceeds unreturned quantity/);
+ assert.throws(()=>createGstCreditNoteDraft(draft2.business,{id:"123e4567-e89b-42d3-a456-426614174104",number:"CN-001",date,sourceTransactionId:gstSecondLine.id,quantity:1,reason:"Duplicate number"}),/Duplicate credit note number/);
+ assert.throws(()=>createGstCreditNoteDraft(gstInvoice,{id:"123e4567-e89b-42d3-a456-426614174105",number:"CN-004",date,sourceTransactionId:originalSale.id,quantity:1,reason:"Non GST sale"}),/GST-invoiced sale line/);
+ assert.throws(()=>createGstCreditNoteDraft(gstInvoice,{id:"123e4567-e89b-42d3-a456-426614174106",number:"CN-005",date:"2026-12-13",sourceTransactionId:gstLine.id,quantity:1,reason:"Before invoice"}),/precedes original invoice/);
+ assert.match(creditNoteDraftText(draft1.draft,"en"),/DRAFT GST CREDIT NOTE — NOT ISSUED/);
+ assert.match(creditNoteDraftText(draft1.draft,"en"),/not filed with GSTN/);
+ assert.match(creditNoteDraftText(draft1.draft,"ta"),/வெளியிடப்படவில்லை/);
+ assert.throws(()=>validateCreditNoteDrafts({...draft2.business,creditNoteDrafts:draft2.business.creditNoteDrafts?.map((d,i)=>i===0?{...d,taxable:d.taxable+1,total:d.total+1}:d)}),/draft tax calculation mismatch/);
+ const discarded=discardGstCreditNoteDraft(draft2.business,draft1.draft.id);
+ assert.equal(discarded.creditNoteDrafts?.length,1);
+ const afterDiscard=createGstCreditNoteDraft(discarded,{id:"123e4567-e89b-42d3-a456-426614174107",number:"CN-003",date,sourceTransactionId:gstLine.id,quantity:1,reason:"Replacement draft"});
+ assert.equal(afterDiscard.business.creditNoteDrafts?.length,2);
+ assert.deepEqual(summarize(afterDiscard.business),beforeGstDraft,"Draft creation/discard never changes accounting or stock");
+ const roundingBill=recordBill(inventory,{id:"gst-rounding-bill",date,lines:[{productId:"rice",quantity:3,unitPrice:1,rateBasisPoints:5000}],paid:5,method:"cash",partyId:"buyer",interState:false,particulars:{number:"INV-ROUND",sellerName:"Tamil Store",sellerAddress:"Chennai",sellerGstin:"33AAAAA0000A1Z5",buyerName:"Buyer",buyerAddress:"Chennai",placeOfSupply:"33",reverseCharge:false,lines:[{description:"Rice",hsn:"100630",unit:"BAG"}]}});
+ const roundingSource=roundingBill.transactions.find(x=>x.id==="gst-rounding-bill:0")!;
+ const roundingDraft1=createGstCreditNoteDraft(roundingBill,{id:"123e4567-e89b-42d3-a456-426614174108",number:"RN-001",date,sourceTransactionId:roundingSource.id,quantity:1,reason:"First returned"});
+ const roundingDraft2=createGstCreditNoteDraft(roundingDraft1.business,{id:"123e4567-e89b-42d3-a456-426614174109",number:"RN-002",date,sourceTransactionId:roundingSource.id,quantity:1,reason:"Second returned"});
+ const roundingDraft3=createGstCreditNoteDraft(roundingDraft2.business,{id:"123e4567-e89b-42d3-a456-426614174110",number:"RN-003",date,sourceTransactionId:roundingSource.id,quantity:1,reason:"Third returned"});
+ assert.equal(roundingDraft2.draft.cgst,1);assert.equal(roundingDraft3.draft.cgst,0);
+ const roundingAfterDiscard=discardGstCreditNoteDraft(roundingDraft3.business,roundingDraft1.draft.id);
+ assert.doesNotThrow(()=>validateCreditNoteDrafts(roundingAfterDiscard),"Removing an earlier draft recalculates later draft tax rounding");
+ assert.equal(roundingAfterDiscard.creditNoteDrafts?.[0].cgst,0);assert.equal(roundingAfterDiscard.creditNoteDrafts?.[1].cgst,1);
+
+ const accountC=accountShopStorage("pos-credit-note-drafts");
+ const keysC=await createShopKeys("secure-pos-test-password");
+ const creditStored=await accountC.createShop(keysC.envelope,keysC.key,afterDiscard.business);
+ assert.deepEqual(await accountC.loadShop(creditStored,keysC.key),afterDiscard.business,"Credit-note drafts persist inside the encrypted account Shop");
+ const creditBackup=accountC.exportBackup(creditStored);
+ assert.equal((await creditBackup.text()).includes("CN-003"),false,"Credit-note draft numbers remain encrypted at rest");
+ const creditInspected=await accountC.inspectBackup(creditBackup,"secure-pos-test-password");
+ assert.deepEqual(creditInspected.value,afterDiscard.business);
  console.log("Account-scoped encrypted POS, atomic checkout and refund/stock/credit lifecycle regressions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
