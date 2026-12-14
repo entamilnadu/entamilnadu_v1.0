@@ -461,3 +461,11 @@ See [BROWSER-FIRST-BATCH-PLAN.md](BROWSER-FIRST-BATCH-PLAN.md) for the authorita
 - Tightened initialization parameter shape validation and added direct-handler plus HTTP adapter regressions. Public tools remain deterministic and public-only; no session, SSE, private MCP, new permissions or network access were added.
 - W04 B05.03 advanced, not complete. This remains a stateless JSON-response Streamable HTTP subset; GET SSE, optional session lifecycle, live third-party MCP client interoperability and full browser acceptance remain open. W04 does not claim full MCP interoperability.
 - Local dependency checkout/test execution was unavailable in this run; CI after the consolidated push is the automated verification gate. No migration, feature-gate change, payment activation or deployment.
+
+
+## 2026-12-14 — W04 JSON-RPC notification regression repair
+- Baseline `main` `76ae131d2bcccdaa0f4425d7a5f4317c174c92d6`; CI run `49316035878` failed only in `pnpm test:public-tools` at the assertion for a request with no JSON-RPC id.
+- The implementation correctly treats a valid request without an id as a notification: it returns HTTP-layer status 202 and no JSON-RPC body. The regression test incorrectly expected an invalid-request error object, contradicting both the notification behavior tested immediately above and JSON-RPC one-way notification semantics.
+- Corrected the assertion to verify status 202 and null body. No production MCP behavior, registry, pagination, public/private boundary or transport capability changed.
+- The remaining CI suites in run `49316035878` passed through `test:features`; later steps were skipped because the public-tools script failed. Re-run CI on this repair before claiming TypeScript/build/account/POS suites passed for the repaired head.
+- W04 B05.03 remains partial: stateless JSON response transport only; sessions, SSE and live client interoperability remain open. W01–W07 remain active. No deployments, feature gates, migrations or provider changes.

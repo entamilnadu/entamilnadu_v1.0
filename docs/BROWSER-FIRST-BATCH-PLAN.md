@@ -157,3 +157,8 @@ Fixed document test UUID and supported restoring encrypted document records from
 - Tightened optional initialization-parameter validation and added message-handler and HTTP transport regressions. No private tools, session store, SSE endpoint, external network capability or feature activation was introduced.
 - Original B05.03 remains open: stateless JSON Streamable HTTP is still a subset; optional GET SSE/session support, live MCP client interoperability and acceptance remain unverified. No W04 or W07 milestone is marked complete.
 - Local dependencies/build were unavailable. Push CI is required before treating automated checks as passed. No deployment or migration.
+
+
+## 2026-12-14 — W04 notification test repair
+- The public MCP handler intentionally returns no body for valid JSON-RPC notifications, including a tools/list message without an id. Corrected the regression assertion to expect status 202 and null body; production behavior unchanged.
+- Baseline CI run `49316035878` exposed the stale assertion in `scripts/test-public-tools.ts`; rerun on the repaired commit is required. B05.03 and W04 remain partial pending sessions/SSE and live client interoperability.
