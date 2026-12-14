@@ -1,7 +1,8 @@
 import {documentSchema,type TamilDocument} from "./storage";
 import {encryptVaultRecord,decryptVaultRecord,type Sealed} from "../desktop-vault/crypto";
 type RecordRow={id:string;revision:number;data:Sealed};
-export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>boolean=()=>true){
+export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>boolean){
+ if(typeof isActive!=="function")throw new Error("Account document session required");
  const requireActive=()=>{if(!isActive())throw new Error("Document vault locked");};
  if(!owner||owner.length>128)throw Error("Invalid account");
  if(!key||key.type!=="secret"||key.algorithm.name!=="AES-GCM"||!key.usages.includes("decrypt")||!key.usages.includes("encrypt"))throw Error("Invalid document encryption key");

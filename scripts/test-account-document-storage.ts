@@ -5,7 +5,7 @@ import {accountDocumentStorage} from "../lib/tamil-docs/account-storage";
 async function main(){
  if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
- const a=accountDocumentStorage("a",key),b=accountDocumentStorage("b",key);
+ const a=accountDocumentStorage("a",key,()=>true),b=accountDocumentStorage("b",key,()=>true);
  const doc={id:crypto.randomUUID(),title:"தமிழ்",text:"வணக்கம்",updated:0,revision:0};
  const saved=await a.saveDocument(doc,null);
  assert.deepEqual(await a.listDocuments(),[saved]);
@@ -24,10 +24,11 @@ async function main(){
  await new Promise<void>((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put({...row,data:{...row.data,iv:"000000000000000000000000"}});tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(tx.error);});
  db.close();
  await assert.rejects(a.listDocuments());
- assert.throws(()=>accountDocumentStorage("",key));
+ assert.throws(()=>accountDocumentStorage("",key,()=>true));
+ assert.throws(()=>accountDocumentStorage("a",key,undefined as unknown as ()=>boolean),/session/);
  const wrong=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
- await assert.rejects(accountDocumentStorage("a",wrong).listDocuments());
- assert.deepEqual(await accountDocumentStorage("b",wrong).listDocuments(),[]);
+ await assert.rejects(accountDocumentStorage("a",wrong,()=>true).listDocuments());
+ assert.deepEqual(await accountDocumentStorage("b",wrong,()=>true).listDocuments(),[]);
  let active=true;
  const protectedStore=accountDocumentStorage("guarded",key,()=>active);
  const guardedDoc={...doc,id:crypto.randomUUID()};

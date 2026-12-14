@@ -12,7 +12,7 @@ function keyIdentity(key:CryptoKey){let id=keyIds.get(key);if(id===undefined){id
 export default function TamilDocs(props:TamilDocsProps){
  const {accountId,dataKey}=props;
  if(accountId===undefined&&dataKey===undefined)return <TamilDocsEditor key="standalone" {...props}/>;
- if(!accountId||accountId.length>128||!dataKey)return <p role="alert">{props.language==="en"?"Unlock your account vault to open documents.":"ஆவணங்களைத் திறக்க கணக்குப் பெட்டகத்தைத் திறக்கவும்."}</p>;
+ if(!accountId||accountId.length>128||!dataKey||typeof props.sessionActive!=="function"||!props.sessionActive())return <p role="alert">{props.language==="en"?"Unlock your account vault to open documents.":"ஆவணங்களைத் திறக்க கணக்குப் பெட்டகத்தைத் திறக்கவும்."}</p>;
  return <TamilDocsEditor key={"account:"+accountId+":"+keyIdentity(dataKey)} {...props}/>;
 }
 function TamilDocsEditor({language="ta",dictation=false,readAloud=false,accountId,dataKey,sessionActive}:TamilDocsProps){
