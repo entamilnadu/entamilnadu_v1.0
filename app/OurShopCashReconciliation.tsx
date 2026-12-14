@@ -12,7 +12,7 @@ export default function OurShopCashReconciliation({business,language}:{business:
  const fmt=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(n/100);
  const canCalculate=useMemo(()=>opening.trim()!==""&&counted.trim()!=="",[opening,counted]);
  function calculate(){
-  try{const next=calculateCashReconciliation(business,{date,openingPaise:parseRupeesToPaise(opening),countedPaise:parseRupeesToPaise(counted)});setResult(next);setError("");}
+  try{const next=calculateCashReconciliation(business,{date,openingPaise:parseRupeesToPaise(opening),countedPaise:parseRupeesToPaise(counted)});setResult(next);setSavedId("");setError("");}
   catch{setResult(null);setError(tr("தேதி மற்றும் தொகைகளைச் சரிபார்க்கவும். அதிகபட்சம் இரண்டு தசம இடங்கள் மட்டுமே.","Check the date and amounts. Use at most two decimal places."));}
  }
  function exportResult(){
@@ -24,9 +24,9 @@ export default function OurShopCashReconciliation({business,language}:{business:
   <summary className="cursor-pointer font-semibold">{tr("ரொக்கப் பெட்டி நாள் முடிப்பு","Cash drawer close-out")}</summary>
   <p className="text-xs">{tr("தொடக்க ரொக்கம் மற்றும் கையால் எண்ணிய முடிவு ரொக்கத்தை உள்ளிடவும். பதிவேட்டின் அன்றைய ரொக்க இயக்கத்துடன் ஒப்பிடப்படும்; எந்தப் பதிவும் மாற்றப்படாது.","Enter opening float and physically counted closing cash. The result compares them with that day's ledger cash movement; no ledger entries are changed.")}</p>
   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-   <label className="text-sm">{tr("தேதி","Date")}<input className={field} type="date" value={date} onChange={e=>{setDate(e.target.value);setResult(null);}}/></label>
-   <label className="text-sm">{tr("தொடக்க ரொக்கம் ₹","Opening float ₹")}<input className={field} inputMode="decimal" value={opening} onChange={e=>{setOpening(e.target.value);setResult(null);}} placeholder="0.00"/></label>
-   <label className="text-sm">{tr("எண்ணிய ரொக்கம் ₹","Counted cash ₹")}<input className={field} inputMode="decimal" value={counted} onChange={e=>{setCounted(e.target.value);setResult(null);}} placeholder="0.00"/></label>
+   <label className="text-sm">{tr("தேதி","Date")}<input className={field} type="date" value={date} onChange={e=>{setDate(e.target.value);setResult(null);setSavedId("");}}/></label>
+   <label className="text-sm">{tr("தொடக்க ரொக்கம் ₹","Opening float ₹")}<input className={field} inputMode="decimal" value={opening} onChange={e=>{setOpening(e.target.value);setResult(null);setSavedId("");}} placeholder="0.00"/></label>
+   <label className="text-sm">{tr("எண்ணிய ரொக்கம் ₹","Counted cash ₹")}<input className={field} inputMode="decimal" value={counted} onChange={e=>{setCounted(e.target.value);setResult(null);setSavedId("");}} placeholder="0.00"/></label>
   </div>
   <button type="button" className="rounded border px-3 py-2 text-sm" disabled={!canCalculate} onClick={calculate}>{tr("ரொக்கத்தை ஒப்பிடு","Reconcile cash")}</button>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}

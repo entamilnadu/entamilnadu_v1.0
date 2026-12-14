@@ -583,3 +583,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W05 POS cash drawer reconciliation
 - Added a Tamil/English read-only daily cash close-out aid in the existing encrypted account-Shop POS. It derives expected drawer cash from opening float plus date-scoped ledger cash movement and compares the operator's counted cash; supports a bilingual plain-text close-out export after explicit unencrypted-export confirmation.
 - It does not mutate the journal, persist close history, verify UPI/bank settlement or claim statutory accounting. Regression tests added for balanced/short variance, date isolation, rupee-to-paise validation, invalid dates and safe-integer overflow. Real drawer/browser acceptance remains pending.
+
+
+## 2026-12-15 — W05 encrypted POS cash close history
+- Extended the date-scoped drawer close-out workflow with append-only close snapshots persisted inside the existing encrypted, account-isolated Shop payload. Each record captures its UUID, close timestamp, opening/counting amounts, expected cash, variance, cash-movement total and ledger/cash transaction counts. It never posts a journal entry or mutates stock, dues or cashbook.
+- Added bounded history (500 records), duplicate-ID rejection, structural/invariant validation on Shop open/restore, latest-ten bilingual history display and inclusion in the existing ciphertext-only backup. Existing legacy Shop payloads remain valid because the field is optional.
+- Added regression coverage for immutable ledger count, duplicate/tampered record rejection, encrypted IndexedDB persistence and backup restore. This remains an operator-entered close record, not a server-authorized cashier signature, provider settlement proof or statutory account close. Browser acceptance and staff roles remain open.

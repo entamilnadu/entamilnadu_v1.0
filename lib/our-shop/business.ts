@@ -5,7 +5,8 @@ export type Party={id:string;name:string;kind:"customer"|"supplier"};
 export type Product={id:string;name:string;price:number;cost:number};
 export type CreditNoteDraft={id:string;number:string;date:string;sourceTransactionId:string;originalInvoiceNumber:string;originalInvoiceDate:string;sellerName:string;sellerAddress:string;sellerGstin:string;buyerName:string;buyerAddress:string;buyerGstin?:string;placeOfSupply:string;description:string;hsn:string;unit:string;quantity:number;taxable:number;rateBasisPoints:number;interState:boolean;cgst:number;sgst:number;igst:number;total:number;reason:string;status:"draft"};
 export type Entry={id:string;date:string;kind:"sale"|"purchase"|"expense"|"receipt"|"payment"|"return";amount:number;paid:number;method:"cash"|"upi"|"bank";partyId?:string;productId?:string;quantity?:number;returnOf?:string;note?:string;gst?:EntryGst;invoice?:InvoiceParticulars;invoiceLineIndex?:number};
-export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[]};
+export type CashClosure={id:string;date:string;createdAt:string;openingPaise:number;cashMovementPaise:number;expectedPaise:number;countedPaise:number;variancePaise:number;cashTransactionCount:number;ledgerTransactionCount:number};
+export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[];cashClosures?:CashClosure[]};
 const money=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 export function summarize(b:Business,from="",to="9999-12-31"){
  const stock:Record<string,number>=Object.create(null),dues:Record<string,number>=Object.create(null),cashbook={cash:0,upi:0,bank:0};let sales=0,returns=0,purchases=0,expenses=0;

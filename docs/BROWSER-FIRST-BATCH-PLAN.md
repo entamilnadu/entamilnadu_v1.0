@@ -261,3 +261,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W05 POS cash drawer reconciliation
 - Added a read-only daily cash close-out aid to the existing POS. The expected drawer balance uses the shared ledger's date-filtered cash movements; the operator supplies opening float and counted closing cash. Difference is displayed as a variance, not posted to the ledger.
 - Added bilingual UI and explicit-confirmation plain-text export, plus tests for balanced/short close-outs, date isolation, currency precision, invalid input and overflow. No persistent close history, payment verification or statutory claim. W05 remains partial.
+
+
+## 2026-12-15 — W05 encrypted POS cash close history
+- Extended the date-scoped drawer close-out workflow with append-only close snapshots persisted inside the existing encrypted, account-isolated Shop payload. Each record captures its UUID, close timestamp, opening/counting amounts, expected cash, variance, cash-movement total and ledger/cash transaction counts. It never posts a journal entry or mutates stock, dues or cashbook.
+- Added bounded history (500 records), duplicate-ID rejection, structural/invariant validation on Shop open/restore, latest-ten bilingual history display and inclusion in the existing ciphertext-only backup. Existing legacy Shop payloads remain valid because the field is optional.
+- Added regression coverage for immutable ledger count, duplicate/tampered record rejection, encrypted IndexedDB persistence and backup restore. This remains an operator-entered close record, not a server-authorized cashier signature, provider settlement proof or statutory account close. Browser acceptance and staff roles remain open.
