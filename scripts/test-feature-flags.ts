@@ -17,4 +17,8 @@ assert.equal(resolveFeatureFlags(null).ourShop,false);
 assert.equal(resolveFeatureFlags({ourShop:true}).ourShop,true);
 assert.equal(resolveFeatureFlags({instantApps:false,ourShop:true}).ourShop,false);
 assert.equal(resolveFeatureFlags({ourShop:"true"}).ourShop,false);
+assert.equal(resolveFeatureFlags(null).desktopVault,false);
+assert.equal(resolveFeatureFlags({desktopVault:true,login:true}).desktopVault,false);
+assert.equal(resolveFeatureFlags({desktopVault:true,myDesktop:true}).desktopVault,false);
+assert.equal(resolveFeatureFlags({desktopVault:true,myDesktop:true,login:true}).desktopVault,true);
 console.log("Feature policy regression tests passed");
