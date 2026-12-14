@@ -29,7 +29,7 @@ export function handlePublicMcpMessage(data:unknown):McpOutcome{
   const params=m.params;
   if(params!==undefined&&(!params||typeof params!=="object"||Array.isArray(params)))return {status:200,body:error(id,-32602,"Invalid tools/list parameters")};
   const cursor=(params as Record<string,unknown>|undefined)?.cursor??"0";
-  if(typeof cursor!=="string"||!/^(0|[1-9]\\d{0,5})$/.test(cursor)||Number(cursor)>PUBLIC_EXECUTION_TOOLS.length)return {status:200,body:error(id,-32602,"Invalid tools/list cursor")};
+  if(typeof cursor!=="string"||!/^(0|[1-9][0-9]{0,5})$/.test(cursor)||Number(cursor)>PUBLIC_EXECUTION_TOOLS.length)return {status:200,body:error(id,-32602,"Invalid tools/list cursor")};
   const start=Number(cursor),end=Math.min(start+50,PUBLIC_EXECUTION_TOOLS.length);
   return {status:200,body:result(id,{tools:PUBLIC_EXECUTION_TOOLS.slice(start,end).map(({example,...tool})=>tool),...(end<PUBLIC_EXECUTION_TOOLS.length?{nextCursor:String(end)}:{})})};
  }
