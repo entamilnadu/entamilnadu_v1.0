@@ -3,6 +3,8 @@ set -euo pipefail
 : "${PGHOST:?PGHOST is required}" "${PGUSER:?PGUSER is required}" "${PGDATABASE:?PGDATABASE is required}"
 recipient='10000000-0000-4000-8000-000000000003'
 psql -v ON_ERROR_STOP=1 -f scripts/my-connect-postgres-bootstrap.sql
+psql -v ON_ERROR_STOP=1 -f supabase/my-connect-identity.sql
+psql -v ON_ERROR_STOP=1 -f supabase/my-connect-identity.sql
 psql -v ON_ERROR_STOP=1 -f supabase/my-connect-signals.sql
 psql -v ON_ERROR_STOP=1 -f supabase/my-connect-signals.sql
 psql -v ON_ERROR_STOP=1 -f scripts/test-my-connect-postgres.sql

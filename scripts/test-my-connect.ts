@@ -55,6 +55,13 @@ async function main(){
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"recipient inbox capacity reached"}),true);
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"other"}),false);
  assert.equal(isPeerInboxCapacityError({code:"23505",message:"recipient inbox capacity reached"}),false);
+ const identityMigration=readFileSync("supabase/my-connect-identity.sql","utf8");
+ assert.ok(identityMigration.includes("key_version between 1 and 32767"));
+ assert.ok(identityMigration.includes("drop constraint if exists connect_peer_identities_key_version_check"));
+ const identityRoute=readFileSync("app/api/connect/identity/route.ts","utf8");
+ assert.ok(identityRoute.includes("key_version:existing.key_version+1"));
+ assert.ok(identityRoute.includes('.eq("key_version",existing.key_version)'));
+ assert.ok(identityRoute.includes("Peer identity changed concurrently"));
  const migration=readFileSync("supabase/my-connect-signals.sql","utf8");
  assert.match(migration,/pg_advisory_xact_lock\(hashtextextended\(new\.to_user_id::text, 0\)\)/);
  assert.match(migration,/expires_at>clock_timestamp\(\)/);

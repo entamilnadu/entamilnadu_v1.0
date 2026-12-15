@@ -27,3 +27,8 @@ BEGIN
   RAISE EXCEPTION 'browser/public roles must not execute the capacity trigger function directly';
  END IF;
 END $$;
+
+-- Identity rotation versions must be monotonic and the table remains service-role-only.
+INSERT INTO public.connect_peer_identities(user_id,public_key,fingerprint,key_version) VALUES ('10000000-0000-4000-8000-000000000001',repeat('A',90),repeat('a',64),1);
+UPDATE public.connect_peer_identities SET key_version=2,updated_at=clock_timestamp() WHERE user_id='10000000-0000-4000-8000-000000000001';
+DO $$ BEGIN IF (SELECT key_version FROM public.connect_peer_identities WHERE user_id='10000000-0000-4000-8000-000000000001')<>2 THEN RAISE EXCEPTION 'identity key version did not advance'; END IF; IF has_table_privilege('anon','public.connect_peer_identities','SELECT') OR has_table_privilege('authenticated','public.connect_peer_identities','SELECT') OR NOT has_table_privilege('service_role','public.connect_peer_identities','UPDATE') THEN RAISE EXCEPTION 'identity registry privilege boundary is incorrect'; END IF; END $$;

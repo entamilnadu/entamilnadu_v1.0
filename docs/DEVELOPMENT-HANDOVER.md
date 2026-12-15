@@ -708,3 +708,10 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Extended the disposable PostgreSQL 16 integration test to assert the actual grant matrix after applying the signaling migration twice: anon/authenticated receive no table privileges; service_role receives only SELECT/INSERT/DELETE; browser/public roles cannot directly execute the SECURITY DEFINER capacity function.
 - This complements the deterministic two-session advisory-lock test and verifies PostgreSQL privilege metadata rather than relying only on source assertions.
 - Advances B07.01 and B06.02; neither is complete. This is disposable CI evidence only, not production migration approval or browser acceptance. No flags, production migration, payment or deployment changes.
+
+
+## 2026-12-15 — W03 monotonic peer identity rotation
+- Fixed a key lifecycle defect: rotation previously reset key_version to 1, while the SQL constraint only permitted 1. The registry now accepts versions 1–32767 and replaces the old constraint idempotently for existing installations.
+- Rotation increments the observed version and uses it as an optimistic compare-and-swap predicate. Concurrent rotations cannot silently overwrite one another; stale updates return HTTP 409. Fingerprint uniqueness conflicts also return 409. Private keys remain exclusively in the encrypted account vault.
+- Added disposable PostgreSQL coverage for migration reapplication, version 1-to-2 advancement and registry privilege boundaries; added source regressions for monotonic increment/CAS. CI execution pending on this commit; no production migration, feature flag or deployment changed.
+- Advances W03 B07.01 and W01/W06 security dependency B06.02; neither complete. B07.02–04 and two-account browser/key-recovery acceptance remain open.

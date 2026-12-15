@@ -55,8 +55,10 @@ export async function POST(request:Request){
  if(existing){
   if(existing.fingerprint!==computed||existing.public_key!==body.data.publicKey){
    if(!body.data.rotate)return reply({error:"A different peer identity is already registered. Explicit key rotation is required."},409);
-   const {data:rotated,error:rotateError}=await auth.admin.from("connect_peer_identities").update({public_key:body.data.publicKey,fingerprint:computed,key_version:1,updated_at:new Date().toISOString()}).eq("user_id",auth.user.id).select("public_key,fingerprint,key_version,created_at").single();
-   if(rotateError)return reply({error:"Could not rotate peer identity."},503);
+   if(existing.key_version>=32767)return reply({error:"Peer identity key version limit reached; contact support before rotating again."},409);
+   const {data:rotated,error:rotateError}=await auth.admin.from("connect_peer_identities").update({public_key:body.data.publicKey,fingerprint:computed,key_version:existing.key_version+1,updated_at:new Date().toISOString()}).eq("user_id",auth.user.id).eq("key_version",existing.key_version).select("public_key,fingerprint,key_version,created_at").maybeSingle();
+   if(rotateError){if(rotateError.code==="23505")return reply({error:"This peer key is already registered to another account."},409);return reply({error:"Could not rotate peer identity."},503);}
+   if(!rotated)return reply({error:"Peer identity changed concurrently. Reload the registered identity before retrying rotation."},409);
    return reply({identity:{publicKey:rotated.public_key,fingerprint:rotated.fingerprint,keyVersion:rotated.key_version,createdAt:rotated.created_at},registered:true,rotated:true});
   }
   return reply({identity:{publicKey:existing.public_key,fingerprint:existing.fingerprint,keyVersion:existing.key_version,createdAt:existing.created_at},registered:true});
