@@ -19,6 +19,7 @@ export function applyVerifiedPeerCallControl(
   if(!Number.isSafeInteger(issuedAt)||issuedAt<0||issuedAt>Number.MAX_SAFE_INTEGER-MAX_SIGNAL_LIFETIME_MS)return state;
   return transitionPeerCall(state,{type:"receive-invite",callId:body.callId,peerId,expiresAt:issuedAt+MAX_SIGNAL_LIFETIME_MS,now});
  }
+ if(state.status==="idle"||state.callId!==body.callId||state.peerId!==peerId)return state;
  if(body.type==="accept")return transitionPeerCall(state,{type:"remote-accepted",callId:body.callId,now});
  if(body.type==="reject")return transitionPeerCall(state,{type:"remote-rejected",callId:body.callId});
  if(body.type==="hangup")return transitionPeerCall(state,{type:"end",callId:body.callId});
@@ -28,8 +29,9 @@ export function applyVerifiedPeerCallControl(
 /** SDP and ICE may be consumed only after the matching call has consented. */
 export function canApplyPeerCallNegotiation(
  state:PeerCallState,
- body:PeerSignalBody
+ body:PeerSignalBody,
+ peerId:string
 ):boolean{
  if(body.type!=="offer"&&body.type!=="answer"&&body.type!=="ice")return false;
- return (state.status==="connecting"||state.status==="connected")&&state.callId===body.callId;
+ return (state.status==="connecting"||state.status==="connected")&&state.callId===body.callId&&state.peerId===peerId;
 }
