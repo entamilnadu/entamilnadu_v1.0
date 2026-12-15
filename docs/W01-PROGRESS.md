@@ -200,3 +200,8 @@ W05 additional work: append-only manual refund journal, stock/net-sales/cashbook
 - The Desktop client no longer acknowledges the entire fetched inbox page. It first verifies and schema-decodes each envelope, then acknowledges only verified/understood row IDs. Invalid and unsupported messages are not irreversibly consumed; they naturally expire under the existing bounded database retention policy.
 - Tentative replay state is committed only after successful acknowledgment. Added deterministic static regression coverage to the existing My Connect test script.
 - W03 B07.01/B07.02 advanced, not complete. No DB migration changes, flag enablement, WebRTC/media implementation or deployment.
+
+
+## 2026-12-15 — W04 MCP endpoint consolidation
+
+The historical `/mcp` duplicate handler is now a gated, lower-quota HTTP 308 alias to `/api/mcp`. Shared execution and protocol behavior stay in the public-tools implementation; no feature flag was changed. Regression coverage is part of `pnpm test:public-tools`. External client and browser verification remain pending.

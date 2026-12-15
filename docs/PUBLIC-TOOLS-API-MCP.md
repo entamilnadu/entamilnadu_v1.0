@@ -28,3 +28,11 @@ scripts/test-public-tools.ts checks current tool registry reuse, calculations, T
 - The last handshake-based revision `2025-11-25` remains available for `initialize` and subsequent stateless requests. The server does not mint `Mcp-Session-Id`; legacy GET/DELETE return 405, which is permitted when no standalone SSE stream/session is offered. Both eras return SSE for `tools/call`.
 - Cross-origin browser MCP clients can call this public, deterministic tool endpoint through non-credentialed CORS. The authenticated/private REST API remains same-origin. MCP remains feature-flagged and Redis-rate-limited.
 - The server advertises only `tools` capability. It does not advertise resources, prompts, tool-list change notifications or `subscriptions/listen`; unknown modern methods return 404 with JSON-RPC method-not-found. No private MCP tools are exposed here.
+
+
+## Canonical route and compatibility alias
+
+- `/api/mcp` is the sole MCP implementation and source of truth for protocol parsing, deterministic public tool registry, server feature policy, Redis quota, request bounds and JSON/SSE behavior.
+- The historical `/mcp` route is a compatibility alias only. When the same central `instantApps` + `publicToolMcp` gates and Redis configuration are available, it applies a smaller alias-level quota and returns HTTP 308 to `/api/mcp`. It does not parse or execute MCP requests and has no independent tool IDs, bearer token or allowlist.
+- The alias stays 404 when the central gate or Redis configuration is absent. This change does not enable the service, alter its public tool catalogue, change the primary endpoint or trigger a deployment.
+- CI source assertions prevent reintroducing a second MCP protocol/registry implementation at `/mcp`.

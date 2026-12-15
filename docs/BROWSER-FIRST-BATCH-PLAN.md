@@ -383,3 +383,10 @@ The existing Desktop window manager now moves keyboard focus when the active win
 
 ## 2026-12-15 — W03 verified inbox acknowledgment
 The My Connect client now acknowledges only fully verified and schema-understood envelopes and commits replay state only after acknowledgment succeeds. Malformed/unsupported rows remain unacknowledged until the existing bounded expiry. The change is covered by the existing My Connect CI regression script; no migration or feature gate changed.
+
+
+## 2026-12-15 — W04 canonical MCP route consolidation
+
+- Replaced the legacy duplicate `/mcp` implementation with a gated, rate-limited compatibility redirect to the tested `/api/mcp` transport.
+- The alias uses the same Super Admin feature flags and Redis availability requirement, with a dedicated lower redirect quota. It no longer has separate bearer-token auth, tool IDs, execution branches or protocol negotiation.
+- Added CI assertions for alias target/gates/quota and absence of duplicate execution. W04/B05.03 advanced; protocol interoperability, real MCP clients, configured Redis and browser acceptance remain open. No feature enablement, migration or deployment.

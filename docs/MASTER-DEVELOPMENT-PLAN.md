@@ -466,3 +466,8 @@ No workstream is complete on the basis of contracts or CI alone. Preserve D01 as
 ## Active W01–W07 execution evidence — 2026-12-15
 
 All seven strategic workstreams remain permanent active roadmap items; implementation backlog IDs remain nested under their original parent workstreams. Latest verified CI run #476 failed only at the My Connect source-regression assertion; PostgreSQL and TNACC jobs passed, while strict TypeScript and production build were skipped. Do not treat this as a green baseline. The correction and exact evidence are recorded in `docs/BROWSER-FIRST-BATCH-PLAN.md` and `docs/DEVELOPMENT-HANDOVER.md`. W01 integrated browser acceptance, W02 real ONNX/GGUF runtime and verified Tamil/English outputs, W03 real consented WebRTC/media and browser acceptance, W04 full MCP sessions/SSE interoperability, W05 provider-backed payment/refund and GST/roles, W06 live node execution, and W07 editorial/feed acceptance remain open. D01 remains deferred. No production migrations, feature enablement, payment activation or deployment.
+
+
+## 2026-12-15 — W04 single MCP transport
+
+The legacy `/mcp` handler has been reduced to a centrally gated, Redis-limited compatibility redirect to `/api/mcp`. The latter remains the only MCP protocol and execution implementation, using the shared deterministic public registry. This removes duplicate configuration and registry drift; it does not imply full MCP acceptance or enable public access. See `docs/PUBLIC-TOOLS-API-MCP.md`.

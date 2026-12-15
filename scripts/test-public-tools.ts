@@ -87,6 +87,12 @@ async function main(){
  const mcpRoute=readFileSync(join(process.cwd(),"app/api/mcp/route.ts"),"utf8");
 assert.match(mcpRoute,/export async function GET/);
 assert.match(mcpRoute,/export async function DELETE/);
+const legacyMcpRoute=readFileSync(join(process.cwd(),"app/mcp/route.ts"),"utf8");
+assert.match(legacyMcpRoute,/new URL\("\/api\/mcp",request\.url\)/,"Legacy /mcp must point to the canonical /api/mcp transport");
+assert.match(legacyMcpRoute,/flags\.publicToolMcp/,"The alias must retain the central public MCP feature gate");
+assert.match(legacyMcpRoute,/checkRateLimit\("public-mcp-alias:/,"The alias must enforce a quota before redirecting");
+assert.doesNotMatch(legacyMcpRoute,/MCP_INSTANT_TOOL_IDS|executeNumericTool|executeTextTool|executeCalculationTool/,"The alias must not retain a parallel tool registry or execution path");
+assert.match(legacyMcpRoute,/status:308/,"The alias must use a permanent method-preserving redirect");
 const yes=async()=>true,no=async()=>false;
  const apiHeaders={"Content-Type":"application/json"};
  const mcpReq=(method:string,params:Record<string,unknown>={},id:number|string|null=1,name?:string)=>request("/api/mcp",modern(id,method,params),modernHeaders(method,name));

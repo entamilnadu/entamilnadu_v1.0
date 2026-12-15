@@ -800,3 +800,11 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Hardened the existing My Connect inbox consumer: verify envelope signature, sender/recipient, registered fingerprint, freshness and replay guard; parse the strict body schema; only then acknowledge that exact verified subset. Malformed/unverifiable/unsupported rows remain unacknowledged and expire under the existing two-minute database cap.
 - Replay state is committed only after successful acknowledgment. Added regression assertions in `pnpm test:my-connect`. This closes an inbox data-loss path without changing routes, schema, migrations, identity, or feature flags.
 - W03 B07.01/B07.02 advanced, not complete. No RTCPeerConnection/ICE/TURN/media or browser two-account acceptance is claimed.
+
+
+## 2026-12-15 — W04 single canonical MCP transport
+
+- Audited both `/mcp` and `/api/mcp`. The documented UI and API contract use `/api/mcp`; the old `/mcp` route had a separate static tool-ID environment allowlist, a separate bearer-token/origin configuration, and duplicate JSON-RPC execution logic.
+- Replaced the old handler with a compatibility-only HTTP 308 redirect to `/api/mcp`, behind the same central `instantApps` + `publicToolMcp` gates and Redis availability. A lower alias quota limits repeated redirect requests. The canonical endpoint remains the only place that parses MCP, exposes the deterministic shared registry and enforces its protocol/body/quota policy.
+- Extended `scripts/test-public-tools.ts` to assert the alias gate, redirect target, alias quota and absence of a duplicate registry/execution implementation. W04/B05.03 architecture is consolidated; this is not full MCP production acceptance.
+- The MCP feature flag remains default OFF. Redis configuration, external MCP-client interoperability, production abuse testing and browser validation remain pending. No migration, feature activation or Vercel deployment.
