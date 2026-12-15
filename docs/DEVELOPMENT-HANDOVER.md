@@ -645,3 +645,7 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## W05 PostgreSQL policy-test correction
 - Run 49444945065 successfully initialized PostgreSQL 16, applied the storefront migration twice, and reached the authorization assertions. The first RLS test incorrectly expected a different tenant to be unable to read a published public storefront/catalog projection; that visibility is intentional by the migration's public-read policies.
 - Corrected the test to assert published profile/active catalog visibility while explicitly denying access to another tenant's organization, buyer orders, order items and order events. No production migration or feature flag change.
+
+
+## W05 PostgreSQL order-fixture correction
+- Run 49445090138 successfully applied the migration twice and passed the corrected public/private RLS assertions, then failed in the test fixture because concatenating JSON text produced invalid quoting. Replaced the fixture with PostgreSQL `jsonb_build_array(jsonb_build_object(...))`, eliminating manual JSON quoting. No application migration changes or production actions.

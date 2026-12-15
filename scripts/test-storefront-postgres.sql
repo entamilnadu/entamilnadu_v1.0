@@ -45,7 +45,7 @@ DO $$ BEGIN
 END $$;
 RESET ROLE; RESET request.jwt.claim.sub;
 SET ROLE service_role;
-SELECT order_id FROM public.create_storefront_order('owner-shop','Buyer Name','buyer@example.test','[{"itemId":"' || (SELECT id::text FROM public.storefront_items WHERE name='Tamil book') || '","quantity":2}]'::jsonb);
+SELECT order_id FROM public.create_storefront_order('owner-shop','Buyer Name','buyer@example.test',jsonb_build_array(jsonb_build_object('itemId',(SELECT id::text FROM public.storefront_items WHERE name='Tamil book'),'quantity',2)));
 RESET ROLE;
 DO $$ DECLARE v_order uuid; BEGIN
  SELECT id INTO v_order FROM public.storefront_orders WHERE buyer_contact='buyer@example.test';
