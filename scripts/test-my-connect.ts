@@ -68,6 +68,8 @@ async function main(){
  assert.match(migration,/pending_count>=50/);
  assert.match(migration,/before insert on public\.connect_peer_signals/i);
  assert.match(migration,/security definer.*search_path = pg_catalog, public/s);
+ assert.ok(migration.includes("new.created_at := clock_timestamp()"));
+ assert.ok(migration.includes("new.expires_at := least"));
  const otherKey=await createVaultKeys("my-connect-wrong-vault-password");
  await assert.rejects(()=>ensurePeerIdentity(ownerA,otherKey.key,()=>true));
  await assert.rejects(()=>ensurePeerIdentity(ownerA,vaultA.key,()=>false));

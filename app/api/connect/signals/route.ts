@@ -62,9 +62,9 @@ export async function POST(req:Request){
  if(sender.data.fingerprint!==envelope.payload.fingerprint)return reply({error:"Signed identity does not match the account registry."},403);
  if(!(await verifyPeerSignalEnvelope(sender.data.public_key,sender.data.fingerprint,auth.user.id,envelope,new PeerReplayGuard())))return reply({error:"Invalid, expired or replayed peer signal."},400);
  const expiresAt=new Date(Date.now()+120000).toISOString();
- const inserted=await auth.admin.from("connect_peer_signals").insert({from_user_id:auth.user.id,to_user_id:recipientId,sequence:envelope.payload.sequence,nonce:envelope.payload.nonce,envelope,expires_at:expiresAt}).select("id").single();
+ const inserted=await auth.admin.from("connect_peer_signals").insert({from_user_id:auth.user.id,to_user_id:recipientId,sequence:envelope.payload.sequence,nonce:envelope.payload.nonce,envelope,expires_at:expiresAt}).select("id,expires_at").single();
  if(inserted.error){if(inserted.error.code==="23505")return reply({error:"Peer signal was already submitted."},409);if(isPeerInboxCapacityError(inserted.error))return reply({error:"Recipient signaling inbox is full. Ask them to open My Connect and clear pending signals."},429);return reply({error:"Could not queue peer signal."},503);}
- return reply({accepted:true,id:inserted.data.id,expiresAt},201);
+ return reply({accepted:true,id:inserted.data.id,expiresAt:inserted.data.expires_at},201);
 }
 export async function DELETE(req:Request){
  if(!sameOrigin(req))return reply({error:"Same-origin request required."},403);

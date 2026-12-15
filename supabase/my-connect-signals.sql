@@ -26,6 +26,12 @@ create or replace function public.enforce_connect_peer_signal_capacity()
 returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 declare pending_count bigint;
 begin
+ -- The database, not the caller's clock, owns the queue timestamp and maximum lifetime.
+ new.created_at := clock_timestamp();
+ if new.expires_at <= new.created_at then
+  raise exception 'peer signal expiry must be in the future' using errcode='22023';
+ end if;
+ new.expires_at := least(new.expires_at, new.created_at + interval '2 minutes');
  perform pg_advisory_xact_lock(hashtextextended(new.to_user_id::text, 0));
  select count(*) into pending_count from public.connect_peer_signals where to_user_id=new.to_user_id and expires_at>clock_timestamp();
  if pending_count>=50 then raise exception 'recipient inbox capacity reached' using errcode='P0001'; end if;

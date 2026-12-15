@@ -32,3 +32,24 @@ END $$;
 INSERT INTO public.connect_peer_identities(user_id,public_key,fingerprint,key_version) VALUES ('10000000-0000-4000-8000-000000000001',repeat('A',90),repeat('a',64),1);
 UPDATE public.connect_peer_identities SET key_version=2,updated_at=clock_timestamp() WHERE user_id='10000000-0000-4000-8000-000000000001';
 DO $$ BEGIN IF (SELECT key_version FROM public.connect_peer_identities WHERE user_id='10000000-0000-4000-8000-000000000001')<>2 THEN RAISE EXCEPTION 'identity key version did not advance'; END IF; IF has_table_privilege('anon','public.connect_peer_identities','SELECT') OR has_table_privilege('authenticated','public.connect_peer_identities','SELECT') OR NOT has_table_privilege('service_role','public.connect_peer_identities','UPDATE') THEN RAISE EXCEPTION 'identity registry privilege boundary is incorrect'; END IF; END $$;
+
+-- The database owns creation time and clamps every queued envelope to two minutes.
+DO $$
+DECLARE stored_created timestamptz; stored_expiry timestamptz;
+BEGIN
+ INSERT INTO public.connect_peer_signals(from_user_id,to_user_id,sequence,nonce,envelope,expires_at)
+ VALUES ('10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003',900,'EEEEEEEEEEEEEEEEEEEEEE==','{}'::jsonb,clock_timestamp()+interval '10 minutes');
+ SELECT created_at,expires_at INTO stored_created,stored_expiry FROM public.connect_peer_signals
+ WHERE from_user_id='10000000-0000-4000-8000-000000000002' AND sequence=900;
+ IF stored_created IS NULL OR stored_expiry>stored_created+interval '2 minutes' OR stored_expiry<=stored_created THEN
+  RAISE EXCEPTION 'database did not enforce the two-minute signal lifetime';
+ END IF;
+ DELETE FROM public.connect_peer_signals WHERE from_user_id='10000000-0000-4000-8000-000000000002' AND sequence=900;
+ BEGIN
+  INSERT INTO public.connect_peer_signals(from_user_id,to_user_id,sequence,nonce,envelope,expires_at)
+  VALUES ('10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003',901,'FFFFFFFFFFFFFFFFFFFFFF==','{}'::jsonb,clock_timestamp()-interval '1 second');
+  RAISE EXCEPTION 'expired signal insert unexpectedly succeeded';
+ EXCEPTION WHEN SQLSTATE '22023' THEN
+  NULL;
+ END;
+END $$;

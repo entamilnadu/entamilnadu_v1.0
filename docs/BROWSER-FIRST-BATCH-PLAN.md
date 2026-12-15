@@ -327,3 +327,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Identity registry migration now supports monotonic key versions and updates existing installations' constraint idempotently. The authenticated rotation endpoint uses optimistic compare-and-swap against the previously observed version and rejects stale concurrent rotations with HTTP 409.
 - Disposable PostgreSQL suite executes the identity migration twice and verifies version advancement and service-role-only registry boundary. Source tests assert API increment/CAS behavior.
 - B07.01 and B06.02 advanced, not complete. CI and production/browser acceptance remain required; migration remains manual and unapplied.
+
+
+## 2026-12-15 — W03 server-authoritative signaling expiry
+- B07.01 advanced: the PostgreSQL trigger now owns `created_at`, rejects already-expired envelopes and clamps `expires_at` to at most two minutes after database insertion time. The send API returns the persisted expiry value so clients do not display a later client-clock estimate.
+- Added disposable PostgreSQL integration assertions for a caller attempting a ten-minute lifetime and for rejection of an already-expired insert; added source assertions for the trigger invariant. These tests are committed for CI; no local execution is claimed.
+- The migration remains manual/unapplied. This does not establish browser, WebRTC, TURN, peer-to-peer media or production Supabase acceptance. B07.01 and B06.02 remain open; B07.02–04 remain open. No flags, payments or deployment changed.
