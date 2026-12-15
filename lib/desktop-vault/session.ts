@@ -37,7 +37,7 @@ export class VaultSession {
    used=true;
    if(await hasAccountDocumentRecords(this.owner))throw new Error("Initialization blocked: encrypted account documents exist");
    if(epoch!==this.epoch)throw new Error("Session locked");
-   const snapshot=await createVault(this.owner,envelope,key,value);
+   const snapshot=await createVault(this.owner,envelope,key,value,()=>epoch===this.epoch);
    if(epoch!==this.epoch)throw new Error("Vault created but session locked; unlock with password");
    return snapshot.revision;
   }};
@@ -119,7 +119,7 @@ export class VaultSession {
    used=true;
    if(await hasAccountDocumentRecords(this.owner))throw Error("Restore blocked: encrypted documents exist");
    if(epoch!==this.epoch)throw Error("Session locked");
-   await restoreVault(this.owner,inspected.snapshot,inspected.key,current?.revision??null,validate);
+   await restoreVault(this.owner,inspected.snapshot,inspected.key,current?.revision??null,validate,()=>epoch===this.epoch);
    if(epoch!==this.epoch)throw Error("Vault restored but session locked; unlock and retry encrypted document import from the same complete backup");
    try{
     return await importEncryptedAccountDocuments(this.owner,inspected.key,()=>epoch===this.epoch,inspected.documents);
@@ -144,7 +144,7 @@ export class VaultSession {
    used=true;
    if(await hasAccountDocumentRecords(this.owner))throw new Error("Restore blocked: separately encrypted account documents exist");
    if(epoch!==this.epoch)throw new Error("Session locked");
-   await restoreVault(this.owner,inspected.snapshot,inspected.key,current?.revision??null,validate);
+   await restoreVault(this.owner,inspected.snapshot,inspected.key,current?.revision??null,validate,()=>epoch===this.epoch);
    if(epoch!==this.epoch)throw new Error("Session locked during restore");
   }};
  }
@@ -167,7 +167,7 @@ export class VaultSession {
   const epoch=this.epoch,key=this.key,snapshot=this.snapshot;
   this.busy=true;
   try{
-   const next=await saveVault(this.owner,snapshot,key,value);
+   const next=await saveVault(this.owner,snapshot,key,value,()=>this.isCurrentEpoch(epoch));
    if(epoch!==this.epoch||!this.unlocked)throw new Error("Session locked during save");
    this.snapshot=next;this.touch();
   }catch(error){if(epoch===this.epoch)this.lock();throw error;}

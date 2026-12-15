@@ -150,6 +150,14 @@ async function main(){
  assert.ok(revokedSnapshot);
  const changedEnvelope=await changeVaultPassword(revokedKeys.envelope,password,nextPassword);
  await assert.rejects(replaceVaultEnvelope(revokedOwner,revokedSnapshot!,changedEnvelope,revokedKeys.key,()=>false),/session changed/);
+ // Revoke at the final IndexedDB request callback, after the put was queued.
+ let guardCalls=0;
+ await assert.rejects(replaceVaultEnvelope(revokedOwner,revokedSnapshot!,changedEnvelope,revokedKeys.key,()=>++guardCalls<4),/session changed/);
+ assert.equal(guardCalls,4);
+ await assert.rejects(saveVault(revokedOwner,revokedSnapshot!,revokedKeys.key,{note:"discard"},()=>false),/session changed/);
+ await assert.rejects(restoreVault(revokedOwner,revokedSnapshot!,revokedKeys.key,revokedSnapshot!.revision,()=>{},()=>false),/session changed/);
+ await assert.rejects(createVault("revoked-create",revokedKeys.envelope,revokedKeys.key,{},()=>false),/session changed/);
+ assert.equal(await readVault("revoked-create"),null);
  const stillCurrent=await readVault(revokedOwner);
  assert.ok(stillCurrent);
  assert.deepEqual(await loadVault(revokedOwner,stillCurrent!,await unlockVault(stillCurrent!.envelope,password)),{note:"preserve"});

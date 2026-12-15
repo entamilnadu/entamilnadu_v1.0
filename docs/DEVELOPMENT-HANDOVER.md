@@ -824,3 +824,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Preserves the AES-GCM envelope/data-key format and current revision conflict behavior. No schema or migration change.
 - Added deterministic regression coverage for a revoked replacement and verified the existing vault remains decryptable with its original password. This is a storage/session race test, not live-browser or two-account acceptance.
 - W01 B03.01/B06.02 security hardening advanced, not complete. Browser identity, lock, storage-denial and recovery acceptance remain open; feature gates unchanged. No deployment or migration.
+
+
+## W01 — Vault transaction revocation
+- B03.01/B03.02/B03.03/B06.02: existing session epoch guards now cover initialization, save, restore and password replacement inside IndexedDB read/write callbacks, including rollback after a queued put when revocation is detected. No schema or feature flag changes.
+- Added regression assertions for rejected writes and preservation of prior credentials. CI pending; real browser acceptance and cross-database atomicity remain open. A transaction already committed before revocation cannot be undone.

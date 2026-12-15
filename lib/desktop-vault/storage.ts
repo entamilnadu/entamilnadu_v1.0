@@ -5,10 +5,30 @@ function connect():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{co
 function ownerKey(owner:string){if(!owner||owner.length>128)throw new Error("Invalid account");return owner;}
 function context(owner:string,revision:number){return JSON.stringify([ownerKey(owner),revision]);}
 export async function readVault(owner:string):Promise<VaultSnapshot|null>{const id=ownerKey(owner),db=await connect();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly"),r=tx.objectStore(STORE).get(id);tx.oncomplete=()=>resolve(r.result??null);tx.onabort=tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
-async function write(next:VaultSnapshot,expected:number|null){const id=ownerKey(next.owner),db=await connect();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite"),store=tx.objectStore(STORE),r=store.get(id);let conflict=false;r.onsuccess=()=>{if((r.result?.revision??null)!==expected){conflict=true;tx.abort();return;}store.put(next,id);};tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(conflict?new Error("Vault changed in another tab"):tx.error??new Error("Save failed"));});}finally{db.close();}}
-export async function createVault(owner:string,envelope:VaultEnvelope,key:CryptoKey,value:unknown){const next:VaultSnapshot={version:1,owner:ownerKey(owner),revision:1,envelope,data:await encryptVaultRecord(key,context(owner,1),value)};await write(next,null);return next;}
+async function write(next:VaultSnapshot,expected:number|null,isCurrent:()=>boolean=()=>true){
+ const id=ownerKey(next.owner),db=await connect();
+ try{
+  await new Promise<void>((resolve,reject)=>{
+   const tx=db.transaction(STORE,"readwrite"),store=tx.objectStore(STORE),r=store.get(id);
+   let failure:Error|undefined;
+   const guard=()=>{
+    try{if(isCurrent())return true;}catch{}
+    failure=new Error("Vault session changed before write");tx.abort();return false;
+   };
+   tx.oncomplete=()=>resolve();
+   tx.onabort=tx.onerror=()=>reject(failure??tx.error??new Error("Save failed"));
+   r.onsuccess=()=>{
+    if(!guard())return;
+    if((r.result?.revision??null)!==expected){failure=new Error("Vault changed in another tab");tx.abort();return;}
+    const put=store.put(next,id);
+    put.onsuccess=()=>{guard();};
+   };
+  });
+ }finally{db.close();}
+}
+export async function createVault(owner:string,envelope:VaultEnvelope,key:CryptoKey,value:unknown,isCurrent:()=>boolean=()=>true){const next:VaultSnapshot={version:1,owner:ownerKey(owner),revision:1,envelope,data:await encryptVaultRecord(key,context(owner,1),value)};await write(next,null,isCurrent);return next;}
 export async function loadVault(owner:string,current:VaultSnapshot,key:CryptoKey){if(current.owner!==owner||current.version!==1||!Number.isSafeInteger(current.revision)||current.revision<1)throw new Error("Invalid vault snapshot");return decryptVaultRecord(key,context(owner,current.revision),current.data);}
-export async function saveVault(owner:string,current:VaultSnapshot,key:CryptoKey,value:unknown){await loadVault(owner,current,key);const revision=current.revision+1;if(!Number.isSafeInteger(revision))throw new Error("Invalid revision");const next={...current,revision,data:await encryptVaultRecord(key,context(owner,revision),value)};await write(next,current.revision);return next;}
+export async function saveVault(owner:string,current:VaultSnapshot,key:CryptoKey,value:unknown,isCurrent:()=>boolean=()=>true){await loadVault(owner,current,key);const revision=current.revision+1;if(!Number.isSafeInteger(revision))throw new Error("Invalid revision");const next={...current,revision,data:await encryptVaultRecord(key,context(owner,revision),value)};await write(next,current.revision,isCurrent);return next;}
 
 /** Replace wrapping credentials without changing the data key. Caller must authenticate first. */
 export async function replaceVaultEnvelope(
@@ -24,17 +44,17 @@ export async function replaceVaultEnvelope(
  if(!Number.isSafeInteger(revision))throw new Error("Invalid revision");
  const next:VaultSnapshot={...current,envelope,revision,data:await encryptVaultRecord(key,context(owner,revision),value)};
  if(!isCurrent())throw new Error("Vault session changed during password reset");
- await write(next,current.revision);
+ await write(next,current.revision,isCurrent);
  return next;
 }
 /** Restore only after explicit user confirmation and successful authenticated decryption. */
-export async function restoreVault(owner:string,snapshot:VaultSnapshot,key:CryptoKey,expectedRevision:number|null,validate:(value:unknown)=>void){
+export async function restoreVault(owner:string,snapshot:VaultSnapshot,key:CryptoKey,expectedRevision:number|null,validate:(value:unknown)=>void,isCurrent:()=>boolean=()=>true){
  const value=await loadVault(owner,snapshot,key);
  validate(value);
  const revision=Math.max(snapshot.revision,expectedRevision??0)+1;
  if(!Number.isSafeInteger(revision))throw new Error("Invalid backup revision");
  const next:VaultSnapshot={version:1,owner:ownerKey(owner),revision,envelope:snapshot.envelope,data:await encryptVaultRecord(key,context(owner,revision),value)};
- await write(next,expectedRevision);
+ await write(next,expectedRevision,isCurrent);
  return next;
 }
 /** Account-scoped encrypted document records are stored in a separate database.
