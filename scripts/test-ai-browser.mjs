@@ -8,10 +8,15 @@ const bytes=Buffer.from("approved test bytes");
 const model={id:"test-model",revision:"r1",runtime:"wasm",label:"Fixture",bytes:bytes.length,
  sha256:createHash("sha256").update(bytes).digest("hex"),
  url:"https://huggingface.co/owner/model/resolve/"+"a".repeat(40)+"/weights.onnx"};
+const revision="a".repeat(40);
+const gguf={...model,id:"gguf-test",revision,format:"gguf",label:"GGUF fixture",
+ url:"https://huggingface.co/owner/model/resolve/"+revision+"/fixture.gguf"};
 const bundle=await build({
  stdin:{resolveDir:process.cwd(),loader:"jsx",contents:`
   import {createRoot} from "react-dom/client";
   import ModelManager from "./app/my-desktop/ModelManager";
+  import {CacheManager} from "@wllama/wllama";
+  window.fixtureCache=new CacheManager();
   const root=createRoot(document.body);
   window.mount=(owner,enabled)=>root.render(<ModelManager key={owner} owner={owner} language="en"
     browserNativeEnabled={enabled} externalWasmEnabled={enabled} cloudEnabled={enabled}/>);
@@ -20,20 +25,22 @@ const bundle=await build({
 });
 const browser=await chromium.launch({channel:"chrome"});
 try{
- const page=await browser.newPage();
+ const context=await browser.newContext();
+ const page=await context.newPage();
  page.setDefaultTimeout(10000);
  const sends=[],errors=[];
- let downloads=0;
+ let downloads=0,approved=true,revokeOnDownload=false;
  page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",route=>{
   const req=route.request();
   if(req.url()===model.url){
    downloads++;
+   if(revokeOnDownload)approved=false;
    return route.fulfill({body:bytes,headers:{"access-control-allow-origin":"*"}});
   }
   switch(new URL(req.url()).pathname){
    case "/":return route.fulfill({contentType:"text/html",body:"<!doctype html><body></body>"});
-   case "/api/ai/models":return route.fulfill({json:{models:[model]}});
+   case "/api/ai/models":return route.fulfill({json:{models:approved?[model,gguf]:[gguf]}});
    case "/api/ai/infer":
     sends.push(req.postDataJSON());
     return route.fulfill({contentType:"text/event-stream",
@@ -43,6 +50,7 @@ try{
  });
  await page.goto("https://engine.test/");
  await page.evaluate(()=>{
+  Object.defineProperty(navigator,"deviceMemory",{configurable:true,value:8});
   Object.defineProperty(window,"LanguageModel",{configurable:true,value:{
    availability:async()=>"available",create:async()=>({
     prompt:async text=>text==="slow"?new Promise(resolve=>{window.finish=resolve}):"Local "+text,
@@ -52,18 +60,76 @@ try{
  });
  await page.addScriptTag({type:"module",content:bundle.outputFiles[0].text});
  await page.waitForFunction(()=>!!window.mount);
+ await page.evaluate(async({url,bytes})=>{
+  for(const source of [url,url+".other"]){
+   const name=await fixtureCache.getNameFromURL(source);
+   await fixtureCache.write(name,new Blob([new Uint8Array(bytes)]).stream(),
+    {etag:"fixture",originalSize:bytes,originalURL:source});
+  }
+ },gguf);
  await page.evaluate(id=>mount(id,true),owner);
  const button=name=>page.getByRole("button",{name,exact:true});
  const mode=page.getByLabel("Routing mode");
  const prompt=page.getByRole("textbox",{name:"Prompt"});
  let approve=true;
  page.on("dialog",d=>approve?d.accept():d.dismiss());
+ await button("Verify & load cached model").waitFor();
+ await button("Verify & load cached model").click();
+ await page.getByText(/GGUF SHA-256 or file header/).waitFor();
+ assert.equal(await prompt.count(),0);
+ const removeGguf=page.getByRole("button",{name:/Remove cached GGUF/});
+ approve=false;
+ await removeGguf.click();
+ approve=true;
+ await removeGguf.click();
+ await removeGguf.waitFor({state:"detached"});
+ assert.deepEqual(await page.evaluate(async url=>Promise.all([url,url+".other"].map(async source=>
+  !!await fixtureCache.open(await fixtureCache.getNameFromURL(source)))),gguf.url),[false,true]);
  await button("Verify & install").click();
  await button("Remove").waitFor();
  assert.equal(downloads,1);
  assert.equal(await prompt.count(),0,"Cached weights do not create a runner");
+ const cacheName="entamilnadu-approved-models-v1:"+owner;
+ const count=()=>page.evaluate(async name=>(await (await caches.open(name)).keys()).length,cacheName);
+ const peer=await page.context().newPage();
+ await peer.route("**/*",route=>route.fulfill({contentType:"text/html",body:"<!doctype html>"}));
+ await peer.goto("https://engine.test/");
+ await peer.evaluate(name=>new Promise(resolve=>{
+  void navigator.locks.request(name,()=>new Promise(release=>{window.release=release;resolve();}));
+ }),cacheName);
  await button("Remove").click();
+ await peer.waitForFunction(async name=>(await navigator.locks.query()).pending.some(lock=>lock.name===name),cacheName,{timeout:10000});
+ assert.equal(await count(),1,"A second tab must wait for the writer");
+ await peer.evaluate(()=>window.release());
+ await peer.close();
  await button("Verify & install").waitFor();
+ assert.equal(await count(),0);
+ revokeOnDownload=true;
+ await button("Verify & install").click();
+ await page.getByText(/Model installation or removal failed/).waitFor();
+ assert.equal(await count(),0);
+ approved=true;revokeOnDownload=false;
+ const refresh=()=>button("Refresh catalogue").click();
+ await refresh();
+ await button("Verify & install").click();
+ await button("Remove").waitFor();
+ await page.evaluate(async name=>{
+  const [key]=await (await caches.open(name)).keys();
+  await (await caches.open(name+"-other")).put(key,new Response("other"));
+ },cacheName);
+ approved=false;
+ await refresh();
+ await button("Remove retired files").waitFor();
+ approved=true;
+ await button("Remove retired files").click();
+ await page.getByText("Files removed: 0").waitFor();
+ assert.equal(await count(),1);
+ approved=false;
+ await refresh();
+ await button("Remove retired files").click();
+ await page.getByText("Files removed: 1").waitFor();
+ assert.equal(await count(),0);
+ assert.equal(await page.evaluate(async name=>(await (await caches.open(name+"-other")).keys()).length,cacheName),1);
  await button("Prepare on-device AI").click();
  await prompt.fill("தமிழ்");
  await button("Run locally").click();

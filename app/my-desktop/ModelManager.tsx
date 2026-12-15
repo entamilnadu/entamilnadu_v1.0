@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {detectDevice,assessModel,type DeviceCapabilities} from "@/lib/ai-engine/browser-capabilities";
 import {type ApprovedModel} from "@/lib/ai-engine/approved-catalogue";
 import {ApprovedCatalogueLease} from "@/lib/ai-engine/catalogue-lease";
-import {createBrowserModelRuntime} from "@/lib/ai-engine/browser-model-runtime";
+import {createBrowserModelRuntime,modelInventory,removeRetiredModels} from "@/lib/ai-engine/browser-model-runtime";
 import {modelProgress,type ModelState} from "@/lib/ai-engine/model-manager";
 import {type LocalRunner,type EngineMode} from "@/lib/ai-engine/route-policy";
 import NativeOfflinePanel from "./NativeOfflinePanel";
@@ -18,6 +18,9 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
  const [status,setStatus]=useState<Record<string,ModelState>>({});
  const [error,setError]=useState("");
  const [loading,setLoading]=useState(true);
+ const [inventory,setInventory]=useState<Awaited<ReturnType<typeof modelInventory>>|null>(null);
+ const [refreshId,refreshNow]=useState(0);
+ const [removed,setRemoved]=useState<number|null>(null);
  const [busy,setBusy]=useState<string|null>(null);
  const [mode,setMode]=useState<EngineMode>("AUTO");
  const [nativeReady,setNativeReady]=useState<LocalRunner|null>(null);
@@ -61,16 +64,19 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
      try{return [idOf(entry),await runtime.inspect(entry)] as const;}
      catch{return [idOf(entry),{status:"error" as const,receivedBytes:0,totalBytes:entry.bytes}] as const;}
     }));
-    if(alive.current&&current===generation)setStatus(Object.fromEntries(checks));
+    const summary=await modelInventory(owner,next.models).catch(()=>null);
+    if(alive.current&&current===generation&&!modelOperation.current){
+     setStatus(Object.fromEntries(checks));setInventory(summary);
+    }
    }catch{
     if(alive.current&&current===generation){
-     activeLease.clear();closeRunner();setEntries([]);setStatus({});
+     activeLease.clear();closeRunner();setEntries([]);setStatus({});setInventory(null);
      setError("Approved model catalogue unavailable. Offline WASM execution is blocked until revalidated.");
     }
    }finally{if(alive.current&&current===generation)setLoading(false);}
   }
   const foreground=()=>{if(document.visibilityState==="visible")void refresh();else{
-   generation++;activeLease.clear();closeRunner();setEntries([]);setStatus({});
+   generation++;activeLease.clear();closeRunner();setEntries([]);setStatus({});setInventory(null);
   }};
   const pageShow=()=>void refresh();
   void refresh();
@@ -80,12 +86,33 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   return()=>{alive.current=false;generation++;activeLease.clear();closeRunner();window.clearInterval(interval);
    document.removeEventListener("visibilitychange",foreground);window.removeEventListener("pageshow",pageShow);
   };
- },[owner]);
+ },[owner,refreshId]);
+ async function cleanup(){
+  if(!inventory?.unused.length||modelOperation.current)return;
+  const shown=inventory.unused;
+  if(!window.confirm(tr("பட்டியலிலிருந்து நீக்கப்பட்ட மாதிரிக் கோப்புகளை மட்டும் அகற்றவா?","Remove only the listed retired model files for this account?")))return;
+  const job=new AbortController();
+  controller.current=job;modelOperation.current=true;setBusy("cleanup");setError("");setRemoved(null);
+  try{
+   const count=await removeRetiredModels(owner,shown,async()=>{
+    const latest=await lease.current.refresh(loadCatalogue);
+    if(!alive.current||job.signal.aborted)throw Error("Cancelled");
+    setEntries(latest.models);
+    return latest.models;
+   },job.signal);
+   if(alive.current&&!job.signal.aborted)setRemoved(count);
+  }catch{
+   if(alive.current)setError(tr("பட்டியலைச் சரிபார்த்து மீண்டும் முயலவும்.","Check the catalogue and retry cleanup."));
+  }finally{
+   modelOperation.current=false;controller.current=null;
+   if(alive.current){setBusy(null);refreshNow(n=>n+1);}
+  }
+ }
  async function operate(model:ApprovedModel,action:"install"|"remove"){
   if(busy||!device||modelOperation.current)return;
   const key=idOf(model);
   if(action==="install"&&!window.confirm(tr("மாதிரி கோப்பை இந்த உலாவியில் பதிவிறக்கவா?","Download verified model bytes into this browser?")))return;
-  const job=new AbortController();modelOperation.current=true;controller.current=job;setBusy(key);setError("");
+  const job=new AbortController();modelOperation.current=true;controller.current=job;setBusy(key);setError("");setRemoved(null);
   try{
    // Revalidate against server authority immediately before modifying cached bytes.
    const latest=await lease.current.refresh(loadCatalogue);
@@ -93,19 +120,22 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
    setEntries(latest.models);
    const runtime=createBrowserModelRuntime(owner,latest.models.filter(entry=>entry.format!=="gguf"));
    if(action==="remove"){if(activeWasm===key){setActiveWasm(null);setWasmReady(null);}await runtime.remove(model);}
-   else await runtime.install(model,job.signal,s=>{if(alive.current&&!job.signal.aborted&&lease.current.contains(model))setStatus(old=>({...old,[key]:s}));});
-   if(!job.signal.aborted&&!lease.current.contains(model)){
-    if(action==="install")await runtime.remove(model);
-    throw Error("Model approval revoked");
-   }
-   if(job.signal.aborted)throw Error("Model operation cancelled");
-   // A download can outlive a catalogue refresh interval: require fresh approval
-   // again before reporting the installed bytes as usable.
-   await lease.current.refresh(loadCatalogue);
+   else await runtime.install(model,job.signal,s=>{
+    if(alive.current&&!job.signal.aborted&&lease.current.contains(model))setStatus(old=>({...old,[key]:s}));
+   },async()=>{
+    const updated=await lease.current.refresh(loadCatalogue);
+    if(!alive.current||job.signal.aborted)throw Error("Cancelled");
+    setEntries(updated.models);
+    if(!lease.current.contains(model))throw Error("Model approval revoked");
+   });
    if(!alive.current||job.signal.aborted||!lease.current.contains(model))throw Error("Model approval revoked after operation");
    const current=await runtime.inspect(model);
-   if(alive.current&&lease.current.contains(model))setStatus(old=>({...old,[key]:current}));
+   const summary=await modelInventory(owner,lease.current.snapshot()).catch(()=>null);
+   if(alive.current&&!job.signal.aborted&&lease.current.contains(model)){
+    setStatus(old=>({...old,[key]:current}));setInventory(summary);
+   }
   }catch{if(alive.current){
+   setInventory(null);
    setStatus(old=>({...old,[key]:{status:"error",receivedBytes:0,totalBytes:model.bytes}}));
    setError(tr("மாதிரியை நிறுவ அல்லது அகற்ற முடியவில்லை.","Model installation or removal failed (approval, source, verification, storage or permissions)."));
   }}
@@ -117,6 +147,14 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
  const ggufEntries=entries.filter(entry=>entry.format==="gguf");
  return <section className="space-y-4" aria-busy={loading}>
   <h2 className="text-lg font-semibold">{tr("AI மாதிரி மேலாளர்","AI Model Manager")}</h2>
+  <section className="space-y-2 rounded border p-3 text-sm">
+   <h3>{tr("இந்தக் கணக்கின் மாதிரிச் சேமிப்பு","Model storage for this account")}</h3>
+   {inventory&&<p>{tr("பட்டியலில் உள்ள கோப்புகள்","Listed files")}: {inventory.installed} · {inventory.approvedBytes.toLocaleString()} {tr("பைட்டுகள்","bytes")} · {tr("நீக்கப்பட்டவை","Retired")}: {inventory.unused.length}</p>}
+   <p>{tr("GGUF, உலாவி மாதிரிகள் மற்றும் தனிப்பட்ட ஆவணங்கள் இதில் சேராது.","Excludes GGUF, browser-managed models and private documents.")}</p>
+   <button className="rounded border p-2" disabled={!!busy||loading} onClick={()=>{setRemoved(null);setLoading(true);refreshNow(n=>n+1);}}>{tr("பட்டியலைப் புதுப்பி","Refresh catalogue")}</button>
+   {!!inventory?.unused.length&&<button className="rounded border p-2" disabled={!!busy||loading} onClick={()=>void cleanup()}>{tr("பட்டியலிலிருந்து நீக்கப்பட்ட கோப்புகளை அகற்று","Remove retired files")}</button>}
+   {removed!==null&&<p role="status">{tr("அகற்றப்பட்ட கோப்புகள்","Files removed")}: {removed}</p>}
+  </section>
   <p className="text-sm">{tr("சூப்பர் நிர்வாகி அங்கீகரித்த மாதிரிகள் மட்டுமே. GGUF கோப்புகள் பெரியதாக இருக்கலாம்; பதிவிறக்கம் மற்றும் உள்ளக இயக்கத்திற்கு தனி ஒப்புதல் தேவை.","Only Super Admin-approved models. GGUF files may be large; downloading and local execution require explicit confirmation.")}</p>
   <label className="block">{tr("இயக்க முறை","Routing mode")} <select value={mode} onChange={e=>setMode(e.target.value as EngineMode)} className="border rounded p-2">{(["AUTO","Offline","Shared","Cloud"] as const).map(m=><option key={m} value={m}>{m}</option>)}</select></label>
   <p className="text-xs">{tr("GGUF மொழி மாதிரிகள் Wllama WASM மூலம் உள்ளகமாக இயங்கும்; wasm-abi-v1 தனி சோதனை ABI ஆகும். ONNX text-generation இன்னும் ஆதரிக்கப்படவில்லை. Shared முடக்கப்பட்டுள்ளது; Cloud-க்கு தனி நிர்வாக அனுமதியும் ஒவ்வொரு கோரிக்கைக்கும் ஒப்புதலும் தேவை.","GGUF language models run locally through Wllama WASM; wasm-abi-v1 remains a separate experimental ABI. ONNX text generation is not implemented. Shared remains disabled; Cloud requires separate Super Admin approval and per-request consent.")}</p>

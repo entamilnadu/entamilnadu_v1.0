@@ -22,7 +22,7 @@ export function modelProgress(state: ModelState): number {
 export interface BrowserModelRuntime {
   inspect(manifest: ModelManifest): Promise<ModelState>;
   install(manifest: ModelManifest, signal: AbortSignal,
-    onProgress: (state: ModelState) => void): Promise<void>;
+    onProgress: (state: ModelState) => void, revalidate?:()=>Promise<void>): Promise<void>;
   remove(manifest: ModelManifest): Promise<void>;
   /** Read weights only after revalidating SHA-256; this does not imply a runnable adapter. */
   readVerified(manifest: ModelManifest): Promise<ArrayBuffer>;

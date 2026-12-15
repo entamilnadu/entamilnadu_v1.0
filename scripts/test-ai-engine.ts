@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {createHash,webcrypto} from "node:crypto";
 import {approvedModelSchema,readApprovedModels,allowedModelUrl} from "../lib/ai-engine/approved-catalogue";
 import {decideRoute,executeInference} from "../lib/ai-engine/route-policy";
-import {createBrowserModelRuntime} from "../lib/ai-engine/browser-model-runtime";
+import {createBrowserModelRuntime,modelInventory,removeRetiredModels} from "../lib/ai-engine/browser-model-runtime";
 import {ApprovedCatalogueLease} from "../lib/ai-engine/catalogue-lease";
 import {assessModel,verifyModelBytes} from "../lib/ai-engine/browser-capabilities";
 async function main(){
@@ -57,6 +57,7 @@ assert.equal(changed.revoked.length,1,"Changing a display name revokes the previ
 lease.clear();
 const blobs=new Map<string,Uint8Array>();
 const store={
+ keys:async()=>Array.from(blobs.keys(),url=>new Request(url)),
  match:async(req:Request)=>blobs.has(req.url)?new Response(new Blob([blobs.get(req.url)!.buffer as ArrayBuffer])):undefined,
  put:async(req:Request,res:Response)=>{blobs.set(req.url,new Uint8Array(await res.arrayBuffer()));},
  delete:async(req:Request)=>blobs.delete(req.url)
@@ -91,6 +92,25 @@ await runtime.install(m,new AbortController().signal,()=>{});
 await assert.rejects(runtime.remove(forgedLabel),/approved/);
 await runtime.remove(m);
 assert.equal((await runtime.inspect(m)).status,"absent");
+
+const signal=new AbortController().signal;
+const states:string[]=[];
+await assert.rejects(runtime.install(m,signal,state=>states.push(state.status),async()=>{throw Error("revoked");}),/revoked/);
+assert.equal(states.includes("ready"),false);
+assert.equal(blobs.size,0,"Approval failure rolls back new bytes");
+await runtime.install(m,signal,()=>{});
+await assert.rejects(runtime.install(m,signal,()=>{},async()=>{throw Error("unavailable");}),/unavailable/);
+const summary=await modelInventory("account-1",[m]);
+assert.deepEqual(summary,{installed:1,approvedBytes:m.bytes,unused:[]});
+const retired=await modelInventory("account-1",[]);
+assert.equal(retired.unused.length,1);
+const cleanup=(load:()=>Promise<typeof m[]>)=>removeRetiredModels("account-1",retired.unused,load,signal);
+await assert.rejects(cleanup(async()=>{throw Error("offline");}),/offline/);
+assert.equal(await cleanup(async()=>[m]),0,"Reapproved after preview");
+const extra=retired.unused[0].replace("/tiny-test/","/later/");
+blobs.set(extra,content);blobs.set("https://example.com/private",content);
+assert.equal(await cleanup(async()=>[]),1);
+assert.ok(blobs.has(extra)&&blobs.has("https://example.com/private"));
 
 // A delayed browser Cache.put must not resurrect a model removed while install
 // was still in progress. The mutex is shared across separate runtime instances.
