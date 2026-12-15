@@ -142,6 +142,17 @@ async function main(){
  assert.equal(session.unlocked,false);
  await session.unlock(password);await session.save({note:"session"});session.lock();
  await assert.rejects(session.save({}));
+ // A stale password reset cannot update a vault after its session is revoked.
+ const revokedOwner="account-password-reset-revoked";
+ const revokedKeys=await createVaultKeys(password);
+ await createVault(revokedOwner,revokedKeys.envelope,revokedKeys.key,{note:"preserve"});
+ const revokedSnapshot=await readVault(revokedOwner);
+ assert.ok(revokedSnapshot);
+ const changedEnvelope=await changeVaultPassword(revokedKeys.envelope,password,nextPassword);
+ await assert.rejects(replaceVaultEnvelope(revokedOwner,revokedSnapshot!,changedEnvelope,revokedKeys.key,()=>false),/session changed/);
+ const stillCurrent=await readVault(revokedOwner);
+ assert.ok(stillCurrent);
+ assert.deepEqual(await loadVault(revokedOwner,stillCurrent!,await unlockVault(stillCurrent!.envelope,password)),{note:"preserve"});
  await session.resetPassword(recoveryKey,nextPassword,true);
  await assert.rejects(session.unlock(password));
  await session.unlock(nextPassword);

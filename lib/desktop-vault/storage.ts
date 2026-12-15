@@ -11,9 +11,21 @@ export async function loadVault(owner:string,current:VaultSnapshot,key:CryptoKey
 export async function saveVault(owner:string,current:VaultSnapshot,key:CryptoKey,value:unknown){await loadVault(owner,current,key);const revision=current.revision+1;if(!Number.isSafeInteger(revision))throw new Error("Invalid revision");const next={...current,revision,data:await encryptVaultRecord(key,context(owner,revision),value)};await write(next,current.revision);return next;}
 
 /** Replace wrapping credentials without changing the data key. Caller must authenticate first. */
-export async function replaceVaultEnvelope(owner:string,current:VaultSnapshot,envelope:VaultEnvelope,key:CryptoKey){
+export async function replaceVaultEnvelope(
+ owner:string,
+ current:VaultSnapshot,
+ envelope:VaultEnvelope,
+ key:CryptoKey,
+ isCurrent:()=>boolean=()=>true
+){
  const value=await loadVault(owner,current,key);
- return saveVault(owner,{...current,envelope},key,value);
+ if(!isCurrent())throw new Error("Vault session changed during password reset");
+ const revision=current.revision+1;
+ if(!Number.isSafeInteger(revision))throw new Error("Invalid revision");
+ const next:VaultSnapshot={...current,envelope,revision,data:await encryptVaultRecord(key,context(owner,revision),value)};
+ if(!isCurrent())throw new Error("Vault session changed during password reset");
+ await write(next,current.revision);
+ return next;
 }
 /** Restore only after explicit user confirmation and successful authenticated decryption. */
 export async function restoreVault(owner:string,snapshot:VaultSnapshot,key:CryptoKey,expectedRevision:number|null,validate:(value:unknown)=>void){

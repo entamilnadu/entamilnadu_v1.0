@@ -214,3 +214,10 @@ The historical `/mcp` duplicate handler is now a gated, lower-quota HTTP 308 ali
 - Corrected the source contract to check the actual redirect API. GET/OPTIONS use 308; POST uses 307 so MCP request bodies and methods are preserved when clients follow the alias. The alias remains gated, rate-limited and non-executing.
 - CI #479: catalog, artifacts, CSV, Desktop, vault, identity, My Connect, private MCP, AI Engine, feature, storefront PostgreSQL, My Connect PostgreSQL and TNACC checks passed. The public-tools assertion failed before account tests, TypeScript and Next production build; those steps are not accepted for #479.
 - New tests assert both redirect classes and absence of a duplicate protocol/registry implementation. No local environment test is claimed; fresh CI is required. No feature gate, migration or deployment changed.
+
+
+## 2026-12-15 — W01 password-reset session race guard
+- Password reset now passes the captured vault-session epoch into the existing IndexedDB compare-and-swap envelope replacement. A lock, sign-out, account teardown or idle expiry detected before the commit prevents a stale password change from being persisted.
+- Preserves the AES-GCM envelope/data-key format and current revision conflict behavior. No schema or migration change.
+- Added deterministic regression coverage for a revoked replacement and verified the existing vault remains decryptable with its original password. This is a storage/session race test, not live-browser or two-account acceptance.
+- W01 B03.01/B06.02 security hardening advanced, not complete. Browser identity, lock, storage-denial and recovery acceptance remain open; feature gates unchanged. No deployment or migration.

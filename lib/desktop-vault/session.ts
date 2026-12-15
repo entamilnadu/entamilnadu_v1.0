@@ -156,7 +156,9 @@ export class VaultSession {
   const envelope=await changeVaultPassword(snapshot.envelope,secret,newPassword,recover);
   const key=await unlockVault(envelope,newPassword);
   if(epoch!==this.epoch)throw new Error("Session locked");
-  await replaceVaultEnvelope(this.owner,snapshot,envelope,key);
+  const next=await replaceVaultEnvelope(this.owner,snapshot,envelope,key,()=>epoch===this.epoch);
+  if(epoch!==this.epoch)throw new Error("Session locked during password reset");
+  this.snapshot=next;
   if(epoch!==this.epoch)throw new Error("Session locked during password reset");
  }
  async save(value:unknown){
