@@ -622,3 +622,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Inspected the current `main` migration and found a duplicated orphan fragment from the completed `create_storefront_order` function after its closing comments. This was a real SQL parse blocker missed by the previous static source assertions; the latest CI success did not prove that Supabase SQL had executed.
 - Removed the duplicated fragment while preserving the single order RPC and owner-controlled membership RPC. Added regression assertions for unique function/comment occurrences, absence of the orphan tail and balanced `$$` delimiters.
 - Source-level structural checks were evaluated during authoring. No local `pnpm test:storefront`, TypeScript, production build or PostgreSQL execution was available in this environment. CI on the corrective commit is the next executable verification. The manual migration remains unapplied, feature flag remains default OFF, and no live tenant/RLS/browser acceptance is claimed.
+
+
+## 2026-12-15 — W05 storefront SQL regression matcher correction
+- CI run 49444177883 exposed over-escaped regular-expression literals in the new source-integrity assertions; the storefront test failed before completing. Corrected the TypeScript regexes so they match the intended SQL function name, orphan-tail line and dollar-quote delimiters.
+- The SQL cleanup itself remains in commit 8700bd7909c23a6c851cd8bf035b0e1011f96676. This follow-up changes regression matcher syntax and records the actual CI failure. A fresh CI run is required; no local execution or PostgreSQL migration execution is claimed.
