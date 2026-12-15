@@ -34,3 +34,6 @@ export async function executeInference<T>(ctx:RoutingContext,input:string,signal
  if(signal.aborted)throw Error("Request cancelled");
  return result;
 }
+
+/** Published only after the runner is loaded, never for cached weights alone. */
+export interface LocalRunner extends InferenceAdapter<string>{label:string;limit:number;}

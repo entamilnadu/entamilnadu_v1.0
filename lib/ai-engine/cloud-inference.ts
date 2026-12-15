@@ -2,6 +2,7 @@ import {z} from "zod";
 import {executeInference,type InferenceAdapter} from "./route-policy";
 
 export const cloudRequestSchema=z.object({
+ expectedAccountId:z.string().uuid(),
  mode:z.literal("Cloud"),
  sensitivity:z.literal("private"),
  consent:z.literal(true),
@@ -64,6 +65,8 @@ export async function handleCloudInference(req:Request,dependencies:CloudDepende
  const parsed=cloudRequestSchema.safeParse(value);
  if(!parsed.success)return json("Cloud mode and explicit one-time consent are required",400);
  const input=parsed.data;
+ // Consent was collected in a specific Desktop session. Cookies can change in another tab.
+ if(input.expectedAccountId!==dependencies.accountId)return json("Desktop account changed",409);
  if(req.signal.aborted)return json("Cloud request cancelled",502);
  let allowed=false;
  try{allowed=await dependencies.quota(dependencies.accountId);}catch{return json("Rate limiting unavailable",503);}

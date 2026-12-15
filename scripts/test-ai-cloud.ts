@@ -7,7 +7,7 @@ import {resolveFeatureFlags} from "../lib/feature-flags";
 
 const owner="123e4567-e89b-42d3-a456-426614174000";
 const origin="https://entamilnadu.test";
-const valid={mode:"Cloud",sensitivity:"private",consent:true,prompt:"தமிழில் பதில் சொல்லுங்கள்",register:"pechu"};
+const valid={expectedAccountId:owner,mode:"Cloud",sensitivity:"private",consent:true,prompt:"தமிழில் பதில் சொல்லுங்கள்",register:"pechu"};
 function request(body:unknown,headers:Record<string,string>={"Content-Type":"application/json"}){
  return new Request(origin+"/api/ai/infer",{method:"POST",headers,body:JSON.stringify(body)});
 }
@@ -45,6 +45,10 @@ async function main(){
  response=await handleCloudInference(request(valid),{...deps,infer:async()=>stream(withCrLf)});
  assert.equal(await response.text(),withCrLf,"CRLF SSE frames must be recognized and preserved");
  const baselineProviders=providers,baselineQuota=quotaCalls;
+ assert.equal((await handleCloudInference(request({...valid,expectedAccountId:undefined}),deps)).status,400);
+ assert.equal((await handleCloudInference(request({...valid,expectedAccountId:owner.slice(0,-1)+"1"}),deps)).status,409);
+ assert.equal(quotaCalls,baselineQuota);
+ assert.equal(providers,baselineProviders);
  response=await handleCloudInference(request(valid),{...deps,enabled:false});
  assert.equal(response.status,404);
  response=await handleCloudInference(request(valid),{...deps,accountId:null});

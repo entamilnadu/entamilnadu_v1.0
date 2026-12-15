@@ -9,6 +9,7 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  const [exists,setExists]=useState<boolean|null>(null),[password,setPassword]=useState(""),[confirm,setConfirm]=useState("");
  const [draft,setDraft]=useState<Draft|null>(null),[ack,setAck]=useState(false),[unlocked,setUnlocked]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  const [recover,setRecover]=useState(false),[newPassword,setNewPassword]=useState("");
+ const [resetDone,setResetDone]=useState(false);
  const [importing,setImporting]=useState(false),[file,setFile]=useState<File|null>(null);
  const [restore,setRestore]=useState<Awaited<ReturnType<VaultSession["prepareRestore"]>>|null>(null);
  const [restoreBlocked,setRestoreBlocked]=useState(false);
@@ -22,7 +23,7 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  const live=useRef(false),generation=useRef(0);
  useEffect(()=>{
   live.current=true;
-  const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);setRestoreBlocked(false);setDocFile(null);setDocDraft(null);setDocMessage("");setBundleImporting(false);setBundleFile(null);setBundleDraft(null);});
+  const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);setResetDone(false);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);setRestoreBlocked(false);setDocFile(null);setDocDraft(null);setDocMessage("");setBundleImporting(false);setBundleFile(null);setBundleDraft(null);});
   return ()=>{live.current=false;generation.current++;detach();onDocumentKey?.(null);};
  },[owner,session]);
  const [attempt,retry]=useState(0);
@@ -166,7 +167,10 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
   if(busy||newPassword.length<12||newPassword!==confirm){setError(true);return;}
   const secret=password,next=newPassword;
   setBusy(true);setError(false);
-  try{await session.resetPassword(secret,next,true);}
+  try{
+   await session.resetPassword(secret,next,true);
+   if(live.current)setResetDone(true);
+  }
   catch{if(live.current)setError(true);}
   finally{if(live.current)setBusy(false);}
  }
@@ -184,6 +188,7 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  {bundleMessage&&<p role="status">{bundleMessage}</p>}
  {restoreBlocked&&<p role="alert">{tr("இந்தக் கணக்கில் மறையாக்கப்பட்ட ஆவணங்கள் உள்ளன. புதிய பெட்டகம் உருவாக்கவும் பழையதை மாற்றவும் முடியாது; ஆவணங்களை மீட்க அசல் சாவி தேவை.","Vault creation or restore blocked: encrypted documents already exist for this account. The original vault key is needed to recover them.")}</p>}
  {error&&<p role="alert">{tr("செயல் தோல்வியடைந்தது. மீண்டும் முயலவும்.","Operation failed. Check credentials or reopen settings.")}</p>}
+ {resetDone&&<p role="status">{tr("கடவுச்சொல் மாற்றப்பட்டது. புதிய கடவுச்சொல்லுடன் திறக்கவும்.","Password reset. Unlock with your new password.")}</p>}
  {exists===null?unavailable?<div role="alert">
   <p>{tr("பெட்டகத்தை அணுக முடியவில்லை. உலாவியின் சேமிப்பு அனுமதியைச் சரிபார்த்து மற்ற தாவல்களை மூடவும். தளத் தரவை அழிக்க வேண்டாம்.","Vault storage unavailable. Check site storage permissions and close other tabs. Keep site data intact.")}</p>
   <button type="button" onClick={()=>retry(n=>n+1)}>{tr("மீண்டும் முயலவும்","Retry storage check")}</button>

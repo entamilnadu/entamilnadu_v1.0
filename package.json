@@ -34,7 +34,8 @@
     "test:my-connect": "tsx scripts/test-my-connect.ts",
     "test:private-mcp": "tsx scripts/test-private-mcp-consent.ts",
     "test:tamizhagam": "tsx scripts/test-en-tamizhagam.ts",
-    "test:storefront-postgres": "bash scripts/test-storefront-postgres.sh"
+    "test:storefront-postgres": "bash scripts/test-storefront-postgres.sh",
+    "test:ai-browser": "node scripts/test-ai-browser.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

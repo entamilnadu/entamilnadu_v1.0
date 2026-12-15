@@ -234,3 +234,7 @@ B01.10, B03.01–03 and B06.02 advanced. No ID closed. Desktop clears verified i
 Starting CI passed at 35b542e. Local Chrome suite passed using fixture auth, real Web Crypto and IndexedDB, two tabs, separate recovery context, simulated page transitions, accelerated idle expiry, denied open and injected quota error. Chrome quota override alone did not force failure. Vault, storage, account document, identity and chat isolation scripts and strict TypeScript passed. Next production build passed (576 pages, network required for fonts). Build started before the last synchronous write-error change. Browser, vault and TypeScript checks passed after that change. New CI result pending.
 
 Remaining acceptance includes live Supabase sessions, real storage exhaustion, native bfcache, full idle interval, cross-browser accessibility and physical-device recovery. Cross-database restore remains non-atomic. No gates changed.
+
+## 2026-12-15 — Recovery and browser acceptance
+
+B01.10, B03.01–03 and B06.02 advanced. Chrome passed default five-minute idle expiry, actual persisted back navigation, storage-event fallback, keyboard retry and recovery-key password rotation preserving encrypted records. Settings now announces successful password replacement. Live Supabase sessions, true storage exhaustion, physical devices, cross-engine and screen-reader acceptance remain open. No W01 ID closed.

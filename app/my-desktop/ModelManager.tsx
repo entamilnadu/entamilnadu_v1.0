@@ -5,11 +5,11 @@ import {type ApprovedModel} from "@/lib/ai-engine/approved-catalogue";
 import {ApprovedCatalogueLease} from "@/lib/ai-engine/catalogue-lease";
 import {createBrowserModelRuntime} from "@/lib/ai-engine/browser-model-runtime";
 import {modelProgress,type ModelState} from "@/lib/ai-engine/model-manager";
-import {decideRoute,type EngineMode} from "@/lib/ai-engine/route-policy";
+import {type LocalRunner,type EngineMode} from "@/lib/ai-engine/route-policy";
 import NativeOfflinePanel from "./NativeOfflinePanel";
 import ExternalWasmPanel from "./ExternalWasmPanel";
 import GgufModelPanel from "./GgufModelPanel";
-import CloudInferencePanel from "./CloudInferencePanel";
+import InferencePanel from "./InferencePanel";
 
 export default function ModelManager({owner,language,browserNativeEnabled,externalWasmEnabled,cloudEnabled}:{owner:string;language:"ta"|"en";browserNativeEnabled:boolean;externalWasmEnabled:boolean;cloudEnabled:boolean}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
@@ -20,9 +20,9 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState<string|null>(null);
  const [mode,setMode]=useState<EngineMode>("AUTO");
- const [nativeReady,setNativeReady]=useState(false);
- const [wasmReady,setWasmReady]=useState(false);
- const [ggufReady,setGgufReady]=useState(false);
+ const [nativeReady,setNativeReady]=useState<LocalRunner|null>(null);
+ const [wasmReady,setWasmReady]=useState<LocalRunner|null>(null);
+ const [ggufReady,setGgufReady]=useState<LocalRunner|null>(null);
  const [activeWasm,setActiveWasm]=useState<string|null>(null);
  const controller=useRef<AbortController|null>(null);
  const modelOperation=useRef(false);
@@ -44,7 +44,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   const closeRunner=()=>{
    controller.current?.abort();
    setActiveWasm(null);
-   setWasmReady(false);
+   setWasmReady(null);
   };
   async function refresh(){
    if(document.visibilityState!=="visible"||modelOperation.current)return;
@@ -92,7 +92,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
    if(!alive.current||job.signal.aborted||!lease.current.contains(model))throw Error("Model approval revoked");
    setEntries(latest.models);
    const runtime=createBrowserModelRuntime(owner,latest.models.filter(entry=>entry.format!=="gguf"));
-   if(action==="remove"){if(activeWasm===key){setActiveWasm(null);setWasmReady(false);}await runtime.remove(model);}
+   if(action==="remove"){if(activeWasm===key){setActiveWasm(null);setWasmReady(null);}await runtime.remove(model);}
    else await runtime.install(model,job.signal,s=>{if(alive.current&&!job.signal.aborted&&lease.current.contains(model))setStatus(old=>({...old,[key]:s}));});
    if(!job.signal.aborted&&!lease.current.contains(model)){
     if(action==="install")await runtime.remove(model);
@@ -111,20 +111,18 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   }}
   finally{modelOperation.current=false;if(alive.current){setBusy(null);controller.current=null;}}
  }
- // Verified cached external weights are NOT an inference adapter. Only a live browser-native session counts.
- const localReady=(browserNativeEnabled&&nativeReady)||(externalWasmEnabled&&wasmReady)||(externalWasmEnabled&&ggufReady);
+ const runners=[browserNativeEnabled?nativeReady:null,externalWasmEnabled?ggufReady:null,externalWasmEnabled?wasmReady:null]
+  .filter((runner):runner is LocalRunner=>runner!==null);
  const artifactEntries=entries.filter(entry=>entry.format!=="gguf");
  const ggufEntries=entries.filter(entry=>entry.format==="gguf");
- const route=decideRoute({mode,sensitivity:"private",offlineReady:!!localReady,sharedApproved:false,cloudApproved:false,consentNetwork:false});
  return <section className="space-y-4" aria-busy={loading}>
   <h2 className="text-lg font-semibold">{tr("AI மாதிரி மேலாளர்","AI Model Manager")}</h2>
   <p className="text-sm">{tr("சூப்பர் நிர்வாகி அங்கீகரித்த மாதிரிகள் மட்டுமே. GGUF கோப்புகள் பெரியதாக இருக்கலாம்; பதிவிறக்கம் மற்றும் உள்ளக இயக்கத்திற்கு தனி ஒப்புதல் தேவை.","Only Super Admin-approved models. GGUF files may be large; downloading and local execution require explicit confirmation.")}</p>
   <label className="block">{tr("இயக்க முறை","Routing mode")} <select value={mode} onChange={e=>setMode(e.target.value as EngineMode)} className="border rounded p-2">{(["AUTO","Offline","Shared","Cloud"] as const).map(m=><option key={m} value={m}>{m}</option>)}</select></label>
-  <p role="status" className="text-sm">{mode==="Cloud"&&cloudEnabled?tr("Cloud தேர்வுக்கு ஒவ்வொரு கோரிக்கையிலும் தனி ஒப்புதல் அவசியம்.","Cloud selected: each prompt still requires separate network consent below."):route.mode?tr("தேர்வு: ","Policy selection: ")+route.mode:tr("இயக்கத் தடை: ","Routing blocked: ")+route.reason}</p>
   <p className="text-xs">{tr("GGUF மொழி மாதிரிகள் Wllama WASM மூலம் உள்ளகமாக இயங்கும்; wasm-abi-v1 தனி சோதனை ABI ஆகும். ONNX text-generation இன்னும் ஆதரிக்கப்படவில்லை. Shared முடக்கப்பட்டுள்ளது; Cloud-க்கு தனி நிர்வாக அனுமதியும் ஒவ்வொரு கோரிக்கைக்கும் ஒப்புதலும் தேவை.","GGUF language models run locally through Wllama WASM; wasm-abi-v1 remains a separate experimental ABI. ONNX text generation is not implemented. Shared remains disabled; Cloud requires separate Super Admin approval and per-request consent.")}</p>
   <NativeOfflinePanel owner={owner} language={language} enabled={browserNativeEnabled} mode={mode} onReadyChange={setNativeReady}/>
-  <CloudInferencePanel owner={owner} language={language} enabled={cloudEnabled} mode={mode}/>
-  {externalWasmEnabled&&activeWasm&&entries.find(m=>idOf(m)===activeWasm&&lease.current.contains(m)&&m.format==="wasm-abi-v1"&&status[activeWasm]?.status==="ready")&&<ExternalWasmPanel key={activeWasm} owner={owner} language={language} approved={entries} manifest={entries.find(m=>idOf(m)===activeWasm)!} mode={mode} onReadyChange={setWasmReady} onClose={()=>{setActiveWasm(null);setWasmReady(false);}}/>}
+  <InferencePanel key={JSON.stringify([owner,mode,cloudEnabled])} owner={owner} runners={runners} language={language} enabled={cloudEnabled} mode={mode}/>
+  {externalWasmEnabled&&activeWasm&&entries.find(m=>idOf(m)===activeWasm&&lease.current.contains(m)&&m.format==="wasm-abi-v1"&&status[activeWasm]?.status==="ready")&&<ExternalWasmPanel key={JSON.stringify(entries.find(m=>idOf(m)===activeWasm))} owner={owner} language={language} approved={entries} manifest={entries.find(m=>idOf(m)===activeWasm)!} mode={mode} onReadyChange={setWasmReady} onClose={()=>{setActiveWasm(null);setWasmReady(null);}}/>}
   {externalWasmEnabled&&ggufEntries.length>0&&<GgufModelPanel models={ggufEntries} device={device} owner={owner} language={language} mode={mode} onReadyChange={setGgufReady}/>}
   {!externalWasmEnabled&&ggufEntries.length>0&&<p className="text-xs">{tr("GGUF இயக்கத்தை சூப்பர் நிர்வாகி முடக்கியுள்ளார்.","GGUF inference is disabled by the Super Admin.")}</p>}
   {error&&<p role="alert">{error}</p>}
@@ -136,7 +134,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
     <p className="text-xs">{state?.status??"checking"} · {Math.round(100*modelProgress(state??{status:"absent",receivedBytes:0,totalBytes:m.bytes}))}%</p>
     <div className="flex gap-2">
      {state?.status==="ready"?<button disabled={!!busy||!lease.current.contains(m)} onClick={()=>void operate(m,"remove")} className="border rounded p-2">{tr("அகற்று","Remove")}</button>:<button disabled={!!busy||compat==="incompatible"||!lease.current.contains(m)} onClick={()=>void operate(m,"install")} className="border rounded p-2">{tr("சரிபார்த்து நிறுவு","Verify & install")}</button>}
-     {externalWasmEnabled&&m.format==="wasm-abi-v1"&&state?.status==="ready"&&<button type="button" disabled={!!busy} className="border rounded p-2" onClick={()=>{if(!lease.current.contains(m))return;setWasmReady(false);setActiveWasm(old=>old===key?null:key);}}>{activeWasm===key?tr("இயக்கியை மூடு","Close runner"):tr("உள்ளகமாக இயக்கு","Use offline WASM")}</button>}
+     {externalWasmEnabled&&m.format==="wasm-abi-v1"&&state?.status==="ready"&&<button type="button" disabled={!!busy} className="border rounded p-2" onClick={()=>{if(!lease.current.contains(m))return;setWasmReady(null);setActiveWasm(old=>old===key?null:key);}}>{activeWasm===key?tr("இயக்கியை மூடு","Close runner"):tr("உள்ளகமாக இயக்கு","Use offline WASM")}</button>}
      {busy===key&&<button className="border rounded p-2" onClick={()=>controller.current?.abort()}>{tr("நிறுத்து","Cancel")}</button>}
     </div>
    </div>;

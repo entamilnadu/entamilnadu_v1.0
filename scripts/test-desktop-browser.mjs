@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createServer} from "node:http";
 import {build} from "esbuild";
 import {chromium} from "playwright";
 
@@ -29,7 +30,7 @@ const bundle=await build({
   }}],
   jsx:"automatic",bundle:true,write:false,define:{"process.env.NODE_ENV":'"production"'}
 });
-const browser=await chromium.launch({channel:"chrome"});
+const browser=await chromium.launch({channel:"chrome",ignoreDefaultArgs:["--disable-back-forward-cache"]});
 const a="123e4567-e89b-42d3-a456-426614174000", b=a.slice(0,-1)+"1";
 const password="browser-test-only-1234";
 let identity=a;
@@ -47,11 +48,42 @@ async function tab(context){
   return page;
 }
 try{
+  if(process.env.DESKTOP_BFCACHE==="1"){
+    // Routing interception can affect navigation caching. Use two real loopback pages here.
+    const server=createServer((req,res)=>{
+      res.writeHead(200,{"Content-Type":"text/html"});
+      res.end("<!doctype html><body>Desktop test</body>");
+    });
+    await new Promise((resolve,reject)=>server.once("error",reject).listen(0,"127.0.0.1",resolve));
+    try{
+      const page=await browser.newPage();
+      const base="http://127.0.0.1:"+server.address().port;
+      await page.goto(base+"/desktop");
+      await page.addScriptTag({content:bundle.outputFiles[0].text});
+      await page.evaluate(async({a,password})=>{
+        const session=new VaultSession(a);
+        await (await session.prepareInitialization(password,{version:1})).commit(true);
+        await session.unlock(password);
+        bindVaultLock(session,()=>{window.locked=true;});
+        addEventListener("pageshow",event=>{
+          window.returned={persisted:event.persisted,locked:window.locked,key:!!session.documentKey};
+        });
+      },{a,password});
+      await page.goto(base+"/away");
+      await page.evaluate(()=>history.back());
+      await page.waitForFunction(()=>!!window.returned,null,{timeout:10000});
+      assert.deepEqual(await page.evaluate(()=>window.returned),{persisted:true,locked:true,key:false});
+      console.log("Native Chrome bfcache restore returned locked");
+      await page.close();
+    }finally{server.close();}
+  }
   const context=await browser.newContext();
   const first=await tab(context), second=await tab(context);
   const backup=await first.evaluate(async()=>{
     const session=new VaultSession(a);
-    await (await session.prepareInitialization(password,{version:1,note:"private-note"})).commit(true);
+    const draft=await session.prepareInitialization(password,{version:1,note:"private-note"});
+    window.testRecovery=draft.recoveryKey;
+    await draft.commit(true);
     await session.unlock(password);
     const docs=accountDocumentStorage(a,session.documentKey,()=>session.unlocked);
     const doc=await docs.saveDocument({id:b,title:"மறைவு",text:"private-document",updated:0,revision:0},null);
@@ -84,7 +116,7 @@ try{
   await first.getByText("Retry storage check").waitFor();
   assert.equal(await first.locator("input").count(),0);
   await first.evaluate(()=>{indexedDB.open=openDB});
-  await first.getByText("Retry storage check").click();
+  await first.getByRole("button",{name:"Retry storage check"}).press("Enter");
   await first.getByRole("button",{name:"Unlock",exact:true}).waitFor();
   await first.getByLabel("Vault password",{exact:true}).fill(password);
   await first.getByRole("button",{name:"Unlock",exact:true}).click();
@@ -109,6 +141,39 @@ try{
   await first.getByText("Prepare vault").waitFor();
   await first.evaluate(()=>authEvent("SIGNED_OUT"));
   await first.getByText("Guest").waitFor();
+  // Independent contexts below keep the restored profile separate from this storage-event test.
+  await first.evaluate(async()=>{
+    window.BroadcastChannel=undefined;
+    window.receiver=new VaultSession(a);
+    await receiver.unlock(password);
+    window.releaseReceiver=bindVaultLock(receiver,()=>{window.storageLock=true});
+  });
+  await second.evaluate(()=>{
+    window.BroadcastChannel=undefined;
+    const sender=new VaultSession(a);
+    const release=bindVaultLock(sender,()=>{});
+    sender.lock();
+    release();
+  });
+  await first.waitForFunction(()=>window.storageLock && !receiver.documentKey);
+  await first.evaluate(()=>releaseReceiver());
+  identity=a;
+  await first.evaluate(()=>authEvent("SIGNED_IN"));
+  await first.getByRole("button",{name:"Forgot vault password?"}).click();
+  await first.getByLabel("Recovery key",{exact:true}).fill(await first.evaluate(()=>testRecovery));
+  const replacement="test-replacement-1234";
+  await first.getByLabel("New password",{exact:true}).fill(replacement);
+  await first.getByLabel("Confirm password",{exact:true}).fill(replacement);
+  await first.getByRole("button",{name:"Reset password"}).press("Enter");
+  await first.getByText("Password reset. Unlock with your new password.").waitFor();
+  assert.deepEqual(await first.evaluate(async next=>{
+    const session=new VaultSession(a);
+    const rejected=await session.unlock(password).then(()=>false,()=>true);
+    const {note}=await session.unlock(next);
+    const [doc]=await accountDocumentStorage(a,session.documentKey,()=>session.unlocked).listDocuments();
+    session.lock();
+    return [rejected,note,doc.text];
+  },replacement),[true,"private-note","private-document"]);
   const fresh=await tab(await browser.newContext());
   assert.deepEqual(await fresh.evaluate(async archive=>{
     const file=new Blob([archive]);
@@ -136,5 +201,17 @@ try{
     }finally{IDBObjectStore.prototype.put=put;}
   }),["QuotaExceededError",false]);
   assert.equal(await fresh.evaluate(async()=>(await new VaultSession(a).unlock(password)).note),"private-note");
+  if(process.env.DESKTOP_FULL_IDLE==="1"){
+    await fresh.evaluate(async()=>{
+      window.idleSession=new VaultSession(a);
+      await idleSession.unlock(password);
+      const start=performance.now();
+      bindVaultLock(idleSession,()=>{window.elapsed=performance.now()-start});
+    });
+    await fresh.waitForFunction(()=>window.elapsed!==undefined,null,{timeout:320000});
+    const elapsed=await fresh.evaluate(()=>window.elapsed);
+    assert.ok(elapsed>=299950 && elapsed<320000);
+    console.log("Default idle expiry in ms",elapsed);
+  }
   console.log("Chrome Desktop storage retry, rollback, cross-tab lock, account lifecycle, isolated restore and idle lock passed");
 }finally{await browser.close();}
