@@ -730,3 +730,11 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W03 account/vault UI lifecycle isolation
 - Keyed the My Connect desktop subtree by verified account ID and encrypted-vault epoch. Switching accounts or locking/reopening the vault now unmounts the previous peer identity, inbox, selected private documents and local MCP consent UI before the new session is mounted; component cleanup revokes the prior consent broker.
 - Added a source regression assertion for the account+epoch remount key. This is UI lifecycle hardening, not live two-account browser acceptance; feature flags remain OFF by default and no production migration/deployment changed.
+
+
+## 2026-12-15 — W03 signed-recipient binding CI acceptance
+
+- Commit `a44304e74aa863ca990c5c962cdaad24c8f1a7ea` passed GitHub Actions run [49476795049](https://github.com/1topstarai/entamilnadu/actions/runs/49476795049): My Connect PostgreSQL integration/concurrency tests, storefront PostgreSQL tests, TNACC agent tests, all application regression suites, strict TypeScript and Next.js production build.
+- The signed P-256 envelope now includes the intended recipient UUID; send validation, server verification and receiver verification reject a different delivery destination. Regression tests cover recipient substitution. Documentation is in `docs/MY-CONNECT-SIGNALING.md`.
+- A follow-up documentation-only commit is being checked in run [49476965494](https://github.com/1topstarai/entamilnadu/actions/runs/49476965494); do not treat it as green until all jobs complete.
+- W03 remains partial. B07.02 WebRTC messaging/calls, TURN fallback, B07.03 encrypted history/file/screen sharing, live two-account browser acceptance, and manual review/application of both My Connect SQL migrations remain open. Current UI still exercises signed ping/pong only; no WebRTC connection, chat, voice/video, file transfer or screen sharing is implemented. All related feature flags remain OFF. No production migration or deployment was performed.
