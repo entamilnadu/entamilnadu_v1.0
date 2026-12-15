@@ -40,3 +40,10 @@ The send route checks the recipient's unexpired queue before inserting a signal 
 - Prepared the WebRTC signaling boundary before adding peer connections: SDP offers/answers must contain bounded, structurally valid session/media lines and reject control characters, duplicate version lines, oversized lines and excessive line counts.
 - ICE candidates are checked against a bounded candidate grammar, valid component/transport/type and numeric priority/port ranges; end-of-candidates is accepted only with a media-section identifier. SDP remains capped at 8 KiB and candidates at 4 KiB.
 - Deterministic tests cover valid SDP/candidates, malformed SDP, oversized lines, invalid candidate ports and missing media-section binding. This is input validation only: no WebRTC negotiation, call consent UI, TURN, messaging, media, file transfer or screen sharing is implemented. CI must verify this change; migrations remain manual/unapplied and feature flags OFF.
+
+
+## B07.02 consent-first call lifecycle foundation (2026-12-15)
+
+- Added a pure, deterministic call-state transition contract for outgoing ringing, incoming ringing, connecting and connected states. A transport-connected event cannot bypass explicit recipient acceptance; outgoing setup cannot proceed until the remote party's signed acceptance is processed.
+- Ringing expires after 30 seconds, inbound invitations may not claim more than the existing two-minute server signal lifetime, late acceptance is ignored, simultaneous active calls are rejected, and vault lock or explicit end clears the call state.
+- This is a tested state-machine foundation only. The current UI still sends ping/pong; no signaling message for call acceptance/rejection, RTCPeerConnection, ICE gathering, TURN credentials or media is implemented. The state machine is not wired to a UI and does not itself create a secure call.
