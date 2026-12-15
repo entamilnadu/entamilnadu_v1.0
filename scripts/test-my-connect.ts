@@ -71,9 +71,14 @@ async function main(){
  assert.equal(await verifyPeerSignalEnvelope(identityB.publicKey,identityB.fingerprint,ownerB,ownerA,accept,new PeerReplayGuard()),true);
  assert.equal(await verifyPeerSignalEnvelope(identityB.publicKey,identityB.fingerprint,ownerB,ownerA,reject,new PeerReplayGuard()),true);
  let protocolState=transitionPeerCall({status:"idle"},{type:"start-outgoing",callId:lifecycleCallId,peerId:ownerB,now:10_000});
+ assert.equal(applyVerifiedPeerCallControl({status:"idle"},{type:"invite",callId:lifecycleCallId}, "not-a-uuid",10_000,10_000).status,"idle","An invitation from an invalid authenticated peer ID must fail closed");
+ assert.equal(applyVerifiedPeerCallControl({status:"idle"},{type:"invite",callId:lifecycleCallId},lifecycleCallId,10_000,10_000).status,"idle","A call ID cannot double as the peer ID");
+ assert.equal(applyVerifiedPeerCallControl({status:"idle"},{type:"invite",callId:lifecycleCallId},ownerB,-1,10_000).status,"idle","An invitation with an invalid issue time must fail closed");
  protocolState=applyVerifiedPeerCallControl(protocolState,{type:"accept",callId:lifecycleCallId},ownerB,10_100,10_100);
  assert.equal(protocolState.status,"connecting","A verified remote accept advances only the matching outgoing call");
+ assert.equal(applyVerifiedPeerCallControl(ringingProtocol,{type:"accept",callId:lifecycleCallId},ownerA,10_100,10_100),ringingProtocol,"A different authenticated peer cannot accept this call");
  assert.equal(applyVerifiedPeerCallControl(protocolState,{type:"reject",callId:"44444444-4444-4444-8444-444444444444"},ownerB,10_200,10_200),protocolState,"Mismatched call controls must not mutate another call");
+ assert.equal(applyVerifiedPeerCallControl(protocolState,{type:"accept",callId:lifecycleCallId},ownerB,10_200,Number.NaN),protocolState,"Invalid local clocks must not advance verified call controls");
  assert.equal(applyVerifiedPeerCallControl(protocolState,{type:"reject",callId:lifecycleCallId},ownerA,10_200,10_200),protocolState,"A different authenticated peer cannot reject this call");
  assert.equal(applyVerifiedPeerCallControl(protocolState,{type:"hangup",callId:lifecycleCallId},ownerA,10_200,10_200),protocolState,"A different authenticated peer cannot end this call");
  assert.equal(canApplyPeerCallNegotiation(protocolState,{type:"offer",callId:lifecycleCallId,sdp:"v=0"},ownerB),true,"Negotiation is allowed after consent from the bound peer");
