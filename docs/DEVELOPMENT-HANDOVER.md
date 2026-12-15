@@ -653,3 +653,7 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 
 ## W05 PostgreSQL service-role fixture correction
 - Run 49445090138 passed migration execution twice and the RLS assertions, then the service-role order test failed because the disposable auth bootstrap lacked Supabase's normal `service_role` default privileges on newly created public tables. Added matching PostgreSQL default grants to the isolated test bootstrap (not to the production migration). The next run will verify the actual order RPC and snapshot behavior.
+
+
+## W05 PostgreSQL final assertion terminator correction
+- Run 49445358371 confirmed the disposable PostgreSQL service, migration reapplication, tenant/public RLS assertions and service-role order creation/price snapshot checks progressed successfully. It then caught two mistyped PL/pgSQL dollar-quote terminators in the final status/history and outsider assertions (`END $;`). Corrected both to `END $$;`; the SQL migration itself has executed successfully twice in the job.
