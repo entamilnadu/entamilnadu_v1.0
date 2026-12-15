@@ -311,3 +311,7 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## W05 — PostgreSQL fixture literal correction follow-up
 - Run `49451497540` demonstrated that the previous dollar-quote edit was ineffective due to JavaScript replacement-string expansion. The outsider assertion remained `DO $ BEGIN`, and the added regex regression also failed.
 - Replace the exact line via literal split/join and use simple string inclusion/exclusion assertions. Re-read the committed SQL and confirm the exact `DO $$ BEGIN` text before relying on the next PostgreSQL CI result. No production migration or feature-gate change.
+
+
+## 2026-12-15 — W03 My Connect admission hardening
+- B07.01 advanced: database trigger now serializes per-recipient inserts and enforces the 50 unexpired signal cap; API maps its explicit rejection to HTTP 429. Static assertions were added to pnpm test:my-connect. No live database concurrency or browser acceptance is claimed; migration remains unapplied.

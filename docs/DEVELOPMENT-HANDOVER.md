@@ -696,3 +696,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## W05 reconciliation idempotency hardening
 - Strengthened retry handling: deterministic ledger IDs now require the existing entry contents (order, line, amount, unpaid state, buyer, method and mapped product/quantity) to match before reporting an order as already recorded. ID collisions with different ledger content fail closed.
 - Duplicate order-line IDs, conflicting deterministic buyer parties and invalid local posting dates are rejected. Added regression coverage for collision, duplicate line IDs and invalid date. No payment status inference or production integration was added.
+
+
+## 2026-12-15 — W03 My Connect inbox concurrency hardening
+- B07.01 advanced: the API's count-before-insert ceiling was racy. Added a SECURITY DEFINER, fixed-search-path BEFORE INSERT trigger using a transaction advisory lock per recipient; it counts unexpired rows and rejects the 51st. The route maps only the trigger's P0001 capacity error to HTTP 429; unrelated failures remain 503.
+- pnpm test:my-connect now checks error classification and static migration invariants. This is not a live PostgreSQL concurrency test. Migration remains manual/unapplied; no flags/deployment changed. B07.01 remains open pending migration review and two-account browser acceptance; B07.02–04 remain open.
+- Baseline 168caad7bb563b4a3b3276184f14714afbeae71f CI run 49453865056 passed build, TNACC and storefront PostgreSQL.

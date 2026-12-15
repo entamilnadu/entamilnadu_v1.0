@@ -5,7 +5,7 @@ import {createAdminClient} from "@/lib/supabase/admin";
 import {checkRateLimit} from "@/lib/rate-limit";
 import {PeerReplayGuard} from "@/lib/my-connect/replay-guard";
 import {verifyPeerSignalEnvelope,peerSignalAckSchema,peerSignalSendSchema} from "@/lib/my-connect/signaling";
-import {isPeerInboxAtCapacity} from "@/lib/my-connect/signaling-limits";
+import {isPeerInboxAtCapacity,isPeerInboxCapacityError} from "@/lib/my-connect/signaling-limits";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","Vary":"Cookie"};
@@ -63,7 +63,7 @@ export async function POST(req:Request){
  if(!(await verifyPeerSignalEnvelope(sender.data.public_key,sender.data.fingerprint,auth.user.id,envelope,new PeerReplayGuard())))return reply({error:"Invalid, expired or replayed peer signal."},400);
  const expiresAt=new Date(Date.now()+120000).toISOString();
  const inserted=await auth.admin.from("connect_peer_signals").insert({from_user_id:auth.user.id,to_user_id:recipientId,sequence:envelope.payload.sequence,nonce:envelope.payload.nonce,envelope,expires_at:expiresAt}).select("id").single();
- if(inserted.error){if(inserted.error.code==="23505")return reply({error:"Peer signal was already submitted."},409);return reply({error:"Could not queue peer signal."},503);}
+ if(inserted.error){if(inserted.error.code==="23505")return reply({error:"Peer signal was already submitted."},409);if(isPeerInboxCapacityError(inserted.error))return reply({error:"Recipient signaling inbox is full. Ask them to open My Connect and clear pending signals."},429);return reply({error:"Could not queue peer signal."},503);}
  return reply({accepted:true,id:inserted.data.id,expiresAt},201);
 }
 export async function DELETE(req:Request){

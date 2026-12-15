@@ -398,3 +398,7 @@ W01–W07 are permanent product milestones and remain active independently of im
 - W07 — En Tamizhagam verified district content, feed reliability/editorial controls and integrated acceptance.
 
 Current W05 PostgreSQL evidence: CI run [49445669637](https://github.com/1topstarai/entamilnadu/actions/runs/49445669637) applied the storefront migration twice and passed earlier tenant/public RLS, service-role order, snapshot and payment-separation assertions, but failed at the final outsider block due to a malformed `DO $ BEGIN` opener in the disposable test script. The test script and a regression assertion are being corrected; this does not change the production migration. No W05 backlog ID is complete on this evidence. All seven workstreams remain open; D01 remains deferred and no deployment is authorized.
+
+
+## 2026-12-15 — W03 My Connect concurrency-safe inbox admission
+- B07.01 advanced: SECURITY DEFINER trigger with fixed search_path serializes inserts per recipient, counts unexpired signals and rejects excess inserts; API maps explicit P0001 to HTTP 429. Static test assertions do not prove runtime locking. Manual migration, browser, WebRTC, TURN and peer-to-peer media acceptance remain open. W03 remains active.

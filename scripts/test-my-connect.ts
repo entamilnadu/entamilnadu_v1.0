@@ -1,10 +1,11 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createVaultKeys} from "../lib/desktop-vault/crypto";
 import {ensurePeerIdentity,signPeerEnvelope,verifyPeerEnvelope,clearPeerIdentity} from "../lib/my-connect/peer-identity";
 import {PeerReplayGuard,verifyAndAcceptPeerEnvelope} from "../lib/my-connect/replay-guard";
 import {peerSignalBodySchema,peerSignalEnvelopeSchema,verifyPeerSignalEnvelope} from "../lib/my-connect/signaling";
-import {MAX_PENDING_PEER_SIGNALS_PER_RECIPIENT,isPeerInboxAtCapacity} from "../lib/my-connect/signaling-limits";
+import {MAX_PENDING_PEER_SIGNALS_PER_RECIPIENT,isPeerInboxAtCapacity,isPeerInboxCapacityError} from "../lib/my-connect/signaling-limits";
 async function main(){
  const ownerA="11111111-1111-4111-8111-111111111111",ownerB="22222222-2222-4222-8222-222222222222";
  const vaultA=await createVaultKeys("my-connect-test-password-a"),vaultB=await createVaultKeys("my-connect-test-password-b");
@@ -51,6 +52,15 @@ async function main(){
  assert.equal(isPeerInboxAtCapacity(50),true);
  assert.equal(isPeerInboxAtCapacity(51),true);
  assert.equal(isPeerInboxAtCapacity(Number.NaN),true,"Invalid capacity counts fail closed");
+ assert.equal(isPeerInboxCapacityError({code:"P0001",message:"recipient inbox capacity reached"}),true);
+ assert.equal(isPeerInboxCapacityError({code:"P0001",message:"other"}),false);
+ assert.equal(isPeerInboxCapacityError({code:"23505",message:"recipient inbox capacity reached"}),false);
+ const migration=readFileSync("supabase/my-connect-signals.sql","utf8");
+ assert.match(migration,/pg_advisory_xact_lock\(hashtextextended\(new\.to_user_id::text, 0\)\)/);
+ assert.match(migration,/expires_at>clock_timestamp\(\)/);
+ assert.match(migration,/pending_count>=50/);
+ assert.match(migration,/before insert on public\.connect_peer_signals/i);
+ assert.match(migration,/security definer.*search_path = pg_catalog, public/s);
  const otherKey=await createVaultKeys("my-connect-wrong-vault-password");
  await assert.rejects(()=>ensurePeerIdentity(ownerA,otherKey.key,()=>true));
  await assert.rejects(()=>ensurePeerIdentity(ownerA,vaultA.key,()=>false));
