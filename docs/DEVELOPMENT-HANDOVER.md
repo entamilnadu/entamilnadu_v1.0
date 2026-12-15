@@ -674,3 +674,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - CI run `49451497540` exposed that the prior automated replacement had not persisted the second dollar sign: JavaScript replacement-string expansion interpreted `$$` specially. PostgreSQL therefore still encountered `DO $ BEGIN`, and the source regression expected a pattern that did not match the file.
 - Repaired the SQL using split/join literal replacement (not replacement-string interpolation). Simplified the regression to direct string inclusion/exclusion checks, avoiding regex escaping ambiguity. The committed file must be re-read and its literal contents verified before calling this repair effective.
 - Run `49451497540`: TNACC passed; build and PostgreSQL integration failed on this same fixture syntax. No production migration changes or deployment; storefront remains default OFF.
+
+
+## 2026-12-15 — W05 encrypted private-inventory crosswalk (implementation)
+- Added optional schema-validated `storefrontMappings` to the existing encrypted account-Shop payload and ciphertext backup. Each mapping links a public catalog UUID to a product in that account's private local inventory; deleted products remain recoverable and can be remapped.
+- Added bilingual mapping controls to the One2 seller catalog. Current quantity is derived from the existing local purchase/sale ledger; mappings are saved through the existing encrypted IndexedDB revision/CAS path. Mapping changes never alter transactions or stock.
+- Buyer orders do not reserve or deduct local stock. No automatic sale posting, payment verification, cross-device sync, public stock disclosure, production migration or feature activation. Regression coverage is included in the existing POS CI test. Browser acceptance remains pending.

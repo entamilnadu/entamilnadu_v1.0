@@ -4,6 +4,7 @@ import {webcrypto} from "node:crypto";
 import {createShopKeys} from "../lib/our-shop/crypto";
 import {accountShopStorage} from "../lib/our-shop/account-storage";
 import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
+import {setStorefrontInventoryMapping,storefrontInventoryStatus,validateStorefrontInventoryMappings} from "../lib/our-shop/storefront-inventory";
 import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
 import {calculateCashReconciliation,parseRupeesToPaise,cashReconciliationText,recordCashClosure,validateCashClosures} from "../lib/our-shop/cash-reconciliation";
 import {recordBill} from "../lib/our-shop/billing";
@@ -221,3 +222,9 @@ async function main(){
  console.log("Account-scoped encrypted POS, atomic checkout and refund/stock/credit lifecycle regressions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
+
+const mappingBusiness:Business={name:"Mapping",products:[{id:"rice",name:"Rice",price:100,cost:80}],customers:[],transactions:[]};
+const mappingItem="123e4567-e89b-42d3-a456-426614174000";
+const mappingStock=appendEntry(mappingBusiness,{id:"mapping-purchase",date:"2026-12-15",kind:"purchase",amount:500,paid:500,method:"cash",productId:"rice",quantity:5});
+const mappingSold=appendEntry(mappingStock,{id:"mapping-sale",date:"2026-12-15",kind:"sale",amount:200,paid:200,method:"cash",productId:"rice",quantity:2});
+const linked=setStorefrontInventoryMapping(mappingSold,mappingItem,"rice");assert.equal(storefrontInventoryStatus(linked,mappingItem).available,3);assert.equal(mappingSold.transactions.length,2);assert.equal(storefrontInventoryStatus(setStorefrontInventoryMapping(linked,mappingItem,null),mappingItem).status,"unmapped");assert.throws(()=>setStorefrontInventoryMapping(mappingSold,mappingItem,"missing"),/not found/);assert.throws(()=>validateStorefrontInventoryMappings([{storefrontItemId:mappingItem,productId:"rice"},{storefrontItemId:mappingItem,productId:"rice"}]),/Duplicate/);assert.equal(storefrontInventoryStatus({...linked,products:[]},mappingItem).status,"missing-product");
