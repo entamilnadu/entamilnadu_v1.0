@@ -635,3 +635,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Definition of done distinguishes implementation, automated tests, CI, real browser/device acceptance and production integration. One non-force commit per coherent batch; no deployments, production migrations, feature flag changes, payment activation or publishing without explicit authorization.
 - W05 source-integrity correction CI passed: run 49444334225, SHA 7452f40d96e8c3f682db34ede466eb15c9287c7f.
 - W05 PostgreSQL CI test path committed at d6cf23e7f6323d7c80ffa3531bc4e562337ff8d5. It uses disposable PostgreSQL 16 and a minimal auth.uid()/auth.users contract; it is intended to execute the actual SQL twice and exercise tenant RLS, role boundaries, public catalogue access, service-role order intake, immutable snapshots, unpaid status and trigger history. Run 49444812164 is pending at handover. Production Supabase migration remains unapplied; storefront flag remains OFF.
+
+
+## W05 PostgreSQL CI runner correction
+- CI run 49444812164 exposed a workflow-only setup issue: the isolated PostgreSQL job intentionally did not install pnpm, but its test step invoked the pnpm script. Changed that step to invoke the checked-in Bash runner directly; the main build job already provisions pnpm separately.
+- The PostgreSQL service initialized and became healthy; the migration/test script itself did not start in this run. Therefore no SQL execution result is yet available. The next CI run is required to execute the migration and assertions.
