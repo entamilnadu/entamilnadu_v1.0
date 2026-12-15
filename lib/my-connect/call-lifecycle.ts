@@ -17,7 +17,7 @@ export type PeerCallAction=
  |{type:"timeout";now:number}
  |{type:"vault-locked"};
 const IDLE:PeerCallState={status:"idle"};
-function validPair(callId:string,peerId:string){return UUID.test(callId)&&UUID.test(peerId);}
+function validPair(callId:string,peerId:string){return UUID.test(callId)&&UUID.test(peerId)&&callId!==peerId;}
 export function transitionPeerCall(state:PeerCallState,action:PeerCallAction):PeerCallState{
  if(action.type==="vault-locked")return IDLE;
  if(action.type==="end")return state.status!=="idle"&&state.callId===action.callId?IDLE:state;
