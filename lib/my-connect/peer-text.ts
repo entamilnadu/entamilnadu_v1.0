@@ -1,7 +1,8 @@
+import {textTransfer} from "./text-transfer";
 import {peerSignalBodySchema,type PeerSignalBody} from "./signaling";
 
 export const MAX_PEER_TEXT_BYTES=8192;
-const label="entamilnadu-text-v1";
+const label="entamilnadu-text-v2";
 const encoder=new TextEncoder();
 export function validPeerText(text:unknown):text is string{
  return typeof text==="string"&&text.length<=MAX_PEER_TEXT_BYTES&&!!text.trim()&&
@@ -22,6 +23,7 @@ export function textDescription(value:unknown,callId:string,type:"offer"|"answer
 /** One ordered data channel per consented call. Send one complete signed SDP per side. */
 export function openPeerText(options:{
  callId:string;direction:"incoming"|"outgoing";active:()=>boolean;
+ onTransfer:Parameters<typeof textTransfer>[2];
  signal:(body:Description)=>Promise<void>;onText:(text:string)=>void;onOpen:()=>void;onClose:()=>void;
 }){
  const {callId,direction}=options;
@@ -30,9 +32,13 @@ export function openPeerText(options:{
  let channel:RTCDataChannel|undefined,closed=false,started=false,answered=false;
  const timeout=setTimeout(fail,30000);
  const cancellation=new AbortController();
+ const files=textTransfer(frame=>{
+  if(closed||!options.active()||channel?.readyState!=="open"||channel.bufferedAmount>65536){fail();return;}
+  try{channel.send(frame);}catch{fail();}
+ },()=>!closed&&options.active(),options.onTransfer);
  function close(){
   if(closed)return;
-  closed=true;clearTimeout(timeout);cancellation.abort();channel?.close();pc.close();
+  closed=true;files.close();clearTimeout(timeout);cancellation.abort();channel?.close();pc.close();
  }
  function fail(){if(!closed){close();options.onClose();}}
  function current(){
@@ -41,10 +47,11 @@ export function openPeerText(options:{
  function attach(next:RTCDataChannel){
   if(closed||channel||next.label!==label||!next.ordered||next.protocol!==label||
      next.maxRetransmits!==null||next.maxPacketLifeTime!==null){next.close();fail();return;}
-  channel=next;
+  channel=next;next.binaryType="arraybuffer";
   next.onopen=()=>{if(closed||!options.active()){close();return;}clearTimeout(timeout);options.onOpen();};
   next.onclose=next.onerror=fail;
   next.onmessage=event=>{
+   if(event.data instanceof ArrayBuffer){void files.receive(event.data).catch(fail);return;}
    if(closed||!options.active()||!validPeerText(event.data)){fail();return;}
    options.onText(event.data);
   };
@@ -64,7 +71,7 @@ export function openPeerText(options:{
   await options.signal(body);current();
  }
  return {
-  close,
+  close,files,
   async start(offer?:Description){
    current();
    if(started)throw Error("Already started");

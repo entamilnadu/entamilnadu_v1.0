@@ -1,3 +1,4 @@
+import {textTransfer} from "../lib/my-connect/text-transfer";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import {validPeerText,textDescription} from "../lib/my-connect/peer-text";
@@ -10,6 +11,27 @@ import {CALL_RING_TIMEOUT_MS,transitionPeerCall,type PeerCallState} from "../lib
 import {applyVerifiedPeerCallControl,canApplyPeerCallNegotiation} from "../lib/my-connect/call-signals";
 import {MAX_PENDING_PEER_SIGNALS_PER_RECIPIENT,isPeerInboxAtCapacity,isPeerInboxCapacityError} from "../lib/my-connect/signaling-limits";
 async function main(){
+ const outgoing:ArrayBuffer[]=[],incoming:ArrayBuffer[]=[];
+ const sender=textTransfer(frame=>outgoing.push(frame),()=>true,()=>{});
+ const receiver=textTransfer(frame=>incoming.push(frame),()=>true,()=>{});
+ try{
+  for(const file of [new File(["bad"],"x.html"),new File([new Uint8Array([255])],"x.txt"),new File(["a".repeat(12289)],"x.txt")]){
+   await sender.prepare(file);sender.offer();assert.equal(outgoing.length,0);
+  }
+  await sender.prepare(new File(["தமிழ்"],"குறிப்பு.txt"));sender.offer();
+  const offer=outgoing.shift()!;
+  assert.ok(!new TextDecoder().decode(offer).includes("தமிழ்"));
+  await receiver.receive(offer);
+  assert.equal(outgoing.length,0);
+  await assert.rejects(receiver.receive(new Uint8Array([1]).buffer));
+  receiver.accept();
+  await sender.receive(incoming.shift()!);
+  const packet=outgoing.shift()!;
+  await assert.rejects(receiver.receive(packet.slice(0,-1)));
+  const corrupt=new Uint8Array(packet.slice(0));corrupt[37]^=1;
+  await assert.rejects(receiver.receive(corrupt.buffer));
+  assert.equal(incoming.length,0);
+ }finally{sender.close();receiver.close();}
  const ownerA="11111111-1111-4111-8111-111111111111",ownerB="22222222-2222-4222-8222-222222222222";
  let call:PeerCallState={status:"idle"};
  const lifecycleCallId="33333333-3333-4333-8333-333333333333";

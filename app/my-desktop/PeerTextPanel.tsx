@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import type {TransferView} from "@/lib/my-connect/text-transfer";
 import {openPeerText,validPeerText,type Description} from "@/lib/my-connect/peer-text";
 import {accountDocumentStorage} from "@/lib/tamil-docs/account-storage";
 import type {VaultSession} from "@/lib/desktop-vault/session";
@@ -14,15 +15,16 @@ export default function PeerTextPanel({language,session,epoch,callId,direction,f
  const [phase,setPhase]=useState<"waiting"|"starting"|"open">("waiting");
  const [draft,setDraft]=useState(""),[history,setHistory]=useState<{mine:boolean;text:string;at:string;selected:boolean}[]>([]);
  const [copy,setCopy]=useState(""),[title,setTitle]=useState(""),[notice,setNotice]=useState("");
+ const [transfer,setTransfer]=useState<TransferView|null>(null);
  const [picker,setPicker]=useState(false);
  const [snapshot,setSnapshot]=useState(false);
- const validCopy=snapshot?!!copy.trim()&&copy.length<=1000000:validPeerText(copy);
+ const validCopy=!!copy.trim()&&copy.length<=1000000;
  const [saving,setSaving]=useState(false);
  const transport=useRef<ReturnType<typeof openPeerText>|null>(null),live=useRef(true);
  const active=()=>live.current&&session.isCurrentEpoch(epoch)&&document.visibilityState==="visible";
  function stop(){
   live.current=false;transport.current?.close();transport.current=null;
-  setPicker(false);setSnapshot(false);setDraft("");setHistory([]);setCopy("");setTitle("");setNotice("");
+  setTransfer(null);setPicker(false);setSnapshot(false);setDraft("");setHistory([]);setCopy("");setTitle("");setNotice("");
  }
  function finish(){if(live.current){stop();end();}}
  useEffect(()=>{
@@ -45,7 +47,11 @@ export default function PeerTextPanel({language,session,epoch,callId,direction,f
   if(!active()||transport.current||direction==="incoming"&&remote?.type!=="offer")return;
   setPhase("starting");
   try{
-   const link=openPeerText({callId,direction,active,signal,onText:text=>append(false,text),
+   const link=openPeerText({callId,
+    onTransfer(view,result){
+     setTransfer(view);
+     setNotice(result==="invalid"?tr("செல்லாத உரைக் கோப்பு","Invalid text file"):result==="received"?tr("கோப்பு பெறப்பட்டது","Peer verified file receipt"):result==="cancelled"?tr("பரிமாற்றம் முடிந்தது","Transfer closed"):"");
+    },direction,active,signal,onText:text=>append(false,text),
     onOpen:()=>{setPhase("open");connected();},onClose:finish});
    transport.current=link;
    await link.start(remote??undefined);
@@ -72,6 +78,30 @@ export default function PeerTextPanel({language,session,epoch,callId,direction,f
    </button>
   </>:phase==="starting"?<p role="status">{tr("இணைக்கிறது…","Connecting text channel…")}</p>:<>
    <p>{tr("கடைசி 20 செய்திகள் மட்டும். இணைப்பு முடிந்தால் சேமிக்காத உரைகள் அழியும்.","Only the last 20 messages are shown. Unsaved text clears when this session ends.")}</p>
+   <fieldset className="rounded border p-2 space-y-2">
+    <legend>{tr("உரைக் கோப்பு","Text file")} · UTF-8 .txt · 12 KiB</legend>
+    {!transfer?<label>{tr("கோப்பைத் தேர்ந்தெடு","Choose text file")}
+     <input type="file" accept=".txt" onChange={e=>{
+      const file=e.target.files?.[0];e.target.value="";
+      if(file)void transport.current?.files.prepare(file);
+     }}/>
+    </label>:<>
+     <p className="break-all"><bdi>{transfer.file.name}</bdi> · {transfer.file.size} {tr("பைட்டுகள்","bytes")}</p>
+     {"text" in transfer&&<pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words">{transfer.text}</pre>}
+     {transfer.phase==="preview"&&<>
+      <p>{tr("பெயர், அளவு, SHA-256 முதலில் பகிரப்படும். ஏற்ற பிறகு உரை அனுப்பப்படும்.","The offer shares the name, size and SHA-256. Text follows only after acceptance.")}</p>
+      <button onClick={()=>transport.current?.files.offer()}>{tr("கோப்பை வழங்கு","Offer file")}</button>
+     </>}
+     {transfer.phase==="incoming"&&<button onClick={()=>transport.current?.files.accept()}>{tr("கோப்பை ஏற்று படி","Accept file for review")}</button>}
+     {transfer.phase==="review"&&<button disabled={!!copy||picker||saving} onClick={()=>{
+      if(!active())return;
+      transport.current?.files.cancel();setNotice("");setSnapshot(false);
+      setTitle(transfer.file.name);setCopy(transfer.text);
+     }}>{tr("ஆவண நகலைச் சரிபார்","Review file in Tamil Docs")}</button>}
+     {["sending","receiving","offered"].includes(transfer.phase)&&<p role="status">{tr("காத்திருக்கிறது…","Transfer pending…")}</p>}
+     <button onClick={()=>transport.current?.files.cancel()}>{transfer.phase==="incoming"?tr("மறுக்கவும்","Decline file"):tr("மூடு","Close transfer")}</button>
+    </>}
+   </fieldset>
    <ol aria-live="polite" className="max-h-48 overflow-auto">{history.map((item,i)=><li key={i} className="border-b py-2">
     <label><input type="checkbox" checked={item.selected} disabled={!!copy||picker}
      onChange={()=>setHistory(old=>old.map(entry=>entry===item?{...entry,selected:!entry.selected}:entry))}/>

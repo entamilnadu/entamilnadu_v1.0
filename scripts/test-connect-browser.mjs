@@ -106,6 +106,26 @@ try{
  await b.getByText("Encrypted copy saved in Tamil Docs.").waitFor();
  assert.equal((await b.evaluate(()=>docs()))[0].text,"வணக்கம் ௨௦௨௬");
  assert.deepEqual(await a.evaluate(()=>docs()),[]);
+ const sample={name:"செய்தி.txt",mimeType:"text/plain",buffer:Buffer.from("கோப்பு ".repeat(500))};
+ const chooseFile=async()=>{
+  await a.locator('input[type=file]').setInputFiles(sample);
+  await button(a,"Offer file").click();
+  await button(b,"Accept file for review").waitFor();
+  assert.equal(await b.getByText(/கோப்பு/).count(),0);
+ };
+ await chooseFile();
+ await button(b,"Decline file").click();
+ await a.getByText("Transfer closed").waitFor();
+ await chooseFile();
+ await button(b,"Accept file for review").click();
+ await a.getByText("Peer verified file receipt").waitFor();
+ await button(b,"Review file in Tamil Docs").click();
+ assert.equal((await b.evaluate(()=>docs())).length,1);
+ assert.equal(await b.getByLabel("Document title").inputValue(),sample.name);
+ await button(b,"Save encrypted copy").click();
+ await b.getByText("Encrypted copy saved in Tamil Docs.").waitFor();
+ assert.equal((await b.evaluate(()=>docs())).find(d=>d.title===sample.name).text,sample.buffer.toString());
+ assert.doesNotMatch(JSON.stringify(posts),/செய்தி|கோப்பு/);
  const selected=a.getByLabel(/Include in transcript/);
  await selected.first().check();
  await button(a,"Review selected transcript").click();
@@ -149,9 +169,9 @@ try{
  await button(b,"Preview changes").click();
  await button(b,"Apply changes").click();
  await button(b,"Save").click();
- await b.waitForFunction(async value=>(await docs())[0].text===value,message);
+ await b.waitForFunction(async value=>(await docs()).some(doc=>doc.title==="குறிப்பு"&&doc.text===value),message);
  assert.deepEqual(errors,[]);
- console.log(other===browser?"Chrome to Chrome":"Chrome to Edge","passed signed signaling, direct Tamil text, encrypted copy, selected transcript, excerpt draft, lock teardown and Tamil Docs preview/save");
+ console.log(other===browser?"Chrome to Chrome":"Chrome to Edge","passed signed signaling, direct Tamil text, encrypted copy, selected transcript, declined and accepted text files, excerpt draft, lock teardown and Tamil Docs preview/save");
 }catch(error){
  console.error("Signal types:",posts.map(p=>p.envelope.payload.body.type),errors);
  throw error;
