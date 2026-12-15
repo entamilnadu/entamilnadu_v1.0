@@ -1,13 +1,37 @@
 import {z} from "zod";
 import {verifyPeerEnvelope,type PeerEnvelope} from "./peer-identity";
 import {PeerReplayGuard} from "./replay-guard";
-const uuid=z.string().uuid(),sdp=z.string().min(1).max(8000);
+const uuid=z.string().uuid();
+const sdp=z.string().min(1).max(8000).superRefine((value,ctx)=>{
+ const normalized=value.replace(/\r\n/g,"\n");
+ if(/\r(?!\n)|[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)){
+  ctx.addIssue({code:z.ZodIssueCode.custom,message:"SDP contains invalid control characters"});return;
+ }
+ const lines=normalized.split("\n");if(lines.at(-1)==="")lines.pop();
+ if(lines.length<5||lines.length>128)ctx.addIssue({code:z.ZodIssueCode.custom,message:"SDP line count is outside the allowed range"});
+ if(lines[0]!=="v=0")ctx.addIssue({code:z.ZodIssueCode.custom,message:"SDP must begin with version zero"});
+ if(lines.some(line=>line.length>1024||!(/^[a-z]=/i.test(line))))ctx.addIssue({code:z.ZodIssueCode.custom,message:"SDP contains an invalid or oversized line"});
+ for(const prefix of ["o=","s=","t=","m="]){
+  if(!lines.some(line=>line.startsWith(prefix)))ctx.addIssue({code:z.ZodIssueCode.custom,message:"SDP is missing a required session or media line"});
+ }
+ if(lines.slice(1).some(line=>line.startsWith("v=")))ctx.addIssue({code:z.ZodIssueCode.custom,message:"SDP contains a duplicate version line"});
+});
+const iceCandidate=z.string().max(4096).superRefine((value,ctx)=>{
+ if(value==="")return;
+ if(/[\u0000-\u0020\u007f]/.test(value.trim())||value!==value.trim()){
+  ctx.addIssue({code:z.ZodIssueCode.custom,message:"ICE candidate contains invalid whitespace or control characters"});return;
+ }
+ const parts=value.split(/\s+/);
+ if(parts.length<8||!/^candidate:[A-Za-z0-9+/._-]{1,32}$/i.test(parts[0])||!["1","2"].includes(parts[1])||!["udp","tcp"].includes(parts[2].toLowerCase())||!/^\d{1,10}$/.test(parts[3])||!/^\d{1,5}$/.test(parts[5])||parts[6]!=="typ"||!["host","srflx","prflx","relay"].includes(parts[7].toLowerCase())||Number(parts[3])>4294967295||Number(parts[5])>65535){
+  ctx.addIssue({code:z.ZodIssueCode.custom,message:"ICE candidate does not match the bounded candidate grammar"});
+ }
+});
 export const peerSignalBodySchema=z.discriminatedUnion("type",[
  z.object({type:z.literal("ping")}).strict(),
  z.object({type:z.literal("pong"),replyTo:uuid}).strict(),
  z.object({type:z.literal("offer"),callId:uuid,sdp}).strict(),
  z.object({type:z.literal("answer"),callId:uuid,sdp}).strict(),
- z.object({type:z.literal("ice"),callId:uuid,candidate:z.string().min(1).max(4096),sdpMid:z.string().max(128).nullable(),sdpMLineIndex:z.number().int().min(0).max(65535).nullable(),usernameFragment:z.string().max(256).nullable().optional()}).strict(),
+ z.object({type:z.literal("ice"),callId:uuid,candidate:iceCandidate,sdpMid:z.string().max(128).nullable(),sdpMLineIndex:z.number().int().min(0).max(65535).nullable(),usernameFragment:z.string().max(256).nullable().optional()}).strict().refine(x=>x.sdpMid!==null||x.sdpMLineIndex!==null,"ICE candidate must identify its media section"),
  z.object({type:z.literal("hangup"),callId:uuid}).strict()
 ]);
 export const peerSignalEnvelopeSchema=z.object({payload:z.object({

@@ -33,3 +33,10 @@ The send route checks the recipient's unexpired queue before inserting a signal 
 
 - The canonical P-256 signed payload now includes the intended recipient account UUID. The send schema, API and receiver verification all enforce that this value matches the authenticated delivery destination; changing only the HTTP recipient field cannot redirect an existing signed envelope.
 - `pnpm test:my-connect` includes a regression that rejects a mismatched delivery target and verifies that an envelope fails when checked against a different recipient. GitHub CI is the execution authority; this does not constitute live two-account browser acceptance.
+
+
+## B07.02 signaling input validation hardening (2026-12-15)
+
+- Prepared the WebRTC signaling boundary before adding peer connections: SDP offers/answers must contain bounded, structurally valid session/media lines and reject control characters, duplicate version lines, oversized lines and excessive line counts.
+- ICE candidates are checked against a bounded candidate grammar, valid component/transport/type and numeric priority/port ranges; end-of-candidates is accepted only with a media-section identifier. SDP remains capped at 8 KiB and candidates at 4 KiB.
+- Deterministic tests cover valid SDP/candidates, malformed SDP, oversized lines, invalid candidate ports and missing media-section binding. This is input validation only: no WebRTC negotiation, call consent UI, TURN, messaging, media, file transfer or screen sharing is implemented. CI must verify this change; migrations remain manual/unapplied and feature flags OFF.
