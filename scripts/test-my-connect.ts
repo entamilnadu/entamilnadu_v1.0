@@ -23,7 +23,8 @@ async function main(){
  call=transitionPeerCall({status:"idle"},{type:"receive-invite",callId:lifecycleCallId,peerId:ownerB,expiresAt:60_000,now:1000});
  assert.equal(call.status,"incoming-ringing");
  assert.equal(transitionPeerCall(call,{type:"transport-connected",callId:lifecycleCallId,now:1100}).status,"incoming-ringing","Incoming call requires explicit local acceptance");
- assert.equal(transitionPeerCall(call,{type:"accept-incoming",callId:lifecycleCallId,now:1100}).status,"connecting");
+ call=transitionPeerCall(call,{type:"accept-incoming",callId:lifecycleCallId,now:1100});
+ assert.equal(call.status,"connecting");
  assert.equal(transitionPeerCall(call,{type:"reject-incoming",callId:lifecycleCallId}).status,"connecting","Reject after acceptance cannot undo an active connection");
  call=transitionPeerCall({status:"idle"},{type:"receive-invite",callId:lifecycleCallId,peerId:ownerB,expiresAt:60_000,now:1000});
  assert.equal(transitionPeerCall(call,{type:"timeout",now:1000+CALL_RING_TIMEOUT_MS}).status,"idle");
@@ -32,6 +33,8 @@ async function main(){
  assert.equal(transitionPeerCall(call,{type:"remote-accepted",callId:lifecycleCallId,now:1000+CALL_RING_TIMEOUT_MS}).status,"outgoing-ringing","Late acceptance must be ignored");
  assert.equal(transitionPeerCall(call,{type:"remote-rejected",callId:lifecycleCallId}).status,"idle");
  assert.equal(transitionPeerCall({status:"idle"},{type:"start-outgoing",callId:lifecycleCallId,peerId:lifecycleCallId,now:1000}).status,"idle","Self calls must be rejected");
+ assert.equal(transitionPeerCall({status:"idle"},{type:"start-outgoing",callId:lifecycleCallId,peerId:ownerB,now:Number.MAX_SAFE_INTEGER}).status,"idle","Ring expiry overflow must fail closed");
+ assert.equal(transitionPeerCall({status:"incoming-ringing",callId:lifecycleCallId,peerId:ownerB,expiresAt:2000},{type:"accept-incoming",callId:lifecycleCallId,now:Number.NaN}).status,"incoming-ringing","Invalid acceptance clocks must fail closed");
 
  const vaultA=await createVaultKeys("my-connect-test-password-a"),vaultB=await createVaultKeys("my-connect-test-password-b");
  const identityA=await ensurePeerIdentity(ownerA,vaultA.key,()=>true);
@@ -57,7 +60,16 @@ async function main(){
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,tentative),false,"Tentative guard still rejects duplicate signals");
  const old=await signPeerEnvelope(identityA,3,ownerB,{type:"expired"},Date.now()-180000);
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,old,guard),false);
- const ping=await signPeerEnvelope(identityA,4,ownerB,{type:"ping"});
+ const invite=await signPeerEnvelope(identityA,4,ownerB,{type:"invite",callId:lifecycleCallId});
+ const accept=await signPeerEnvelope(identityB,1,ownerA,{type:"accept",callId:lifecycleCallId});
+ const reject=await signPeerEnvelope(identityB,2,ownerA,{type:"reject",callId:lifecycleCallId});
+ assert.equal(peerSignalBodySchema.parse(invite.payload.body).type,"invite");
+ assert.equal(peerSignalBodySchema.parse(accept.payload.body).type,"accept");
+ assert.equal(peerSignalBodySchema.parse(reject.payload.body).type,"reject");
+ assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ownerB,invite,new PeerReplayGuard()),true);
+ assert.equal(await verifyPeerSignalEnvelope(identityB.publicKey,identityB.fingerprint,ownerB,ownerA,accept,new PeerReplayGuard()),true);
+ assert.equal(await verifyPeerSignalEnvelope(identityB.publicKey,identityB.fingerprint,ownerB,ownerA,reject,new PeerReplayGuard()),true);
+ const ping=await signPeerEnvelope(identityA,5,ownerB,{type:"ping"});
  assert.equal(peerSignalEnvelopeSchema.safeParse(ping).success,true);
  assert.equal(peerSignalSendSchema.safeParse({recipientId:ownerA,envelope:ping}).success,false,"Delivery cannot redirect a signed envelope to another account");
  assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ownerA,ping,new PeerReplayGuard()),false,"A signed envelope is bound to its intended recipient");
@@ -69,7 +81,7 @@ async function main(){
  assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ownerB,expiredPing,new PeerReplayGuard()),false);
  const validSdp=["v=0","o=- 0 0 IN IP4 127.0.0.1","s=-","t=0 0","m=audio 9 UDP/TLS/RTP/SAVPF 111","c=IN IP4 0.0.0.0","a=rtpmap:111 opus/48000/2"].join("\r\n")+"\r\n";
  const callId="123e4567-e89b-42d3-a456-426614174099";
- const offer=await signPeerEnvelope(identityA,6,ownerB,{type:"offer",callId,sdp:validSdp});
+ const offer=await signPeerEnvelope(identityA,7,ownerB,{type:"offer",callId,sdp:validSdp});
  assert.equal(peerSignalEnvelopeSchema.safeParse(offer).success,true);
  assert.equal(peerSignalEnvelopeSchema.safeParse({...offer,payload:{...offer.payload,body:{type:"offer",callId:"bad",sdp:validSdp}}}).success,false);
  assert.equal(peerSignalEnvelopeSchema.safeParse({...offer,payload:{...offer.payload,body:{type:"offer",callId,sdp:"v=0\r\n"}}}).success,false,"Malformed SDP must be rejected");

@@ -423,3 +423,18 @@ Current W05 automated evidence: CI run [49453865056](https://github.com/1topstar
 ## 2026-12-15 — W03 account/vault UI lifecycle isolation
 - Keyed the My Connect desktop subtree by verified account ID and encrypted-vault epoch. Switching accounts or locking/reopening the vault now unmounts the previous peer identity, inbox, selected private documents and local MCP consent UI before the new session is mounted; component cleanup revokes the prior consent broker.
 - Added a source regression assertion for the account+epoch remount key. This is UI lifecycle hardening, not live two-account browser acceptance; feature flags remain OFF by default and no production migration/deployment changed.
+
+
+## Permanent W01–W07 strategic roadmap (active; not superseded by B-series)
+
+The seven workstreams are permanent product milestones. B-series IDs remain the implementation backlog nested beneath them; neither numbering system replaces the other. Current acceptance status is partial across all workstreams:
+
+- **W01 — Desktop identity, security and encrypted workspace:** integrated window reducer/geometry, verified identity, encrypted vault/Docs and recovery foundations exist. Still requires integrated browser acceptance for duplicate launcher/tools/nested chat (B01.03), two-account/multi-tab isolation, denial/quota, restore, idle lock, account transitions, bfcache/foreground and accessibility. Chat/Shop gates stay closed pending evidence.
+- **W02 — Unified AI Engine and Model Manager:** approved catalogue, verified cache and browser-native/experimental WASM lifecycles exist. No general ONNX/GGUF LLM inference or verified production Tamil/English offline quality; Cloud retention/provider acceptance and W06 Shared gate remain open.
+- **W03 — My Connect/private workspace:** authenticated signed inbox, P-256 envelopes, replay/capacity controls and bounded SDP/ICE schemas exist. Signed invite/accept/reject call-control contracts and a consent-first pure lifecycle are preparation only. No WebRTC/media/chat/history/file/screen workflow or browser two-account acceptance.
+- **W04 — Instant Tools/Tamil applications/MCP:** public MCP remains a limited stateless JSON Streamable HTTP subset, not full interoperability; private MCP and Tamil Calendar/Jathagam/library acceptance remain open.
+- **W05 — Commerce/POS/storefront:** encrypted local POS, tenant-scoped storefront and manual unpaid-order reconciliation foundations exist. Payment/refund settlement remains unverified; migrations and browser/RLS acceptance remain open.
+- **W06 — TNACC/shared compute:** enrollment/heartbeat/signed desired configuration exist; remote execution and model serving are not implemented or accepted. Shared remains gated.
+- **W07 — En Tamizhagam:** feed parsing/filtering exists; source reliability, district completeness, editorial review and end-to-end acceptance remain open.
+
+No workstream is complete on the basis of contracts or CI alone. Preserve D01 as deferred and do not trigger deployments, enable flags, apply unreviewed migrations or activate payments.

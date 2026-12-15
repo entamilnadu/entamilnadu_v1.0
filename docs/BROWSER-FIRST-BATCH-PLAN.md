@@ -342,3 +342,10 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W03 account/vault UI lifecycle isolation
 - Keyed the My Connect desktop subtree by verified account ID and encrypted-vault epoch. Switching accounts or locking/reopening the vault now unmounts the previous peer identity, inbox, selected private documents and local MCP consent UI before the new session is mounted; component cleanup revokes the prior consent broker.
 - Added a source regression assertion for the account+epoch remount key. This is UI lifecycle hardening, not live two-account browser acceptance; feature flags remain OFF by default and no production migration/deployment changed.
+
+
+## 2026-12-15 — W03 consent-control envelope contract and lifecycle regression repair
+- Extended the existing signed signaling body schema with bounded invite, accept and reject call-control messages, each bound to a UUID call ID and protected by the same P-256 signature, sender identity, intended recipient, expiry and replay checks as existing signals. This supplies protocol vocabulary only; it does not connect the UI or create a WebRTC session.
+- Hardened the pure call lifecycle against invalid clock values and ring-expiry integer overflow. Corrected a regression fixture that previously asserted rejection behavior against the stale pre-accept state rather than the accepted connecting state.
+- Added deterministic coverage for signed invitation/accept/reject envelope parsing and recipient-bound verification, acceptance state mutation, invalid clocks and expiry overflow. pnpm test:my-connect is the targeted CI command; no local runner was available in this batch.
+- Advances W03 B07.02 preparation and B07.01 signed-envelope coverage; neither is complete. The UI remains signed ping/pong only; no accept/reject UI wiring, RTCPeerConnection, ICE gathering, TURN provisioning, media, encrypted chat/history, file/screen sharing or browser two-account acceptance is claimed. Both Supabase migrations remain manual/unapplied; all flags remain OFF. No deployment or payment action.

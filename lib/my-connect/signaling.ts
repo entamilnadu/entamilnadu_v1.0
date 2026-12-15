@@ -28,6 +28,9 @@ const iceCandidate=z.string().max(4096).superRefine((value,ctx)=>{
 });
 export const peerSignalBodySchema=z.union([
  z.object({type:z.literal("ping")}).strict(),
+ z.object({type:z.literal("invite"),callId:uuid}).strict(),
+ z.object({type:z.literal("accept"),callId:uuid}).strict(),
+ z.object({type:z.literal("reject"),callId:uuid}).strict(),
  z.object({type:z.literal("pong"),replyTo:uuid}).strict(),
  z.object({type:z.literal("offer"),callId:uuid,sdp}).strict(),
  z.object({type:z.literal("answer"),callId:uuid,sdp}).strict(),

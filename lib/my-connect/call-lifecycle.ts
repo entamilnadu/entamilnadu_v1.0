@@ -21,9 +21,9 @@ function validPair(callId:string,peerId:string){return UUID.test(callId)&&UUID.t
 export function transitionPeerCall(state:PeerCallState,action:PeerCallAction):PeerCallState{
  if(action.type==="vault-locked")return IDLE;
  if(action.type==="end")return state.status!=="idle"&&state.callId===action.callId?IDLE:state;
- if(action.type==="timeout")return (state.status==="incoming-ringing"||state.status==="outgoing-ringing")&&action.now>=state.expiresAt?IDLE:state;
+ if(action.type==="timeout")return Number.isSafeInteger(action.now)&&action.now>=0&&(state.status==="incoming-ringing"||state.status==="outgoing-ringing")&&action.now>=state.expiresAt?IDLE:state;
  if(action.type==="start-outgoing"){
-  if(state.status!=="idle"||!validPair(action.callId,action.peerId)||!Number.isSafeInteger(action.now)||action.now<0)return state;
+  if(state.status!=="idle"||!validPair(action.callId,action.peerId)||!Number.isSafeInteger(action.now)||action.now<0||action.now>Number.MAX_SAFE_INTEGER-CALL_RING_TIMEOUT_MS)return state;
   return {status:"outgoing-ringing",callId:action.callId,peerId:action.peerId,expiresAt:action.now+CALL_RING_TIMEOUT_MS};
  }
  if(action.type==="receive-invite"){
@@ -31,19 +31,19 @@ export function transitionPeerCall(state:PeerCallState,action:PeerCallAction):Pe
   return {status:"incoming-ringing",callId:action.callId,peerId:action.peerId,expiresAt:Math.min(action.expiresAt,action.now+CALL_RING_TIMEOUT_MS)};
  }
  if(action.type==="accept-incoming"){
-  if(state.status!=="incoming-ringing"||state.callId!==action.callId||action.now>=state.expiresAt)return state;
+  if(state.status!=="incoming-ringing"||state.callId!==action.callId||!Number.isSafeInteger(action.now)||action.now<0||action.now>=state.expiresAt)return state;
   return {status:"connecting",callId:state.callId,peerId:state.peerId,direction:"incoming"};
  }
  if(action.type==="reject-incoming"){
   return state.status==="incoming-ringing"&&state.callId===action.callId?IDLE:state;
  }
  if(action.type==="remote-accepted"){
-  return state.status==="outgoing-ringing"&&state.callId===action.callId&&action.now<state.expiresAt
+  return state.status==="outgoing-ringing"&&state.callId===action.callId&&Number.isSafeInteger(action.now)&&action.now>=0&&action.now<state.expiresAt
    ?{status:"connecting",callId:state.callId,peerId:state.peerId,direction:"outgoing"}:state;
  }
  if(action.type==="remote-rejected")return state.status==="outgoing-ringing"&&state.callId===action.callId?IDLE:state;
  if(action.type==="transport-connected"){
-  return state.status==="connecting"&&state.callId===action.callId
+  return state.status==="connecting"&&state.callId===action.callId&&Number.isSafeInteger(action.now)&&action.now>=0
    ?{status:"connected",callId:state.callId,peerId:state.peerId,direction:state.direction,connectedAt:action.now}:state;
  }
  return state;
