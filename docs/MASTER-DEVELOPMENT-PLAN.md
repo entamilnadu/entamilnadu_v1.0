@@ -438,3 +438,10 @@ The seven workstreams are permanent product milestones. B-series IDs remain the 
 - **W07 — En Tamizhagam:** feed parsing/filtering exists; source reliability, district completeness, editorial review and end-to-end acceptance remain open.
 
 No workstream is complete on the basis of contracts or CI alone. Preserve D01 as deferred and do not trigger deployments, enable flags, apply unreviewed migrations or activate payments.
+
+ 
+## 2026-12-15 — W03 signed call-control UI wiring (consent signaling only)
+- Replaced the ping/pong-only panel flow with signed outgoing invite, incoming accept/reject, remote accept/reject/hangup processing and explicit local hangup. Every received control is applied only after the existing P-256 signature, authenticated sender, signed recipient, fingerprint, freshness and replay verification succeeds and the inbox acknowledgment succeeds.
+- Connected the existing pure call lifecycle to the UI, including one active call at a time, 30-second ring timeout, visible incoming consent controls, vault/account-epoch component teardown, and clear status when acceptance reaches connecting.
+- This is call-control signaling, not a media call: no RTCPeerConnection, SDP/ICE exchange, TURN credentials, audio/video, chat history or file/screen sharing is implemented. The UI explicitly states media transport is unavailable. Existing feature flags and manual SQL migration requirements are unchanged.
+- Added source regressions for outgoing invite, incoming accept/reject, hangup, verified control dispatch, timeout and teardown. Target command: pnpm test:my-connect. No local runner is available in this batch; CI is required. B07.02 is advanced, not complete; B07.01 migration and live two-account browser acceptance remain open.

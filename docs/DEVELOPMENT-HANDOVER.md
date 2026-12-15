@@ -760,3 +760,12 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Verification at batch start: main c4c517f1f10ab1db8cb50c86fdb4224e26ce4e17; CI run #460 failed in pnpm test:my-connect at the stale-state assertion (Reject after acceptance cannot undo an active connection). All other run #460 jobs passed: storefront PostgreSQL, TNACC and My Connect PostgreSQL. No local pnpm environment was available, so no local command result is claimed. Fresh CI is required for the patch.
 - This is a signed protocol contract plus pure lifecycle hardening, not a live call implementation. UI remains ping/pong; no RTCPeerConnection, TURN, media, chat, history, file/screen sharing or browser acceptance. Production migrations remain unapplied and flags remain OFF. No deployment.
 - Next: verify CI; then wire consent controls into authenticated inbox processing and a real RTCPeerConnection lifecycle with cleanup, glare handling, ICE/TURN credential policy and browser tests before exposing any call UI.
+
+ 
+## 2026-12-15 — latest W03 execution
+- Main baseline: 224a990f35c7a3f3ce756aecd23f614644856bb5; CI run 49487469226 passed. No open PRs/issues. Connected account can push but lacks admin permission. No local checkout/runtime is available in this execution.
+- Implemented signed call-control UI in app/my-desktop/MyConnectSignalPanel.tsx: outgoing invite, incoming accept/reject, remote control processing only after signature/recipient/fingerprint/freshness/replay verification and successful inbox acknowledgment, explicit hangup, ring timeout, and teardown to idle on component unmount (including account/vault epoch remount).
+- Added UI wiring source regressions to scripts/test-my-connect.ts. Exact verification command: pnpm test:my-connect; not executed locally. CI result pending after commit. No browser/device test claimed.
+- Security boundary: signed controls carry call UUID only. No SDP/ICE is emitted or consumed, no RTCPeerConnection/TURN/media/chat/file transfer exists, and UI explicitly discloses media transport is unavailable. Existing My Connect migrations remain manual/unapplied; feature flags remain OFF.
+- W03 B07.02 advanced only. W01–W07 remain active; D01 remains deferred. No deployment, payment activation or production migration.
+- Next substantial work: implement bounded signed offer/answer/ICE exchange and actual RTCPeerConnection only with explicit consent, verified peer binding, TURN credential policy, deterministic teardown and browser two-account tests.

@@ -137,6 +137,15 @@ async function main(){
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"recipient inbox capacity reached"}),true);
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"other"}),false);
  assert.equal(isPeerInboxCapacityError({code:"23505",message:"recipient inbox capacity reached"}),false);
+ const callPanel=readFileSync("app/my-desktop/MyConnectSignalPanel.tsx","utf8");
+ assert.ok(callPanel.includes('send(id,{type:"invite",callId})'),"Outgoing call must send a signed invitation");
+ assert.ok(callPanel.includes('type:"accept",callId:current.callId'),"Incoming call acceptance must send a signed accept control");
+ assert.ok(callPanel.includes('type:"reject",callId:current.callId'),"Incoming call rejection must send a signed reject control");
+ assert.ok(callPanel.includes('type:"hangup",callId:current.callId'),"Call teardown must notify the peer");
+ assert.ok(callPanel.includes("verifyPeerSignalEnvelope")&&callPanel.includes("applyVerifiedPeerCallControl"),"UI must verify envelopes before applying call controls");
+ assert.ok(callPanel.includes('type:"timeout"'),"Ringing calls must expire in the UI");
+ assert.ok(callPanel.includes('commitCall({status:"idle"})'),"Component teardown must clear call state");
+ assert.ok(callPanel.includes("Media transport is not implemented yet"),"UI must not claim an unimplemented media connection");
  const signalRoute=readFileSync("app/api/connect/signals/route.ts","utf8");
  assert.ok(signalRoute.includes("envelope.payload.to!==recipientId"),"Server must enforce signed recipient binding");
  assert.ok(signalRoute.includes("verifyPeerSignalEnvelope(sender.data.public_key,sender.data.fingerprint,auth.user.id,recipientId"),"Server signature verification must bind the authenticated delivery recipient");
