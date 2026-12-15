@@ -26,7 +26,7 @@ const iceCandidate=z.string().max(4096).superRefine((value,ctx)=>{
   ctx.addIssue({code:z.ZodIssueCode.custom,message:"ICE candidate does not match the bounded candidate grammar"});
  }
 });
-export const peerSignalBodySchema=z.discriminatedUnion("type",[
+export const peerSignalBodySchema=z.union([
  z.object({type:z.literal("ping")}).strict(),
  z.object({type:z.literal("pong"),replyTo:uuid}).strict(),
  z.object({type:z.literal("offer"),callId:uuid,sdp}).strict(),
