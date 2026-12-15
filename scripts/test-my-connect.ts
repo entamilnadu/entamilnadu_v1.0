@@ -139,7 +139,8 @@ async function main(){
  assert.equal(isPeerInboxCapacityError({code:"23505",message:"recipient inbox capacity reached"}),false);
  const callPanel=readFileSync("app/my-desktop/MyConnectSignalPanel.tsx","utf8");
  assert.ok(callPanel.includes("commitCall(started);setBusy(true);try{await send(id,{type:\"invite\",callId})"),"Outgoing call must reserve the active-call slot before awaiting network delivery");
- assert.ok(callPanel.includes('callRef.current.status==="outgoing-ringing"&&callRef.current.callId===callId'),"Late invite completion must not overwrite a newer call state");
+ assert.ok(callPanel.includes('function isCurrentOutgoingCall(callId:string):boolean{const current:PeerCallState=callRef.current;return current.status==="outgoing-ringing"&&current.callId===callId;}'),"Late invite completion must be guarded by the current outgoing call ID");
+ assert.ok((callPanel.match(/isCurrentOutgoingCall\\(callId\\)/g)??[]).length>=2,"Both invite success and failure paths must ignore stale completions");
  assert.ok(callPanel.includes('send(id,{type:"invite",callId})'),"Outgoing call must send a signed invitation");
  assert.ok(callPanel.includes('type:"accept",callId:current.callId'),"Incoming call acceptance must send a signed accept control");
  assert.ok(callPanel.includes('type:"reject",callId:current.callId'),"Incoming call rejection must send a signed reject control");

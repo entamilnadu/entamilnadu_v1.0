@@ -365,3 +365,10 @@ The existing Desktop window manager now moves keyboard focus when the active win
 ## 2026-12-15 — W03 outgoing invitation concurrency guard
 - Fixed a race in My Connect call initiation: the outgoing call now reserves the single active-call slot synchronously before network delivery is awaited. An incoming invitation arriving during POST can no longer replace the in-flight outgoing call; a delayed send completion or failure only updates the same call ID and cannot overwrite a newer lifecycle state.
 - Added source regressions for pre-await reservation and call-ID-guarded completion. Target command: `pnpm test:my-connect`; this environment has no local checkout/dependency runner, so execution is delegated to CI. No WebRTC/media behavior is claimed; migrations and feature gates unchanged.
+
+
+## 2026-12-15 — W03 call invitation guard regression repair
+- The previous CI run #475 exposed a stale source-level assertion after the production guard was extracted into `isCurrentOutgoingCall(callId)`. The implementation already checked both status and call ID; the test still searched for the former inline expression and failed before TypeScript/build.
+- Updated `scripts/test-my-connect.ts` to assert the typed helper's exact state+call-ID predicate and require both send success and failure paths to use it. This keeps the concurrency invariant test aligned with the implementation rather than weakening runtime checks.
+- CI run #475: `pnpm test:my-connect` failed at the stale assertion (line 142); Desktop, vault, storage, identity tests and all three other jobs passed. TypeScript and production build were skipped because the test command failed first. This is not a green baseline.
+- Next batch remains W03 B07.02 real consented WebRTC transport plus W01 integrated browser acceptance; no WebRTC/media, browser acceptance, production migration or deployment is claimed by this regression repair.

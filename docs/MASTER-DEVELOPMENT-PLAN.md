@@ -450,3 +450,7 @@ No workstream is complete on the basis of contracts or CI alone. Preserve D01 as
 ## 2026-12-15 — W03 outgoing invitation concurrency guard
 - Fixed a race in My Connect call initiation: the outgoing call now reserves the single active-call slot synchronously before network delivery is awaited. An incoming invitation arriving during POST can no longer replace the in-flight outgoing call; a delayed send completion or failure only updates the same call ID and cannot overwrite a newer lifecycle state.
 - Added source regressions for pre-await reservation and call-ID-guarded completion. Target command: `pnpm test:my-connect`; this environment has no local checkout/dependency runner, so execution is delegated to CI. No WebRTC/media behavior is claimed; migrations and feature gates unchanged.
+
+
+## 2026-12-15 — W03 call guard regression evidence
+- Main baseline for this repair: `994cf3bc0f4263283a427c5a6dbda874511f5cd8`; CI run #475 failed in `pnpm test:my-connect` because its source assertion still expected the pre-extraction inline guard. The production helper itself checks current outgoing status and matching call UUID. The assertion now checks the helper and both async completion call sites. Desktop/vault/identity and PostgreSQL/TNACC jobs passed; TypeScript/build were skipped. Do not treat run #475 as green. W03 remains partial and all W01–W07 roadmap items remain active.
