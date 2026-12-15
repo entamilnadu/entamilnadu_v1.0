@@ -306,3 +306,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W05 PostgreSQL final outsider assertion repair
 - Baseline `main` `18a8a25b35b9de42096da7c9fbfcce976ccc2be6`; CI run `49445669637` passed the build and TNACC jobs but failed the disposable PostgreSQL job at the final outsider block. Root cause was a malformed single-dollar `DO $ BEGIN` opener; changed to `DO $$ BEGIN` and added a static regression assertion in `scripts/test-storefront-orders.ts` to prevent recurrence.
 - PostgreSQL integration must be re-run in CI before claiming the test fixture passes. Production Supabase migration remains unapplied, storefront feature gate remains OFF, and no live browser/payment acceptance is claimed.
+
+
+## W05 — PostgreSQL fixture literal correction follow-up
+- Run `49451497540` demonstrated that the previous dollar-quote edit was ineffective due to JavaScript replacement-string expansion. The outsider assertion remained `DO $ BEGIN`, and the added regex regression also failed.
+- Replace the exact line via literal split/join and use simple string inclusion/exclusion assertions. Re-read the committed SQL and confirm the exact `DO $$ BEGIN` text before relying on the next PostgreSQL CI result. No production migration or feature-gate change.

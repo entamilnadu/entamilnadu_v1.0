@@ -668,3 +668,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Corrected the final block opener and added a source regression in `scripts/test-storefront-orders.ts` that requires a double-dollar DO opener and rejects the malformed single-dollar form. This is test-fixture syntax, not a production migration change.
 - CI evidence for the baseline: `tnacc-agent-tests` and `build` passed; build steps included catalog validation, Desktop/vault/identity, My Connect/private MCP, AI engine/native/WASM/GGUF, features, public tools, account documents/shop, POS, storefront, Tamizhagam, `pnpm exec tsc --noEmit` and `pnpm build`. PostgreSQL integration failed at the final SQL assertion. No local execution, browser acceptance, production Supabase migration or payment-provider verification is claimed.
 - Storefront feature flag remains default OFF; no migration applied, deployment triggered or payment activated. W05 B03.06/B03.08/B03.09 remain advanced, not complete. Next: verify the new PostgreSQL CI run, then continue private inventory mapping and W01 browser isolation acceptance.
+
+
+## 2026-12-15 — W05 PostgreSQL literal replacement follow-up
+- CI run `49451497540` exposed that the prior automated replacement had not persisted the second dollar sign: JavaScript replacement-string expansion interpreted `$$` specially. PostgreSQL therefore still encountered `DO $ BEGIN`, and the source regression expected a pattern that did not match the file.
+- Repaired the SQL using split/join literal replacement (not replacement-string interpolation). Simplified the regression to direct string inclusion/exclusion checks, avoiding regex escaping ambiguity. The committed file must be re-read and its literal contents verified before calling this repair effective.
+- Run `49451497540`: TNACC passed; build and PostgreSQL integration failed on this same fixture syntax. No production migration changes or deployment; storefront remains default OFF.

@@ -48,6 +48,8 @@ assert.ok(panel.includes("member.user_id!==currentUserId"));
 
 console.log("W05 tenant-scoped storefront, catalog, staff management, order intake and payment-separation checks passed");
 
-// Guard the executable PostgreSQL CI fixture against a single-dollar DO opener.
-assert.match(read("scripts/test-storefront-postgres.sql"), /^DO \\$\\$ BEGIN/m);
-assert.doesNotMatch(read("scripts/test-storefront-postgres.sql"), /^DO \\$ BEGIN/m);
+
+// Guard the executable PostgreSQL CI fixture against malformed dollar quoting.
+const postgresFixture=read("scripts/test-storefront-postgres.sql");
+assert.ok(postgresFixture.includes("\nDO $$ BEGIN\n"),"outsider assertion must use a valid double-dollar DO opener");
+assert.ok(!postgresFixture.includes("\nDO $ BEGIN\n"),"single-dollar DO opener is invalid PostgreSQL syntax");

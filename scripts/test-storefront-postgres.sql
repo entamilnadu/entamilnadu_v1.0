@@ -66,7 +66,7 @@ DO $$ DECLARE v_order uuid; BEGIN
 END $$;
 SET ROLE authenticated;
 SET request.jwt.claim.sub='20000000-0000-4000-8000-000000000001';
-DO $ BEGIN
+DO $$ BEGIN
  IF (SELECT count(*) FROM public.organizations)<>1 THEN RAISE EXCEPTION 'Outsider can see another tenant organization'; END IF;
  IF (SELECT count(*) FROM public.storefront_profiles)<>1 THEN RAISE EXCEPTION 'Published public storefront projection is unavailable'; END IF;
  IF (SELECT count(*) FROM public.storefront_items)<>1 THEN RAISE EXCEPTION 'Published public catalog projection is unavailable'; END IF;
