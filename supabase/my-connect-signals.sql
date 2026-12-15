@@ -23,6 +23,7 @@ comment on table public.connect_peer_signals is 'Two-minute, signed My Connect s
 alter table public.connect_peer_signals add column if not exists acknowledged_at timestamptz;
 create index if not exists connect_peer_signals_recipient_expiry_idx on public.connect_peer_signals(to_user_id,expires_at);
 create index if not exists connect_peer_signals_pending_idx on public.connect_peer_signals(to_user_id,expires_at) where acknowledged_at is null;
+revoke update on table public.connect_peer_signals from service_role;
 grant update(acknowledged_at) on table public.connect_peer_signals to service_role;
 
 -- Serialize concurrent admissions per recipient and enforce the inbox ceiling in PostgreSQL.
