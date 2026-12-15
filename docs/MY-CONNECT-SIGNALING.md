@@ -2,10 +2,10 @@
 
 ## Current flow
 1. Both accounts must have the existing My Connect identity registered. The identity private key remains AES-GCM encrypted in the local Desktop vault; the server registry contains only public SPKI and fingerprint.
-2. A signed signal is bound to the sender's authenticated Supabase user ID and registered fingerprint. The API checks a strict payload schema, P-256 signature, two-minute timestamp window, registered recipient, and request origin.
+2. A signed signal is bound to both the sender's authenticated Supabase user ID and the intended recipient account ID, as well as the sender's registered fingerprint. The recipient ID is inside the signed payload; the API rejects a mismatch between that signed value and the delivery target, preventing a valid envelope from being redirected. The API checks a strict payload schema, P-256 signature, two-minute timestamp window, registered recipient, and request origin.
 3. The server queues the envelope for at most two minutes. The service-role-only table rejects duplicate sender sequence numbers and nonces. Recipient polling returns the sender's registered public key; the client verifies the signature and replay guard before displaying the request.
 4. New signals are refused once the recipient has 50 unexpired queued rows. A transaction-scoped advisory lock serializes admissions per recipient, making the 50-row ceiling concurrency-safe in PostgreSQL. The database sets `created_at` and clamps `expires_at` to at most two minutes after that server timestamp; already-expired inserts are rejected.
-5. The recipient acknowledges the inbox row. The browser verifies against a copy of its replay state and commits that state only after the acknowledgment succeeds; a transient acknowledgment failure therefore does not consume a valid signal. Acknowledgment marks the row but retains its sender sequence/nonce uniqueness tombstone until the two-minute expiry; expired rows are then deleted during inbox reads.
+5. The recipient acknowledges the inbox row. The browser verifies against a copy of its replay state and commits that state only after the acknowledgment succeeds; a transient acknowledgment failure therefore does not consume a valid signal. Acknowledgment marks the row rather than deleting it, retaining its sender sequence/nonce uniqueness tombstone until the two-minute expiry; acknowledged rows are excluded from inbox delivery and capacity, and expired rows are then deleted during inbox reads.
 
 ## Privacy and boundaries
 - Current UI sends only a ping and an explicit pong acknowledgment. No chat message, document content, private key, audio, video or screen content is sent.
@@ -19,7 +19,7 @@ pnpm test:my-connect covers encrypted account identity, signature verification, 
 
 ## Inbox capacity
 
-The send route checks the recipient's unexpired queue before inserting a signal and returns HTTP 429 at 50 pending rows. A composite `(to_user_id, expires_at)` index supports this count. The database trigger serializes concurrent inserts per recipient and enforces the same 50-row ceiling; the database also owns `created_at`, rejects already-expired envelopes and clamps expiry to two minutes. The API returns the database-authoritative expiry timestamp. Every signal expires automatically and recipient acknowledgment deletes it.
+The send route checks the recipient's unexpired queue before inserting a signal and returns HTTP 429 at 50 pending rows. A composite `(to_user_id, expires_at)` index supports this count. The database trigger serializes concurrent inserts per recipient and enforces the same 50-row ceiling; the database also owns `created_at`, rejects already-expired envelopes and clamps expiry to two minutes. The API returns the database-authoritative expiry timestamp. Every signal expires automatically and recipient acknowledgment marks it as acknowledged while retaining its short-lived replay tombstone.
 
 
 ## Database-enforced signal lifetime (2026-12-15)
@@ -27,3 +27,9 @@ The send route checks the recipient's unexpired queue before inserting a signal 
 - The signaling trigger now sets `created_at` from the database clock, rejects expiry timestamps that are already elapsed, and clamps caller-supplied expiry to no more than two minutes after server creation time. This prevents clock skew or a future API regression from creating long-lived signaling records.
 - The send API returns the persisted `expires_at`, not its pre-insert client-calculated value.
 - Disposable PostgreSQL integration assertions cover lifetime clamping and rejection of already-expired inserts. This is not production migration approval or browser acceptance; apply the manual migration only after review.
+
+
+## Signed recipient binding (2026-12-15)
+
+- The canonical P-256 signed payload now includes the intended recipient account UUID. The send schema, API and receiver verification all enforce that this value matches the authenticated delivery destination; changing only the HTTP recipient field cannot redirect an existing signed envelope.
+- `pnpm test:my-connect` includes a regression that rejects a mismatched delivery target and verifies that an envelope fails when checked against a different recipient. GitHub CI is the execution authority; this does not constitute live two-account browser acceptance.
