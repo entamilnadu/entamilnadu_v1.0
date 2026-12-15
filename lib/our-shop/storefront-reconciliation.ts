@@ -32,7 +32,7 @@ export function reconcileFulfilledStorefrontOrder(business:Business,order:Fulfil
    const line=order.storefront_order_items[index],entry=existingEntries[index]!;
    const productId=line.item_type==="product"?mappingByItem.get(line.catalog_item_id):undefined;
    const note="One2 order "+order.id+"; item "+line.id+"; unpaid; payment not verified.";
-   if(entry.kind!=="sale"||entry.amount!==line.line_total_paise||entry.paid!==0||entry.method!=="cash"||entry.partyId!==partyId||entry.note!==note||entry.productId!==productId||entry.quantity!==(productId?line.quantity:undefined))throw Error("Existing ledger transaction ID conflicts with this storefront order");
+   if(entry.date!==date||entry.kind!=="sale"||entry.amount!==line.line_total_paise||entry.paid!==0||entry.method!=="cash"||entry.partyId!==partyId||entry.note!==note||entry.productId!==productId||entry.quantity!==(productId?line.quantity:undefined))throw Error("Existing ledger transaction ID conflicts with this storefront order");
   }
   return {business,alreadyRecorded:true};
  }

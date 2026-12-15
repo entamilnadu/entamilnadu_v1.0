@@ -250,6 +250,7 @@ assert.match(reconciled.business.transactions.at(-1)?.note??"",/unpaid; payment 
 const repeatedReconcile=reconcileFulfilledStorefrontOrder(reconciled.business,fulfilledOrder,"2026-12-15");
 assert.equal(repeatedReconcile.alreadyRecorded,true,"Repeated reconciliation is idempotent");
 assert.equal(repeatedReconcile.business.transactions.length,reconciled.business.transactions.length);
+assert.throws(()=>reconcileFulfilledStorefrontOrder(reconciled.business,fulfilledOrder,"2026-12-16"),/conflicts with this storefront order/,"Retry with a different posting date must not silently reuse prior entries");
 assert.throws(()=>reconcileFulfilledStorefrontOrder(reconcileMapped,{...fulfilledOrder,payment_status:"paid"},"2026-12-15"),/unpaid/);
 assert.throws(()=>reconcileFulfilledStorefrontOrder(reconcileMapped,{...fulfilledOrder,order_status:"accepted"},"2026-12-15"),/fulfilled/);
 assert.throws(()=>reconcileFulfilledStorefrontOrder(mappingStock,fulfilledOrder,"2026-12-15"),/not mapped/);
