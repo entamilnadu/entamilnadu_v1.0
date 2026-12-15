@@ -31,6 +31,7 @@
     "test:ai-cloud": "tsx scripts/test-ai-cloud.ts",
     "postinstall": "node scripts/copy-wllama-assets.cjs && node scripts/copy-onnx-assets.cjs",
     "test:ai-gguf": "tsx scripts/test-ai-gguf.ts",
+    "test:connect-browser": "node scripts/test-connect-browser.mjs",
     "test:my-connect": "tsx scripts/test-my-connect.ts",
     "test:private-mcp": "tsx scripts/test-private-mcp-consent.ts",
     "test:tamizhagam": "tsx scripts/test-en-tamizhagam.ts",

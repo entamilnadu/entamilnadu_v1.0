@@ -85,6 +85,7 @@ jobs:
       - run: pnpm test:desktop-storage
       - run: pnpm test:desktop-identity
       - run: pnpm test:my-connect
+      - run: pnpm test:connect-browser
       - run: pnpm test:private-mcp
       - run: pnpm test:ai-engine
       - run: pnpm test:ai-cloud

@@ -438,3 +438,13 @@ No deployment, gate change, production model approval or live migration. Real tr
 - W04 B02.01–11 tool group and B04.03 advanced. Instant Tools, public REST and both public MCP versions use the same text statistics calculation as the isolated local broker. Only explicit public text can enter the public contract.
 - All four CI jobs at f96dd95 passed. Local Chrome ONNX and Desktop suites, AI Engine, account documents, Desktop tool policy, private MCP, public REST/MCP including SSE, catalogue validation (540 entries), strict TypeScript and production build (576 pages) passed. The Chrome consent test observed no network requests. New commit CI pending.
 - No IDs closed. Live two-account acceptance, real trained production model evaluation, external MCP interoperability and W06 Shared approval remain open. No migration, feature activation or deployment. Next prioritize My Connect browser interoperability and independent Tamil tool workflows.
+
+## 2026-12-16 — My Connect direct text and Tamil Docs review
+
+W03 B07.01, B07.02 and B07.04 and W04 B02.10 advanced. No ID closed. The verified inbox now binds a direct text offer and answer to the accepted account, call, direction and signing fingerprint. Both sides explicitly opt in after call consent. NEXT_PUBLIC_MY_CONNECT_TEXT_PREVIEW defaults off and only the test bundle opts in. No account feature gate, migration or deployment changed.
+
+Tamil Docs and received message copies share local NFC, digit conversion, duplicate-line removal, trimming and counts. Preview or discard before applying changes. Saving a received copy creates a new encrypted recipient document. Message history stays in memory, clears at disconnect and is never automatically saved.
+
+All four CI jobs at 304aca1 passed. Both Chrome to Chrome and Chrome to Edge passed on one machine using isolated profiles, real P-256 identities, WebRTC data channels and encrypted IndexedDB, with a simulated registry and signaling queue. Coverage includes rejection, altered-offer exclusion, separate consent, UTF-8 limits, bidirectional Tamil text, ciphertext-backed document save, account isolation, lock teardown, preview discard and editor persistence. My Connect, account document, private MCP and public tool regressions passed. Next production build generated 576 pages. A concurrent TypeScript check hit transient missing generated files during Next regeneration. The standalone rerun after build passed.
+
+New commit CI pending. Next verify live Supabase signaling, physical devices and NAT traversal before wider acceptance. TURN, audio/video, file and screen sharing, and encrypted history remain open. Continue unblocked Tamil application workflows.

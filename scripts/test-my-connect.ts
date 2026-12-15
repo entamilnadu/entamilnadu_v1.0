@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
+import {validPeerText,textDescription} from "../lib/my-connect/peer-text";
 import {readFileSync} from "node:fs";
 import {createVaultKeys} from "../lib/desktop-vault/crypto";
 import {ensurePeerIdentity,signPeerEnvelope,verifyPeerEnvelope,clearPeerIdentity} from "../lib/my-connect/peer-identity";
@@ -12,6 +13,18 @@ async function main(){
  const ownerA="11111111-1111-4111-8111-111111111111",ownerB="22222222-2222-4222-8222-222222222222";
  let call:PeerCallState={status:"idle"};
  const lifecycleCallId="33333333-3333-4333-8333-333333333333";
+ assert.ok(validPeerText("தமிழ்\n123"));
+ assert.ok(validPeerText("x".repeat(8192)));
+ for(const invalid of [" ","அ".repeat(2731),"a\0b",new Uint8Array([1]),{text:"foo"}])assert.equal(validPeerText(invalid),false);
+ const sdpText=["v=0","o=- 1 1 IN IP4 127.0.0.1","s=-","t=0 0","m=application 9 UDP/DTLS/SCTP webrtc-datachannel",
+  "a=fingerprint:sha-256 "+Array(32).fill("AB").join(":"),"a=sctp-port:5000"].join("\r\n");
+ const description={type:"offer",callId:lifecycleCallId,sdp:sdpText};
+ assert.deepEqual(textDescription(description,lifecycleCallId,"offer"),description);
+ assert.throws(()=>textDescription(description,ownerB,"offer"));
+ assert.throws(()=>textDescription(description,lifecycleCallId,"answer"));
+ for(const sdp of [sdpText+"\r\nm=audio 9 RTP/AVP 0",sdpText.replace("fingerprint","unknown"),sdpText.replace("application","video")]){
+  assert.throws(()=>textDescription({...description,sdp},lifecycleCallId,"offer"));
+ }
  call=transitionPeerCall(call,{type:"start-outgoing",callId:lifecycleCallId,peerId:ownerB,now:1000});
  assert.equal(call.status,"outgoing-ringing");
  assert.equal(call.status==="outgoing-ringing"?call.expiresAt:0,1000+CALL_RING_TIMEOUT_MS);

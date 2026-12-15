@@ -82,6 +82,6 @@ export default function MyConnectPanel({owner,vaultKey,session,epoch,language,pr
   {status==="rotation"&&message&&<p role="status" className="text-sm">{message}</p>}
   {status==="registered"&&localIdentity.current&&<MyConnectSignalPanel owner={owner} identity={localIdentity.current} session={session} epoch={epoch} language={language}/>}
   {privateMcpEnabled?<PrivateMcpConsentPanel owner={owner} vaultKey={vaultKey} session={session} epoch={epoch} language={language}/>:<p className="text-xs">{tr("தனிப்பட்ட MCP ஒப்புதல் அம்சம் சூப்பர் நிர்வாகியால் முடக்கப்பட்டுள்ளது.","Private MCP consent is disabled by the Super Admin.")}</p>}
-  <p className="text-xs">{tr("இணைப்பு சோதனை கையொப்பமிட்ட குறுகியகால ping/pong மட்டுமே. WebRTC ஊடகம், chat, கோப்பு/திரைப் பகிர்வு இன்னும் செயல்படுத்தப்படவில்லை. தனிப்பட்ட விசை எப்போதும் சேவையகத்துக்கு அனுப்பப்படாது.","Connection testing currently uses signed short-lived ping/pong only. WebRTC media, chat, file transfer and screen sharing are not implemented. The private key is never sent to the server.")}</p>
+  <p className="text-xs">{tr("தனிப்பட்ட விசை சாதனத்தில் மட்டுமே இருக்கும். ஒலி, காணொளி, கோப்பு மற்றும் திரைப் பகிர்வு இல்லை.","Your private key stays on this device. Audio, video, files and screen sharing are unavailable.")}</p>
  </section>;
 }

@@ -6,21 +6,32 @@ import {signPeerEnvelope} from "@/lib/my-connect/peer-identity";
 import {PeerReplayGuard} from "@/lib/my-connect/replay-guard";
 import {peerSignalBodySchema,verifyPeerSignalEnvelope,type PeerSignalBody} from "@/lib/my-connect/signaling";
 import {transitionPeerCall,type PeerCallState} from "@/lib/my-connect/call-lifecycle";
-import {applyVerifiedPeerCallControl} from "@/lib/my-connect/call-signals";
+import PeerTextPanel from "./PeerTextPanel";
+import {textDescription,type Description} from "@/lib/my-connect/peer-text";
+import {applyVerifiedPeerCallControl,canApplyPeerCallNegotiation} from "@/lib/my-connect/call-signals";
 type Signal={id:string;fromUserId:string;publicKey:string;fingerprint:string;envelope:PeerEnvelope};
+const preview=process.env.NEXT_PUBLIC_MY_CONNECT_TEXT_PREVIEW==="true";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export default function MyConnectSignalPanel({owner,identity,session,epoch,language}:{owner:string;identity:PeerIdentity;session:VaultSession;epoch:number;language:"ta"|"en"}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [peerId,setPeerId]=useState(""),[incoming,setIncoming]=useState<Signal[]>([]),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[call,setCall]=useState<PeerCallState>({status:"idle"});
  const callRef=useRef<PeerCallState>({status:"idle"}),guard=useRef(new PeerReplayGuard()),sequence=useRef(0),polling=useRef(false),alive=useRef(true);
- function commitCall(next:PeerCallState){callRef.current=next;setCall(next);}
+ const pinned=useRef(""),[remote,setRemote]=useState<Description|null>(null);
+ const requests=useRef<AbortController|null>(null);
+ function commitCall(next:PeerCallState){
+  if(next.status==="idle"){pinned.current="";setRemote(null);}
+  callRef.current=next;setCall(next);
+ }
  function isCurrentOutgoingCall(callId:string):boolean{const current:PeerCallState=callRef.current;return current.status==="outgoing-ringing"&&current.callId===callId;}
  async function send(recipientId:string,body:PeerSignalBody){
-  if(!session.isCurrentEpoch(epoch)||!alive.current)throw Error("Vault locked");
+  const signal=requests.current?.signal;
+  if(!signal||signal.aborted||session.ownerId!==owner||identity.owner!==owner||!session.isCurrentEpoch(epoch)||!alive.current)throw Error("Vault locked");
   sequence.current=Math.max(Date.now(),sequence.current+1);
   const envelope=await signPeerEnvelope(identity,sequence.current,recipientId,body);
-  if(!session.isCurrentEpoch(epoch)||!alive.current)throw Error("Vault locked");
-  const response=await fetch("/api/connect/signals",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({recipientId,envelope})});
+  if(signal.aborted||!session.isCurrentEpoch(epoch)||!alive.current)throw Error("Vault locked");
+  if((body.type==="offer"||body.type==="answer")&&!canApplyPeerCallNegotiation(callRef.current,body,recipientId))throw Error("Session ended");
+  const response=await fetch("/api/connect/signals",{method:"POST",signal,redirect:"error",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({recipientId,envelope})});
+  if(!alive.current||!session.isCurrentEpoch(epoch))throw Error("Vault locked");
   if(!response.ok){const result=await response.json().catch(()=>null);throw Error(typeof result?.error==="string"?result.error:"Could not send peer signal");}
  }
  async function poll(signal:AbortSignal){
@@ -53,8 +64,21 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
     for(const {signal:item,body} of accepted){
      if(body.type==="ping"){pings.push(item);continue;}
      if(body.type==="pong"){setStatus(tr("Peer இணைப்பு சோதனைக்கு பதில் வந்தது.","Peer connection test response received."));continue;}
-     if(body.type==="invite"&&next.status==="idle")next=applyVerifiedPeerCallControl(next,body,item.fromUserId,item.envelope.payload.issuedAt,Date.now());
-     else if(body.type==="accept"||body.type==="reject"||body.type==="hangup")next=applyVerifiedPeerCallControl(next,body,item.fromUserId,item.envelope.payload.issuedAt,Date.now());
+     if(body.type==="invite"||body.type==="accept"||body.type==="reject"||body.type==="hangup"){
+      if(next.status!=="idle"&&pinned.current&&item.fingerprint!==pinned.current)continue;
+      const updated=applyVerifiedPeerCallControl(next,body,item.fromUserId,item.envelope.payload.issuedAt,Date.now());
+      if(updated!==next){
+       pinned.current=updated.status==="idle"?"":item.fingerprint;
+       setRemote(null);next=updated;
+      }
+     }else if(preview&&next.status==="connecting"&&pinned.current===item.fingerprint&&
+      canApplyPeerCallNegotiation(next,body,item.fromUserId)&&
+      body.type===(next.direction==="incoming"?"offer":"answer")){
+      try{
+       const description=textDescription(body,next.callId,body.type);
+       setRemote(old=>old??description);
+      }catch{continue;}
+     }
     }
     commitCall(next);if(pings.length)setIncoming(old=>[...pings,...old].slice(0,10));
    }
@@ -62,10 +86,11 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
   finally{polling.current=false;}
  }
  useEffect(()=>{
-  alive.current=true;const controller=new AbortController();
-  const tick=()=>{if(document.visibilityState==="visible")void poll(controller.signal);else{setIncoming([]);guard.current.reset();}};
+  alive.current=true;const controller=new AbortController();requests.current=controller;
+  const tick=()=>{if(document.visibilityState==="visible")void poll(controller.signal);else{setIncoming([]);commitCall({status:"idle"});}};
+  const unsubscribe=session.subscribeLock(()=>{controller.abort();commitCall({status:"idle"});setIncoming([]);setPeerId("");setStatus("");});
   void poll(controller.signal);const timer=window.setInterval(tick,4000);document.addEventListener("visibilitychange",tick);
-  return()=>{alive.current=false;controller.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",tick);setIncoming([]);guard.current.reset();commitCall({status:"idle"});};
+  return()=>{alive.current=false;unsubscribe();controller.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",tick);setIncoming([]);guard.current.reset();commitCall({status:"idle"});};
  },[owner,identity,session,epoch]);
  useEffect(()=>{
   if(call.status!=="incoming-ringing"&&call.status!=="outgoing-ringing")return;
@@ -82,18 +107,36 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
  }
  async function answerCall(accept:boolean){
   const current=callRef.current;if(current.status!=="incoming-ringing")return;setBusy(true);
-  try{await send(current.peerId,accept?{type:"accept",callId:current.callId}:{type:"reject",callId:current.callId});commitCall(accept?transitionPeerCall(current,{type:"accept-incoming",callId:current.callId,now:Date.now()}):transitionPeerCall(current,{type:"reject-incoming",callId:current.callId}));setStatus(accept?tr("அழைப்பை ஏற்றுள்ளீர்கள். ஊடக இணைப்பு இன்னும் செயல்படுத்தப்படவில்லை.","Call accepted. Media transport is not implemented yet."):tr("அழைப்பு நிராகரிக்கப்பட்டது.","Call rejected."));}
+  try{await send(current.peerId,accept?{type:"accept",callId:current.callId}:{type:"reject",callId:current.callId});if(callRef.current!==current)return;commitCall(accept?transitionPeerCall(current,{type:"accept-incoming",callId:current.callId,now:Date.now()}):transitionPeerCall(current,{type:"reject-incoming",callId:current.callId}));setStatus(accept?tr("அழைப்பை ஏற்றுள்ளீர்கள். ஊடக இணைப்பு இன்னும் செயல்படுத்தப்படவில்லை.","Call accepted. Media transport is not implemented yet."):tr("அழைப்பு நிராகரிக்கப்பட்டது.","Call rejected."));}
   catch(error){setStatus(error instanceof Error?error.message:"Could not answer call");}finally{setBusy(false);}
  }
- async function endCall(){const current=callRef.current;if(current.status==="idle")return;setBusy(true);try{await send(current.peerId,{type:"hangup",callId:current.callId});commitCall(transitionPeerCall(current,{type:"end",callId:current.callId}));setStatus(tr("அழைப்பு முடிக்கப்பட்டது.","Call ended."));}catch(error){setStatus(error instanceof Error?error.message:"Could not send hangup");}finally{setBusy(false);}}
+ async function endCall(){
+  const current=callRef.current;if(current.status==="idle")return;
+  commitCall({status:"idle"});setBusy(true);
+  try{
+   await send(current.peerId,{type:"hangup",callId:current.callId});
+   setStatus(tr("இணைப்பு முடிந்தது.","Session ended."));
+  }catch{setStatus(tr("இணைப்பு இங்கு முடிந்தது.","Session closed locally."));}
+  finally{setBusy(false);}
+ }
  async function acceptPing(item:Signal){setBusy(true);try{await send(item.fromUserId,{type:"pong",replyTo:item.id});setIncoming(old=>old.filter(x=>x.id!==item.id));setStatus(tr("Peer இணைப்பு சோதனைக்கு பதில் அனுப்பப்பட்டது.","Peer connection test response sent."));}catch(error){setStatus(error instanceof Error?error.message:"Reply failed");}finally{setBusy(false);}}
- const callLabel=call.status==="idle"?"":call.status==="incoming-ringing"?tr("உள்வரும் அழைப்பு","Incoming call"):call.status==="outgoing-ringing"?tr("அழைப்பு பதிலுக்காக காத்திருக்கிறது","Outgoing call — ringing"):call.status==="connecting"?tr("ஒப்புதல் கிடைத்தது; ஊடக போக்குவரத்து கிடைக்கவில்லை","Consent received; media transport unavailable"):tr("இணைக்கப்பட்டது","Connected");
+ const callLabel=call.status==="idle"?"":call.status==="incoming-ringing"?tr("உள்வரும் அழைப்பு","Incoming call"):call.status==="outgoing-ringing"?tr("அழைப்பு பதிலுக்காக காத்திருக்கிறது","Outgoing call — ringing"):call.status==="connecting"&&preview?tr("உரை இணைப்புக்கு தனி ஒப்புதல் தேவை","Separate text consent required"):call.status==="connecting"?tr("ஒப்புதல் கிடைத்தது; ஊடக போக்குவரத்து கிடைக்கவில்லை","Consent received; media transport unavailable"):tr("இணைக்கப்பட்டது","Connected");
  return <section className="space-y-3 rounded border p-3">
   <h3 className="font-semibold">{tr("பாதுகாப்பான peer சிக்னலிங்","Secure peer signaling")}</h3>
-  <p className="text-xs">{tr("கையொப்பமிட்ட ping/pong மற்றும் ஒப்புதல் அடிப்படையிலான அழைப்பு கட்டுப்பாடு. உரையாடல், ஒலி அல்லது வீடியோ போக்குவரத்து இன்னும் செயல்படுத்தப்படவில்லை. சிக்னலிங் metadata அதிகபட்சம் இரண்டு நிமிடங்கள் சேமிக்கப்படும்.","Signed ping/pong and consent-based call control. Chat, audio and video transport are not implemented. Signaling metadata is retained for at most two minutes.")}</p>
+  <p className="text-xs">{tr("கையொப்பமிட்ட அழைப்புகள். ஒலி, காணொளி இல்லை. சிக்னல்கள் இரண்டு நிமிடங்கள் வரை சேமிக்கப்படும்.","Signed invitations only. No audio or video. Signals expire within two minutes.")}</p>
   <label className="block text-sm">{tr("Peer கணக்கு UUID","Peer account UUID")}<input className="mt-1 w-full rounded border p-2 text-sm" value={peerId} onChange={e=>setPeerId(e.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autoComplete="off"/></label>
   <div className="flex flex-wrap gap-2"><button type="button" className="rounded border px-3 py-2 text-sm" disabled={busy||!session.isCurrentEpoch(epoch)} onClick={()=>void sendPing()}>{tr("இணைப்பைச் சோதி","Test connection")}</button><button type="button" className="rounded border px-3 py-2 text-sm" disabled={busy||!session.isCurrentEpoch(epoch)||call.status!=="idle"} onClick={()=>void startCall()}>{tr("அழை","Call")}</button></div>
   {call.status!=="idle"&&<div className="space-y-2 rounded border p-2 text-sm" aria-live="polite"><p className="font-medium">{callLabel}</p><p className="break-all text-xs">{call.peerId}</p>{call.status==="incoming-ringing"&&<div className="flex gap-2"><button type="button" disabled={busy} className="rounded border px-3 py-1" onClick={()=>void answerCall(true)}>{tr("ஏற்க","Accept")}</button><button type="button" disabled={busy} className="rounded border px-3 py-1" onClick={()=>void answerCall(false)}>{tr("நிராகரி","Reject")}</button></div>}<button type="button" disabled={busy} className="rounded border px-3 py-1" onClick={()=>void endCall()}>{tr("அழைப்பை முடி","End call")}</button></div>}
+  {preview&&(call.status==="connecting"||call.status==="connected")&&pinned.current&&<PeerTextPanel
+   key={call.callId} callId={call.callId} direction={call.direction} session={session} epoch={epoch}
+   language={language} fingerprint={pinned.current} remote={remote}
+   signal={async body=>{
+    if(!canApplyPeerCallNegotiation(callRef.current,body,call.peerId))throw Error("Session ended");
+    await send(call.peerId,body);
+   }}
+   connected={()=>commitCall(transitionPeerCall(callRef.current,{type:"transport-connected",callId:call.callId,now:Date.now()}))}
+   end={()=>{if(callRef.current.status!=="idle"&&callRef.current.callId===call.callId)void endCall();}}
+  />}
   {incoming.map(item=><div key={item.id} className="space-y-2 rounded border p-2 text-xs"><p className="break-all">{tr("உள்வரும் peer சோதனை","Incoming peer test")}: {item.fromUserId}</p><p className="break-all">Fingerprint: {item.fingerprint}</p><p>{tr("ஏற்கும் முன் fingerprint-ஐ வேறு நம்பகமான வழியில் ஒப்பிடவும்.","Compare the fingerprint through another trusted channel before accepting.")}</p><button type="button" disabled={busy} className="rounded border px-2 py-1" onClick={()=>void acceptPing(item)}>{tr("பதில் அனுப்பு","Reply")}</button></div>)}
   {status&&<p role="status" className="break-words text-xs">{status}</p>}
  </section>;

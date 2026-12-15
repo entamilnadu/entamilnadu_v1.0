@@ -20,3 +20,9 @@ tamilDocs, tamilDocsDictation, tamilDocsReadAloud default false. Parent instantA
 4. Voice integration with independent admin gates.
 5. MCP and browser/mobile acceptance, security review.
 No public activation until tests pass.
+
+## 2026-12-16 — Local review and encrypted copies
+
+Review text reuses the existing Instant Tools transformations for NFC normalization, Tamil or Western digits, duplicate-line removal and edge trimming. Select Preview changes to inspect the proposed text and local counts. Preview and discard leave the original untouched. Apply changes edits the current draft only when its source text still matches. The existing save, autosave and revision checks handle persistence. Preview is limited to 65,536 UTF-16 units.
+
+Received My Connect text can be reviewed separately. Applying a transformation changes only the working copy. A title and explicit Save encrypted copy create a fresh document in the unlocked recipient account, without writing chat history or overwriting another document. Reopen Tamil Docs to refresh a document list that was already open.

@@ -71,3 +71,13 @@ The send route checks the recipient's unexpired queue before inserting a signal 
 - Replay-guard state remains tentative until the server confirms acknowledgment of the verified subset. If acknowledgment fails, the committed replay guard remains unchanged so a legitimate retry can be processed.
 - Added source regressions asserting that the acknowledgment IDs come only from the verified/decoded subset and that the whole fetched batch is never acknowledged.
 - This advances W03 B07.01/B07.02 signaling integrity. It does not implement WebRTC, TURN, media, chat, file transfer or screen sharing. SQL migration and feature gates remain unchanged; browser two-account acceptance is pending.
+
+## 2026-12-16 — Direct text preview
+
+The existing registered My Connect identity, account vault, Desktop and Super Admin gates remain required. An additional build-time switch, NEXT_PUBLIC_MY_CONNECT_TEXT_PREVIEW, defaults off. Only the isolated browser test bundle opts in here. Earlier ping-only and call-control-only notes describe previous batches.
+
+1. Start a signed invitation. The recipient can reject or accept. Acceptance alone starts no WebRTC transport.
+2. Compare the peer fingerprint through a trusted channel. The caller selects Start direct text. The receiver must independently choose Accept direct text. These actions can reveal local network addresses to the peer and the signaling service.
+3. The existing verified and acknowledged inbox binds the SDP to the call ID, peer account, direction and fingerprint from the signed invitation or acceptance. A single offer and answer include gathered ICE candidates. No separate trickle ICE is used. The transport accepts one ordered DTLS/SCTP data channel with a fixed label and protocol. It requests no microphone or camera. There is no external STUN or TURN configuration, so direct connectivity is not guaranteed.
+4. The browser keeps the last 20 messages in memory, with a limit of 8192 UTF-8 bytes per message. Sending does not guarantee delivery. End call, lock, tab hiding, timeout or connection failure clears the session. Only explicit Save encrypted copy writes a new account document. Unsaved drafts and reviews clear on disconnect.
+5. Run `pnpm test:connect-browser` with Chrome. Set CONNECT_EDGE=1 to use Edge for the recipient. Tests use real Web Crypto, separate browser profiles, WebRTC and IndexedDB. The in-memory relay supplies registered public identities and signaling queues. No live Supabase, external networks or cross-device NAT behavior is simulated by that relay.
