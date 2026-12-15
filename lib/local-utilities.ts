@@ -5,6 +5,31 @@ const graphemes=(s:string)=>Array.from(new Intl.Segmenter("ta",{granularity:"gra
 const words=(s:string)=>s.trim().split(/\s+/u).filter(Boolean);
 const lines=(s:string)=>s.split(/\r?\n/);
 const tamil=(s:string)=>Array.from(s).filter(c=>/[\u0B80-\u0BFF]/u.test(c)).join("");
+/** Measure each document separately to preserve word and line boundaries. */
+export function textStatistics(texts:readonly string[]){
+ const counts={words:0,graphemes:0,tamilLetters:0,lines:0,utf8Bytes:0,readingSeconds:0};
+ const encoder=new TextEncoder(),segmenter=new Intl.Segmenter("ta",{granularity:"grapheme"});
+ for(const text of texts){
+  counts.utf8Bytes+=encoder.encode(text).length;
+  counts.words+=words(text).length;
+  counts.lines+=text?text.split(/\r\n?|\n/).length:0;
+  for(const {segment} of segmenter.segment(text)){
+   counts.graphemes++;
+   if(/[\u0b80-\u0bff]/u.test(segment)&&/\p{Letter}/u.test(segment))counts.tamilLetters++;
+  }
+ }
+ counts.readingSeconds=Math.ceil(counts.words*60/200);
+ return counts;
+}
+export type TextStatistics=ReturnType<typeof textStatistics>;
+export function formatStatistics(m:TextStatistics,lang:"ta"|"en"|"both"){
+ const row=(ta:string,en:string,n:number)=>(lang==="ta"?ta:lang==="en"?en:ta+" / "+en)+" · "+n;
+ return [row("சொற்கள்","Words",m.words),row("எழுத்துக் குழுக்கள்","Graphemes",m.graphemes),
+  row("தமிழ் எழுத்துகள்","Tamil letters",m.tamilLetters),row("வரிகள்","Lines",m.lines),
+  row("UTF-8 பைட்டுகள்","UTF-8 bytes",m.utf8Bytes),row("வாசிப்பு நேரம் (வினாடி)","Reading seconds",m.readingSeconds)].join("\n");
+}
+add("statistics","உரைப் புள்ளிவிவரம் / Text statistics","தமிழ் / உரை","தமிழ் மற்றும் ஆங்கில உரை / Tamil and English text",
+ input=>formatStatistics(textStatistics([input]),"both"));
 const textOps:[string,string,(s:string)=>string][]=[
 ["graphemes","எழுத்து எண்ணிக்கை",s=>String(graphemes(s).length)],["words","சொல் எண்ணிக்கை",s=>String(words(s).length)],["lines","வரி எண்ணிக்கை",s=>String(lines(s).length)],["bytes","UTF-8 bytes",s=>String(new TextEncoder().encode(s).length)],["codepoints","Unicode code points",s=>Array.from(s,c=>"U+"+c.codePointAt(0)!.toString(16).toUpperCase()).join(" ")],["tamil-only","தமிழ் எழுத்துகள் மட்டும்",tamil],["tamil-count","தமிழ் Unicode எண்ணிக்கை",s=>String(Array.from(tamil(s)).length)],["nfc","Unicode NFC",s=>s.normalize("NFC")],["nfd","Unicode NFD",s=>s.normalize("NFD")],["trim","இடைவெளி நீக்கு",s=>s.trim()],["spaces","இடைவெளி சீராக்கு",s=>s.replace(/\s+/gu," ").trim()],["reverse","எழுத்து வரிசை மாற்று",s=>graphemes(s).reverse().join("")],["reverse-words","சொல் வரிசை மாற்று",s=>words(s).reverse().join(" ")],["unique-words","தனித்த சொற்கள்",s=>[...new Set(words(s))].join(" ")],["sort-words","சொற்கள் அகரவரிசை",s=>words(s).sort((a,b)=>a.localeCompare(b,"ta")).join("\n")],["sort-lines","வரிகள் அகரவரிசை",s=>lines(s).sort((a,b)=>a.localeCompare(b,"ta")).join("\n")],["unique-lines","நகல் வரிகள் நீக்கு",s=>[...new Set(lines(s))].join("\n")],["number-lines","வரி எண்கள்",s=>lines(s).map((v,i)=>(i+1)+". "+v).join("\n")],["nonempty-lines","வெற்று வரிகள் நீக்கு",s=>lines(s).filter(v=>v.trim()).join("\n")],["upper","Uppercase",s=>s.toUpperCase()],["lower","Lowercase",s=>s.toLowerCase()],["digits-ta","தமிழ் எண்கள்",s=>s.replace(/[0-9]/g,c=>String.fromCharCode(0xBE6+Number(c)))],["digits-en","தமிழ் எண் மாற்றி",s=>s.replace(/[௦-௯]/g,c=>String(c.charCodeAt(0)-0xBE6))],["frequency","சொல் நிகழ்வெண்",s=>{const m=new Map<string,number>();for(const w of words(s))m.set(w,(m.get(w)||0)+1);return [...m].sort((a,b)=>b[1]-a[1]).map(([w,n])=>w+": "+n).join("\n");}],["reading","வாசிப்பு நேரம் (200 சொல்/நிமிடம்)",s=>(words(s).length/200).toFixed(2)+" min"],["url-encode","URL encode",encodeURIComponent],["url-decode","URL decode",decodeURIComponent],["json-format","JSON format",s=>JSON.stringify(JSON.parse(s),null,2)],["json-minify","JSON minify",s=>JSON.stringify(JSON.parse(s))],["base64-encode","Base64 encode",s=>btoa(Array.from(new TextEncoder().encode(s),b=>String.fromCharCode(b)).join(""))],["base64-decode","Base64 decode",s=>new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)))],["html-escape","HTML escape",s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c))],["paragraphs","பத்தி எண்ணிக்கை",s=>String(s.trim().split(/\n\s*\n/).filter(Boolean).length)]];
 for(const [id,title,run] of textOps)add(id,title,"தமிழ் / உரை","உரை / Text",run);

@@ -6,6 +6,7 @@ import {handlePublicMcpMessage,MCP_VERSION,LEGACY_MCP_VERSION} from "../lib/publ
 import {handlePublicToolHttp} from "../lib/public-tools/http";
 import {numericApps} from "../lib/numeric-tools";
 import {UNIT_GROUPS} from "../lib/unit-converter";
+import {UTILITIES} from "../lib/local-utilities";
 
 const meta=(version=MCP_VERSION)=>({
  "io.modelcontextprotocol/protocolVersion":version,
@@ -50,6 +51,19 @@ async function main(){
 
  const legacyRpc=(body:unknown)=>handlePublicMcpMessage(body,"legacy");
  const modernRpc=(body:unknown)=>handlePublicMcpMessage(body,"modern");
+ const sample="கி ௧\r\nHi";
+ const metrics={words:3,graphemes:6,tamilLetters:1,lines:2,utf8Bytes:14,readingSeconds:1};
+ const stats={name:"text.statistics",arguments:{input:sample}};
+ const local=UTILITIES.find(tool=>tool.id==="statistics")!;
+ assert.match(local.run(sample),/தமிழ் எழுத்துகள் \/ Tamil letters · 1/);
+ assert.deepEqual(JSON.parse(runPublicTool(stats.name,{input:""}).value),
+  {words:0,graphemes:0,tamilLetters:0,lines:0,utf8Bytes:0,readingSeconds:0});
+ assert.deepEqual(JSON.parse(runPublicTool(stats.name,stats.arguments).value),metrics);
+ for(const rpc of [modernRpc(modern(41,"tools/call",stats)),legacyRpc(legacy(42,"tools/call",stats))]){
+  assert.deepEqual(JSON.parse((rpc.body as any).result.structuredContent.value),metrics);
+ }
+ assert.equal(names.has("documents.statistics"),false);
+ assert.throws(()=>runPublicTool(stats.name,{documentId:"private",input:""}),ToolInputError);
  const init=legacyRpc(legacy(1,"initialize",{protocolVersion:LEGACY_MCP_VERSION,capabilities:{},clientInfo:{name:"legacy-test",version:"1.0"}}));
  assert.equal((init.body as any).result.protocolVersion,LEGACY_MCP_VERSION);
  assert.equal((legacyRpc(legacy(2,"ping")).body as any).result.serverInfo,undefined);
@@ -98,6 +112,9 @@ assert.match(legacyMcpRoute,/OPTIONS\(request:Request\)\{return redirect\(reques
 assert.match(legacyMcpRoute,/POST\(request:Request\)\{return redirect\(request,307\)/,"POST uses a method/body-preserving temporary redirect");
 const yes=async()=>true,no=async()=>false;
  const apiHeaders={"Content-Type":"application/json"};
+ const statsResponse=await handlePublicToolHttp(request("/api/public-tools",stats,apiHeaders),"api",true,yes);
+ assert.equal(statsResponse.status,200);
+ assert.deepEqual(JSON.parse((await statsResponse.json()).result.value),metrics);
  const mcpReq=(method:string,params:Record<string,unknown>={},id:number|string|null=1,name?:string)=>request("/api/mcp",modern(id,method,params),modernHeaders(method,name));
  let response=await handlePublicToolHttp(request("/api/public-tools",{name:"numeric.percentage-change",arguments:{values:[20,30]}},apiHeaders),"api",true,yes);
  assert.equal(response.status,200);assert.equal((await response.json() as any).result.value,"50");
@@ -139,6 +156,11 @@ const yes=async()=>true,no=async()=>false;
  const sseData=sseText.split("\n").find(line=>line.startsWith("data: "));
  assert.ok(sseData);
  assert.equal(JSON.parse(sseData.slice(6)).result.structuredContent.value,"100");
+ const statsStream=await handlePublicToolHttp(request("/api/mcp",modern(43,"tools/call",stats),
+  modernHeaders("tools/call",stats.name)),"mcp",true,yes);
+ assert.equal(statsStream.status,200);
+ const event=(await statsStream.text()).split("\n").find(line=>line.startsWith("data: "))!;
+ assert.deepEqual(JSON.parse(JSON.parse(event.slice(6)).result.structuredContent.value),metrics);
 
  response=await handlePublicToolHttp(request("/api/mcp",legacy(400,"initialize",{protocolVersion:LEGACY_MCP_VERSION,capabilities:{},clientInfo:{name:"legacy",version:"1.0"}}),legacyHeaders),"mcp",true,yes);
  assert.equal(response.status,200);

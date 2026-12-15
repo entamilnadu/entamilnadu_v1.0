@@ -39,3 +39,11 @@ scripts/test-public-tools.ts checks current tool registry reuse, calculations, T
 
 
 - Compatibility alias redirect details: GET/OPTIONS use HTTP 308; POST uses HTTP 307 to preserve the MCP request method and body. All requests are still gated and rate-limited before redirect.
+
+## Text statistics and private scope
+
+Instant Tools displays bilingual statistics. Gated REST and both public MCP versions accept `{"name":"text.statistics","arguments":{"input":"தமிழ் Hello"}}`. The existing text result envelope contains JSON in `value`. The only output fields are words, graphemes, tamilLetters, lines, utf8Bytes and readingSeconds. Counts use whitespace-delimited words, Tamil-locale grapheme segmentation, Tamil letter clusters excluding numerals, CRLF/CR/LF line boundaries, and a 200-word-per-minute estimate rounded up to whole seconds. Empty input returns zero counts. Public input remains bounded by 4096 characters and 8192 UTF-8 bytes.
+
+Desktop private MCP defaults to aggregate counts. The five-minute local capability advertises only `documents.statistics` with an empty argument object. The selection is fixed at grant time and limited to 20 encrypted documents and 256 KiB of combined body text. Each document contributes its own word and line boundaries. No document IDs, titles, text or per-document breakdown are returned. The local panel displays the owner's titles for selection. The separate full-read grant still offers documents.list and documents.read. Changing the selection or permission requires renewed consent.
+
+The public tool cannot resolve document IDs. The private broker never calls public endpoints, ONNX or a provider. Aggregate counts can still reveal document length. Revoke the grant to clear its displayed result.

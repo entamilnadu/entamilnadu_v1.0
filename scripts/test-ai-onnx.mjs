@@ -28,7 +28,51 @@ function graph(input="input_ids"){
  return Buffer.concat([number(1,8),block(8,number(2,13)),block(7,node,block(2,"decoder"),weights,
   block(11,port(input,7,1,"seq")),block(12,port("logits",1,1,"seq",258)))]);
 }
-const bytes=graph(),revision="c".repeat(40);
+// Fit a multiclass perceptron on prefix byte counts. The exported graph computes the
+// same scores with an embedding lookup and cumulative sum. No fixed transition table.
+function trainTamilDigits(){
+ const weights=new Int32Array(258*258);
+ const examples=[];
+ for(let digit=0;digit<10;digit++){
+  const prefix=[256,48+digit];
+  for(const next of [...Buffer.from(String.fromCodePoint(0xbe6+digit)),257]){
+   examples.push([[...prefix],next]);
+   prefix.push(next);
+  }
+ }
+ for(let epoch=0;epoch<500;epoch++){
+  let mistakes=0;
+  for(const [prefix,target] of examples){
+   const scores=new Int32Array(258);
+   for(const id of prefix)for(let j=0;j<258;j++)scores[j]+=weights[id*258+j];
+   const guess=scores.indexOf(Math.max(...scores));
+   if(guess===target)continue;
+   mistakes++;
+   for(const id of prefix){weights[id*258+target]++;weights[id*258+guess]--;}
+  }
+  if(!mistakes)return Float32Array.from(weights);
+ }
+ throw Error("Training did not converge");
+}
+function trainedGraph(){
+ const node=(op,inputs,out,axis=false)=>block(1,...inputs.map(i=>block(1,i)),block(2,out),block(4,op),
+  ...(axis?[block(5,block(1,"axis"),number(3,1),number(20,2))]:[]));
+ const scalar=(name,value)=>{
+  const data=Buffer.alloc(4);data.writeInt32LE(value);
+  return block(5,number(2,6),block(8,name),block(9,data));
+ };
+ const weights=block(5,number(1,258),number(1,258),number(2,1),block(8,"weights"),block(9,Buffer.from(trainTamilDigits().buffer)));
+ return Buffer.concat([number(1,8),block(8,number(2,13)),block(7,
+  node("Mul",["input_ids","attention_mask"],"masked"),
+  node("GatherElements",["masked","position_ids"],"tokens",true),
+  node("Gather",["weights","tokens"],"features"),
+  node("CumSum",["features","axis"],"scores"),
+  node("Gather",["scores","last"],"logits",true),
+  block(2,"trained-digits"),weights,scalar("axis",1),scalar("last",-1),
+  block(11,port("input_ids",6,"batch","seq")),block(11,port("attention_mask",6,"batch","seq")),
+  block(11,port("position_ids",7,"batch","seq")),block(12,port("logits",1,"batch",258)))]);
+}
+const bytes=trainedGraph(),revision="c".repeat(40);
 const model={id:"byte-test",revision,runtime:"wasm",format:"onnx-byte-v1",label:"Byte decoder",bytes:bytes.length,
  sha256:createHash("sha256").update(bytes).digest("hex"),
  url:"https://huggingface.co/fixture/tamil/resolve/"+revision+"/decoder.onnx"};
@@ -124,26 +168,28 @@ try{
  assert.equal(approvals,2);
  await prompt.fill("அ".repeat(171));
  assert.equal(await button("Run locally").isDisabled(),true);
- await prompt.fill("தமிழ்?");
- await button("Run locally").click();
- await page.getByText("த",{exact:true}).waitFor();
- assert.equal(approvals,4);
+ for(let i=0;i<10;i++){
+  await prompt.fill("digit "+i);
+  await button("Run locally").click();
+  await page.getByText(String.fromCodePoint(0xbe6+i),{exact:true}).waitFor();
+ }
+ assert.equal(approvals,22);
  revokeAt=approvals+2;
- await prompt.fill("private?");
+ await prompt.fill("private 7");
  await button("Run locally").click();
  await prompt.waitFor({state:"detached"});
  assert.equal(approvals,revokeAt);
- assert.equal(await page.getByText("த",{exact:true}).count(),0);
+ assert.equal(await page.getByText("௭",{exact:true}).count(),0);
  assert.equal(downloads,1);
  assert.deepEqual(errors,[]);
  assert.deepEqual(unexpected,[]);
  // Use the real worker and ORT for malformed contracts, nonterminating output and invalid UTF-8.
- const results=await page.evaluate(async({owner,model,bad})=>{
+ const results=await page.evaluate(async({owner,model,bad,original})=>{
   async function check(input,wrongShape=false){
    const root=new AbortController();
    let session;
    try{
-    const options=wrongShape?{bytesReader:{readVerified:async()=>Uint8Array.from(atob(bad),c=>c.charCodeAt(0)).buffer}}:{};
+    const options={bytesReader:{readVerified:async()=>Uint8Array.from(atob(wrongShape?bad:original),c=>c.charCodeAt(0)).buffer}};
     session=await prepare(owner,model,[model],root.signal,options);
     if(wrongShape)return "unexpected ready";
     const job=new AbortController();
@@ -153,9 +199,9 @@ try{
    }catch{return session?session.isOpen()?"open":"closed":"rejected";}
    finally{root.abort();}
   }
-  return [await check("",true),await check("X"),await check("Y"),await check("cancel")];
- },{model,owner,bad:graph("wrong_input").toString("base64")});
- assert.deepEqual(results,["rejected","closed","closed","closed"]);
+  return [await check("",true),await check("X"),await check("Y"),await check("cancel"),await check("தமிழ்?")];
+ },{model,owner,bad:graph("wrong_input").toString("base64"),original:graph().toString("base64")});
+ assert.deepEqual(results,["rejected","closed","closed","closed","த"]);
  assert.deepEqual(unexpected,[]);
  console.log("Chrome ONNX Runtime Web: approved install, real Tamil decoding, byte limits, revocation, malformed input, output bounds and cancellation passed");
 }finally{await browser.close();}

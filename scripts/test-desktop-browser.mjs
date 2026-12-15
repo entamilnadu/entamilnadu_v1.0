@@ -8,6 +8,7 @@ const bundle=await build({
   stdin:{resolveDir:process.cwd(),loader:"jsx",contents:`
     import {createRoot} from "react-dom/client";
     import VaultSettings from "./app/my-desktop/VaultSettings";
+    import PrivateMcpConsentPanel from "./app/my-desktop/PrivateMcpConsentPanel";
     import {useDesktopAccount} from "./app/my-desktop/desktop-account";
     import {VaultSession,bindVaultLock} from "./lib/desktop-vault/session";
     import {accountDocumentStorage} from "./lib/tamil-docs/account-storage";
@@ -17,6 +18,13 @@ const bundle=await build({
         <span>{ready?"Guest":"Checking account"}</span>;
     }
     Object.assign(window,{VaultSession,bindVaultLock,accountDocumentStorage,
+      mountConsent:async()=>{
+        const session=new VaultSession(window.a);
+        await session.unlock(window.password);
+        window.lockPrivate=()=>session.lock();
+        createRoot(document.body).render(<PrivateMcpConsentPanel owner={window.a} language="en"
+          vaultKey={session.documentKey} epoch={session.accessEpoch} session={session}/>);
+      },
       mount:()=>createRoot(document.body).render(<Screen/>)});
   `},
   plugins:[{name:"test-auth",setup(builder){
@@ -108,6 +116,31 @@ try{
     return archive;
   });
   assert.doesNotMatch(backup,/private-note|private-document|மறைவு/);
+  const local=await tab(context);
+  const transmissions=[];
+  local.on("request",req=>transmissions.push(req.url()));
+  await local.evaluate(()=>mountConsent());
+  const check=local.getByRole("checkbox",{name:/I consent/});
+  const grant=local.getByRole("button",{name:"Grant 5-minute consent"});
+  await local.getByLabel("மறைவு").check();
+  await check.check();
+  await local.getByRole("combobox",{name:"Permission"}).selectOption("read");
+  assert.equal(await check.isChecked(),false);
+  await local.getByRole("combobox",{name:"Permission"}).selectOption("statistics");
+  await check.check();
+  await grant.click();
+  await local.getByRole("button",{name:"Show counts"}).click();
+  await local.getByText(/Words · 1/).waitFor();
+  assert.doesNotMatch(await local.locator("body").innerText(),/private-document/);
+  await local.getByRole("button",{name:"Revoke consent"}).click();
+  assert.equal(await local.getByText(/Words · 1/).count(),0);
+  await check.check();
+  await grant.click();
+  await local.evaluate(()=>lockPrivate());
+  await local.getByText("No documents available to select.").waitFor();
+  assert.equal(await local.getByText("மறைவு").count(),0);
+  assert.deepEqual(transmissions,[]);
+  await local.close();
   await first.evaluate(()=>{
     window.openDB=indexedDB.open.bind(indexedDB);
     indexedDB.open=()=>{throw new DOMException("Denied","SecurityError")};

@@ -1,6 +1,6 @@
 import {numericApps,executeNumericTool} from "../numeric-tools";
 import {UNIT_GROUPS,convertUnit} from "../unit-converter";
-import {UTILITIES} from "../local-utilities";
+import {UTILITIES,textStatistics} from "../local-utilities";
 
 /** The public, stateless and deterministic subset of Instant Tools.
  * No user accounts, location, file system, server commands or remote APIs.
@@ -8,7 +8,7 @@ import {UTILITIES} from "../local-utilities";
  */
 export const MAX_TOOL_INPUT_BYTES=8192;
 export const MAX_TOOL_OUTPUT_BYTES=16384;
-const textIds=new Set(["graphemes","words","lines","paragraphs","trim","spaces","reverse","reverse-words","unique-words","sort-words","unique-lines","digits-ta","digits-en","reading","tamil-only","tamil-count","nfc","nfd","url-encode","html-escape"]);
+const textIds=new Set(["statistics","graphemes","words","lines","paragraphs","trim","spaces","reverse","reverse-words","unique-words","sort-words","unique-lines","digits-ta","digits-en","reading","tamil-only","tamil-count","nfc","nfd","url-encode","html-escape"]);
 export type JsonSchema={type:"object";properties:Record<string,unknown>;required:string[];additionalProperties:false};
 export type PublicTool={name:string;title:string;description:string;inputSchema:JsonSchema;example:Record<string,unknown>};
 const argsSchema=(properties:Record<string,unknown>,required:string[]):JsonSchema=>({type:"object",properties,required,additionalProperties:false});
@@ -70,7 +70,7 @@ export function runPublicTool(name:unknown,argumentsValue:unknown):PublicToolRes
   const input=boundedString(o.input);
   const utility=UTILITIES.find(t=>t.id===name.slice(5)&&textIds.has(t.id));
   if(!utility)throw new ToolInputError("Unavailable text tool");
-  output={kind:"text",value:utility.run(input),unit:""};
+  output={kind:"text",value:name==="text.statistics"?JSON.stringify(textStatistics([input])):utility.run(input),unit:""};
  }
  if(new TextEncoder().encode(output.value).byteLength>MAX_TOOL_OUTPUT_BYTES)throw new ToolInputError("Tool output exceeds limit");
  return output;

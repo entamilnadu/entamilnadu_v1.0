@@ -23,14 +23,14 @@ The Super Admin catalogue accepts a dedicated `onnx-byte-v1` format. The existin
 | Requirement | Contract |
 | --- | --- |
 | Manifest | WASM runtime, single self-contained .onnx file up to 64 MiB, exact size and SHA-256, revision equal to the 40-character source commit |
-| Input | One int64 tensor named input_ids with shape [1, sequence]. The sequence axis must be dynamic. |
+| Input | Required input_ids and optional attention_mask and position_ids. Each tensor may use int32 or int64 with shape [1, sequence] or [batch, sequence]. The sequence axis must be dynamic. Execution always uses one unpadded sequence, an all-ones mask and positions starting at zero. |
 | Encoding | Begin with token 256 and append raw UTF-8 bytes 0–255. The prompt is limited to 512 bytes. |
-| Output | One float32 tensor named logits with shape [1, sequence, 258]. The final row must contain finite scores. |
+| Output | One float32 tensor named logits with shape [1, sequence, 258], [1, 1, 258] or [1, 258]. A symbolic batch dimension is allowed. The final row must contain finite scores. |
 | Generation | Greedy decoding, lowest token ID wins ties. End with token 257 after at most 128 output bytes. The maximum input sequence including the generated prefix is 641. |
-| Exclusions | No external weights, remote tokenizer, custom operators, sampling, KV cache, additional masks or arbitrary Hugging Face pipelines. |
+| Exclusions | No external weights, remote tokenizer, custom operators, sampling, KV cache, other inputs or arbitrary Hugging Face pipelines. |
 
 Model Manager checks exact bytes before passing the graph to a dedicated worker. The worker loads the pinned local ONNX Runtime Web assets copied during postinstall, uses one WASM thread and probes two sequence lengths before registering a local runner. The existing 15-second request timeout terminates the worker. Empty results, invalid UTF-8, invalid control tokens and missing end tokens fail closed.
 
 The execution check calls the catalogue API with the expected Desktop account before and after preparation and generation. It sends no prompt or generated text. A network connection is required for these checks even in Offline mode. A revoked result is discarded. Private AUTO cannot fall back to Cloud.
 
-Run `pnpm test:ai-onnx` with Chrome. A generated Gather graph exercises the real decoder and runtime, including Tamil output. Supabase and feature settings are fixtures. This deterministic graph supplies no evidence of language-model quality. Large-model compatibility, physical device memory limits and production provider acceptance remain separate work.
+Run `pnpm test:ai-onnx` with Chrome. The test trains a multiclass perceptron on ten ASCII digit prompts and Tamil numeral targets, exports learned weights into a Gather and CumSum graph, and tests byte generation on ten prompts prefixed with “digit ”. The original single-input graph still checks full-sequence logits, Unicode and error paths. Supabase and feature settings are fixtures. This deterministic graph supplies no evidence of language-model quality. Large-model compatibility, physical device memory limits and production provider acceptance remain separate work.

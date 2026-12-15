@@ -8,20 +8,37 @@ env.wasm.wasmPaths=new URL("./runtime/",import.meta.url).href;
 env.logLevel="error";
 let session,busy=false;
 
-function validatePort(ports,name,type,rank){
- const port=ports[0];
- if(ports.length!==1||port.name!==name||!port.isTensor||port.type!==type||
-    port.shape.length!==rank||port.shape[0]!==1||typeof port.shape[1]!=="string"||
-    (rank===3&&port.shape[2]!==VOCAB))throw Error("Incompatible ONNX tensor contract");
+function validatePorts(inputs,outputs){
+ const names=new Set();
+ const batchOne=dim=>dim===1||typeof dim==="string";
+ for(const port of inputs){
+  if(!["input_ids","attention_mask","position_ids"].includes(port.name)||names.has(port.name)||
+     !port.isTensor||!["int32","int64"].includes(port.type)||port.shape.length!==2||
+     !batchOne(port.shape[0])||typeof port.shape[1]!=="string")throw Error("Unsupported decoder input");
+  names.add(port.name);
+ }
+ const out=outputs[0];
+ if(!names.has("input_ids")||outputs.length!==1||out.name!=="logits"||!out.isTensor||
+    out.type!=="float32"||!batchOne(out.shape[0])||out.shape.at(-1)!==VOCAB||
+    !(out.shape.length===2||out.shape.length===3&&(out.shape[1]===1||typeof out.shape[1]==="string")))
+  throw Error("Incompatible ONNX tensor contract");
 }
 
 async function nextToken(ids){
- const input=new Tensor("int64",BigInt64Array.from(ids,BigInt),[1,ids.length]);
+ const feeds={};
  let logits;
  try{
-  ({logits}=await session.run({input_ids:input}));
-  if(logits.type!=="float32"||logits.dims.join(",")!=="1,"+ids.length+","+VOCAB)throw Error("Invalid logits");
-  const offset=(ids.length-1)*VOCAB;
+  for(const {name,type} of session.inputMetadata){
+   const values=name==="input_ids"?ids:ids.map((_,i)=>name==="attention_mask"?1:i);
+   const data=type==="int32"?Int32Array.from(values):BigInt64Array.from(values,BigInt);
+   feeds[name]=new Tensor(type,data,[1,ids.length]);
+  }
+  ({logits}=await session.run(feeds));
+  const dims=logits.dims;
+  if(logits.type!=="float32"||dims.length!==session.outputMetadata[0].shape.length||
+     dims[0]!==1||dims.at(-1)!==VOCAB||dims.length===3&&dims[1]!==1&&dims[1]!==ids.length)
+   throw Error("Invalid logits");
+  const offset=logits.data.length-VOCAB;
   let best=0;
   for(let i=0;i<VOCAB;i++){
    const score=logits.data[offset+i];
@@ -29,7 +46,7 @@ async function nextToken(ids){
    if(score>logits.data[offset+best])best=i;
   }
   return best;
- }finally{input.dispose();logits?.dispose();}
+ }finally{for(const tensor of Object.values(feeds))tensor.dispose();logits?.dispose();}
 }
 
 async function initialize(bytes){
@@ -38,8 +55,7 @@ async function initialize(bytes){
   executionProviders:["wasm"],executionMode:"sequential",graphOptimizationLevel:"basic",
   enableCpuMemArena:false,enableMemPattern:false
  });
- validatePort(session.inputMetadata,"input_ids","int64",2);
- validatePort(session.outputMetadata,"logits","float32",3);
+ validatePorts(session.inputMetadata,session.outputMetadata);
  // Exercise actual dynamic dimensions before exposing the session to private text.
  await nextToken([BOS]);
  await nextToken([BOS,65]);
