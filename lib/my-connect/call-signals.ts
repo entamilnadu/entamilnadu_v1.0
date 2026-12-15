@@ -19,6 +19,7 @@ export function applyVerifiedPeerCallControl(
   if(!Number.isSafeInteger(issuedAt)||issuedAt<0||issuedAt>Number.MAX_SAFE_INTEGER-MAX_SIGNAL_LIFETIME_MS)return state;
   return transitionPeerCall(state,{type:"receive-invite",callId:body.callId,peerId,expiresAt:issuedAt+MAX_SIGNAL_LIFETIME_MS,now});
  }
+ if(body.type!=="accept"&&body.type!=="reject"&&body.type!=="hangup")return state;
  if(state.status==="idle"||state.callId!==body.callId||state.peerId!==peerId)return state;
  if(body.type==="accept")return transitionPeerCall(state,{type:"remote-accepted",callId:body.callId,now});
  if(body.type==="reject")return transitionPeerCall(state,{type:"remote-rejected",callId:body.callId});
