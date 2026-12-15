@@ -285,3 +285,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## W05 — shared catalog price input contract (advanced; acceptance pending)
 - Catalog creation and editing use one tested parser for INR decimal input to integer paise, avoiding duplicated regex/conversion logic. Regression fixtures cover whole/decimal values, leading zeros, whitespace, signs, exponent notation, excess precision, blank and overlong input.
 - Server-side tenant membership, role, safe-integer and maximum-price validation remain authoritative. `one2Storefront` remains default OFF. Run `pnpm test:storefront`, TypeScript and production build in CI; no live migration, browser or payment verification is claimed.
+
+
+## W05 — owner-controlled membership management (advanced; migration pending)
+- Owner/admin roster view and owner-only role changes/removal are implemented through authenticated tenant resolution and a serialized SECURITY DEFINER RPC. Owners cannot be changed/removed; self-removal is blocked; role grants are limited to admin, manager and member.
+- Staff invitations and acceptance are not included because no verified invitation email delivery configuration is available. Apply/review the SQL migration and perform live RLS/two-account browser tests before enabling the feature.

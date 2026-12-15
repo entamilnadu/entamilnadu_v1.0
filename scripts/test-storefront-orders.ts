@@ -5,6 +5,7 @@ import {parseRupeesToPaise} from "../lib/storefront/price";
 const read=(p:string)=>readFileSync(p,"utf8");
 const sql=read("supabase/storefront-orders.sql"),org=read("lib/auth/organization-context.ts"),roles=read("lib/auth/roles.ts");
 const create=read("app/api/orders/route.ts"),inbox=read("app/api/orders/inbox/route.ts"),store=read("app/api/storefront/route.ts"),items=read("app/api/storefront/items/route.ts");
+const members=read("app/api/organizations/members/route.ts");
 const publicRoute=read("app/api/storefront/[slug]/route.ts"),publicPage=read("app/s/[slug]/page.tsx"),panel=read("app/OurShopStorefront.tsx"),flags=read("lib/feature-flags.ts"),desktop=read("app/my-desktop/Desktop.tsx");
 assert.match(sql,/create table if not exists public\.organization_members/);assert.match(sql,/after insert on auth\.users/);
 assert.match(sql,/public\.has_org_role\(organization_id,array\['owner','admin','manager'\]\)/);assert.match(sql,/force row level security/i);
@@ -24,4 +25,19 @@ assert.equal(isStorefrontSlug("tamil-kadai"),true);assert.equal(isStorefrontSlug
 assert.equal(isValidStorefrontQuantity(1),true);assert.equal(isValidStorefrontQuantity(99),true);assert.equal(isValidStorefrontQuantity(0),false);assert.equal(isValidStorefrontQuantity(1.5),false);assert.equal(isValidStorefrontQuantity(100),false);
 assert.equal(canTransitionOrderStatus("received","accepted"),true);assert.equal(canTransitionOrderStatus("accepted","fulfilled"),true);
 assert.equal(canTransitionOrderStatus("received","fulfilled"),false);assert.equal(canTransitionOrderStatus("fulfilled","cancelled"),false);assert.equal(canTransitionOrderStatus("cancelled","accepted"),false);
-console.log("W05 tenant-scoped storefront, order intake, manager workflow and payment-separation checks passed");
+
+assert.ok(sql.includes("manage_organization_member"));
+assert.ok(sql.includes("Only an organization owner may manage membership."));
+assert.ok(sql.includes("if v_target_role='owner' then"));
+assert.ok(sql.includes("grant execute on function public.manage_organization_member"));
+assert.ok(members.includes("resolveOrganizationContext"));
+assert.ok(members.includes('hasOrganizationPermission(organization.role,"owner")'));
+assert.ok(members.includes('p_action:"set_role"'));
+assert.ok(members.includes('p_action:"remove"'));
+assert.ok(panel.includes("/api/organizations/members"));
+assert.ok(panel.includes("Staff members & access"));
+assert.ok(panel.includes("canEditMembers"));
+assert.ok(panel.includes('member.role!=="owner"'));
+assert.ok(panel.includes("member.user_id!==currentUserId"));
+
+console.log("W05 tenant-scoped storefront, catalog, staff management, order intake and payment-separation checks passed");
