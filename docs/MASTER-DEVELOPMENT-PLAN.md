@@ -454,3 +454,15 @@ No workstream is complete on the basis of contracts or CI alone. Preserve D01 as
 
 ## 2026-12-15 — W03 call guard regression evidence
 - Main baseline for this repair: `994cf3bc0f4263283a427c5a6dbda874511f5cd8`; CI run #475 failed in `pnpm test:my-connect` because its source assertion still expected the pre-extraction inline guard. The production helper itself checks current outgoing status and matching call UUID. The assertion now checks the helper and both async completion call sites. Desktop/vault/identity and PostgreSQL/TNACC jobs passed; TypeScript/build were skipped. Do not treat run #475 as green. W03 remains partial and all W01–W07 roadmap items remain active.
+
+
+## 2026-12-15 — W03 CI regression follow-up (run #476)
+- Start-of-batch main was `6a576b7247ce6adb0ad90f539f09f3aaf262e1eb`; GitHub Actions run [#476](https://github.com/1topstarai/entamilnadu/actions/runs/49519566268) completed with failure in `pnpm test:my-connect` at the source assertion on line 143. All other jobs passed: storefront PostgreSQL, My Connect PostgreSQL and TNACC. TypeScript and Next production build did not run because the build job stopped at the failing test.
+- Root cause: the test's regex literal was double-escaped (`\\\\(`), so it searched for a literal backslash before `(` rather than the two helper call sites. The runtime implementation's `isCurrentOutgoingCall(callId)` predicate and both call sites were intact. Corrected the regex to match the actual source call syntax; the assertion still requires at least two call sites.
+- Exact targeted command: `pnpm test:my-connect`. No local checkout/dependency runner is available in this execution, so this correction awaits CI. No local test, TypeScript, production build or browser acceptance is claimed.
+- W03 B07.02 remains advanced, not complete. The call-control UI still does not create an `RTCPeerConnection`; signed offer/answer/ICE schemas and consent checks are preparation only. No TURN credential provider, media, chat/history, file/screen sharing, production migration or two-account browser test is verified. W01–W07 remain active; feature gates OFF; no deployment.
+
+
+## Active W01–W07 execution evidence — 2026-12-15
+
+All seven strategic workstreams remain permanent active roadmap items; implementation backlog IDs remain nested under their original parent workstreams. Latest verified CI run #476 failed only at the My Connect source-regression assertion; PostgreSQL and TNACC jobs passed, while strict TypeScript and production build were skipped. Do not treat this as a green baseline. The correction and exact evidence are recorded in `docs/BROWSER-FIRST-BATCH-PLAN.md` and `docs/DEVELOPMENT-HANDOVER.md`. W01 integrated browser acceptance, W02 real ONNX/GGUF runtime and verified Tamil/English outputs, W03 real consented WebRTC/media and browser acceptance, W04 full MCP sessions/SSE interoperability, W05 provider-backed payment/refund and GST/roles, W06 live node execution, and W07 editorial/feed acceptance remain open. D01 remains deferred. No production migrations, feature enablement, payment activation or deployment.
