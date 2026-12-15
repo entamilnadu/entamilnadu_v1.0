@@ -691,3 +691,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## W05 reconciliation regression fixture correction
 - CI run 49453124128 caught an incorrect test fixture: the expected post-reconciliation stock assumed a prior sale, but the fixture passed the pre-sale purchase snapshot. Updated the fixture to use the existing post-sale snapshot. The assertion continues to verify that the fulfilled order deducts exactly its mapped quantity. No production reconciliation logic changed.
 - The same run's TNACC job passed. The build stopped at the POS test, so TypeScript/production build and PostgreSQL job still require a fresh complete CI run.
+
+
+## W05 reconciliation idempotency hardening
+- Strengthened retry handling: deterministic ledger IDs now require the existing entry contents (order, line, amount, unpaid state, buyer, method and mapped product/quantity) to match before reporting an order as already recorded. ID collisions with different ledger content fail closed.
+- Duplicate order-line IDs, conflicting deterministic buyer parties and invalid local posting dates are rejected. Added regression coverage for collision, duplicate line IDs and invalid date. No payment status inference or production integration was added.

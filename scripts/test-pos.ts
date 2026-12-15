@@ -257,3 +257,9 @@ assert.throws(()=>reconcileFulfilledStorefrontOrder(reconciled.business,{...fulf
 const partialReconcile={...reconciled.business,transactions:reconciled.business.transactions.slice(0,-1)};
 assert.throws(()=>reconcileFulfilledStorefrontOrder(partialReconcile,fulfilledOrder,"2026-12-15"),/partially/);
 console.log("Fulfilled storefront order reconciliation regressions passed");
+
+const collidingReconcile={...reconciled.business,transactions:reconciled.business.transactions.map(entry=>entry.id==="storefront-order-item:"+reconcileProductLine?{...entry,amount:entry.amount+1}:entry)};
+assert.throws(()=>reconcileFulfilledStorefrontOrder(collidingReconcile,fulfilledOrder,"2026-12-16"),/conflicts with this storefront order/);
+assert.throws(()=>reconcileFulfilledStorefrontOrder(reconcileMapped,{...fulfilledOrder,storefront_order_items:[fulfilledOrder.storefront_order_items[0],{...fulfilledOrder.storefront_order_items[1],id:reconcileProductLine}]},"2026-12-15"),/Duplicate storefront order line ID/);
+assert.throws(()=>reconcileFulfilledStorefrontOrder(reconcileMapped,fulfilledOrder,"2026-02-30"),/posting date/);
+console.log("Storefront reconciliation ID collision and posting-date regressions passed");
