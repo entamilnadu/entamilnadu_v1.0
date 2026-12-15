@@ -14,6 +14,7 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
  const [peerId,setPeerId]=useState(""),[incoming,setIncoming]=useState<Signal[]>([]),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[call,setCall]=useState<PeerCallState>({status:"idle"});
  const callRef=useRef<PeerCallState>({status:"idle"}),guard=useRef(new PeerReplayGuard()),sequence=useRef(0),polling=useRef(false),alive=useRef(true);
  function commitCall(next:PeerCallState){callRef.current=next;setCall(next);}
+ function isCurrentOutgoingCall(callId:string):boolean{const current:PeerCallState=callRef.current;return current.status==="outgoing-ringing"&&current.callId===callId;}
  async function send(recipientId:string,body:PeerSignalBody){
   if(!session.isCurrentEpoch(epoch)||!alive.current)throw Error("Vault locked");
   sequence.current=Math.max(Date.now(),sequence.current+1);
@@ -67,7 +68,7 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
   const id=validPeer(peerId);if(!id){setStatus(tr("சரியான வேறு கணக்கு UUID தேவை.","Enter another account's valid UUID."));return;}if(callRef.current.status!=="idle")return;
   const callId=crypto.randomUUID(),started=transitionPeerCall({status:"idle"},{type:"start-outgoing",callId,peerId:id,now:Date.now()});if(started.status!=="outgoing-ringing")return;
   // Reserve the single-call slot before awaiting the network so a concurrent inbox poll cannot install an incoming call over this outgoing one.
-  commitCall(started);setBusy(true);try{await send(id,{type:"invite",callId});if(callRef.current.status==="outgoing-ringing"&&callRef.current.callId===callId)setStatus(tr("அழைப்பு அழைப்பிதழ் அனுப்பப்பட்டது. பதிலுக்காக காத்திருக்கிறது.","Call invitation sent. Waiting for consent."));}catch(error){if(callRef.current.status==="outgoing-ringing"&&callRef.current.callId===callId)commitCall({status:"idle"});setStatus(error instanceof Error?error.message:"Call invitation failed");}finally{setBusy(false);}
+  commitCall(started);setBusy(true);try{await send(id,{type:"invite",callId});if(isCurrentOutgoingCall(callId))setStatus(tr("அழைப்பு அழைப்பிதழ் அனுப்பப்பட்டது. பதிலுக்காக காத்திருக்கிறது.","Call invitation sent. Waiting for consent."));}catch(error){if(isCurrentOutgoingCall(callId))commitCall({status:"idle"});setStatus(error instanceof Error?error.message:"Call invitation failed");}finally{setBusy(false);}
  }
  async function answerCall(accept:boolean){
   const current=callRef.current;if(current.status!=="incoming-ringing")return;setBusy(true);
