@@ -13,9 +13,18 @@ DO $$ BEGIN
   RAISE EXCEPTION 'acknowledged signal sequence was replayed successfully';
  EXCEPTION WHEN unique_violation THEN NULL;
  END;
-END $$;
+END $;
+-- Sequence and nonce uniqueness are independent replay barriers.
+DO $ BEGIN
+ BEGIN
+  INSERT INTO public.connect_peer_signals(from_user_id,to_user_id,sequence,nonce,envelope,expires_at)
+  VALUES ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',2,'AAAAAAAAAAAAAAAAAAAAAA==','{}'::jsonb,clock_timestamp()+interval '2 minutes');
+  RAISE EXCEPTION 'acknowledged signal nonce was replayed successfully';
+ EXCEPTION WHEN unique_violation THEN NULL;
+ END;
+END $;
 
-DO $$
+DO $
 DECLARE role_name text; privilege_name text;
 BEGIN
  FOREACH role_name IN ARRAY ARRAY['anon','authenticated'] LOOP
