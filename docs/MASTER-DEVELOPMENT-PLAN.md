@@ -402,3 +402,9 @@ Current W05 automated evidence: CI run [49453865056](https://github.com/1topstar
 
 ## 2026-12-15 — W03 My Connect concurrency-safe inbox admission
 - B07.01 advanced: SECURITY DEFINER trigger with fixed search_path serializes inserts per recipient, counts unexpired signals and rejects excess inserts; API maps explicit P0001 to HTTP 429. Static test assertions do not prove runtime locking. Manual migration, browser, WebRTC, TURN and peer-to-peer media acceptance remain open. W03 remains active.
+
+## 2026-12-15 — W03 signaling database privilege acceptance
+
+- Extended the disposable PostgreSQL 16 integration test to assert the actual grant matrix after applying the signaling migration twice: anon/authenticated receive no table privileges; service_role receives only SELECT/INSERT/DELETE; browser/public roles cannot directly execute the SECURITY DEFINER capacity function.
+- This complements the deterministic two-session advisory-lock test and verifies PostgreSQL privilege metadata rather than relying only on source assertions.
+- Advances B07.01 and B06.02; neither is complete. This is disposable CI evidence only, not production migration approval or browser acceptance. No flags, production migration, payment or deployment changes.

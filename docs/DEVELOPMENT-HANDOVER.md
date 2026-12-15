@@ -702,3 +702,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - B07.01 advanced: the API's count-before-insert ceiling was racy. Added a SECURITY DEFINER, fixed-search-path BEFORE INSERT trigger using a transaction advisory lock per recipient; it counts unexpired rows and rejects the 51st. The route maps only the trigger's P0001 capacity error to HTTP 429; unrelated failures remain 503.
 - pnpm test:my-connect now checks error classification and static migration invariants. This is not a live PostgreSQL concurrency test. Migration remains manual/unapplied; no flags/deployment changed. B07.01 remains open pending migration review and two-account browser acceptance; B07.02–04 remain open.
 - Baseline 168caad7bb563b4a3b3276184f14714afbeae71f CI run 49453865056 passed build, TNACC and storefront PostgreSQL.
+
+## 2026-12-15 — W03 signaling database privilege acceptance
+
+- Extended the disposable PostgreSQL 16 integration test to assert the actual grant matrix after applying the signaling migration twice: anon/authenticated receive no table privileges; service_role receives only SELECT/INSERT/DELETE; browser/public roles cannot directly execute the SECURITY DEFINER capacity function.
+- This complements the deterministic two-session advisory-lock test and verifies PostgreSQL privilege metadata rather than relying only on source assertions.
+- Advances B07.01 and B06.02; neither is complete. This is disposable CI evidence only, not production migration approval or browser acceptance. No flags, production migration, payment or deployment changes.

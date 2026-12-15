@@ -315,3 +315,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 
 ## 2026-12-15 — W03 My Connect admission hardening
 - B07.01 advanced: database trigger now serializes per-recipient inserts and enforces the 50 unexpired signal cap; API maps its explicit rejection to HTTP 429. Static assertions were added to pnpm test:my-connect. No live database concurrency or browser acceptance is claimed; migration remains unapplied.
+
+## 2026-12-15 — W03 signaling database privilege acceptance
+
+- Extended the disposable PostgreSQL 16 integration test to assert the actual grant matrix after applying the signaling migration twice: anon/authenticated receive no table privileges; service_role receives only SELECT/INSERT/DELETE; browser/public roles cannot directly execute the SECURITY DEFINER capacity function.
+- This complements the deterministic two-session advisory-lock test and verifies PostgreSQL privilege metadata rather than relying only on source assertions.
+- Advances B07.01 and B06.02; neither is complete. This is disposable CI evidence only, not production migration approval or browser acceptance. No flags, production migration, payment or deployment changes.
