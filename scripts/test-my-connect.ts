@@ -146,6 +146,11 @@ async function main(){
  assert.ok(callPanel.includes('type:"reject",callId:current.callId'),"Incoming call rejection must send a signed reject control");
  assert.ok(callPanel.includes('type:"hangup",callId:current.callId'),"Call teardown must notify the peer");
  assert.ok(callPanel.includes("verifyPeerSignalEnvelope")&&callPanel.includes("applyVerifiedPeerCallControl"),"UI must verify envelopes before applying call controls");
+ assert.ok(callPanel.includes("accepted:Array<{signal:Signal;body:PeerSignalBody}>"),"Only decoded verified signals may enter the acknowledgment batch");
+ assert.ok(callPanel.includes("ids:accepted.map(x=>x.signal.id)"),"Inbox acknowledgment must exclude invalid or unsupported envelopes");
+ assert.ok(callPanel.includes("const parsed=peerSignalBodySchema.safeParse(item.envelope.payload.body)"),"Payloads must be decoded safely before acknowledgment");
+ assert.ok(callPanel.includes("guard.current=nextGuard"),"Replay state must commit only after verified-signal acknowledgment");
+ assert.ok(!callPanel.includes("ids:batch.map(x=>x.id)"),"Unverified inbox rows must never be acknowledged as a whole batch");
  assert.ok(callPanel.includes('type:"timeout"'),"Ringing calls must expire in the UI");
  assert.ok(callPanel.includes('commitCall({status:"idle"})'),"Component teardown must clear call state");
  assert.ok(callPanel.includes("Media transport is not implemented yet"),"UI must not claim an unimplemented media connection");

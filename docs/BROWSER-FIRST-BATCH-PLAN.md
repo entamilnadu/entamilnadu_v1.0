@@ -379,3 +379,7 @@ The existing Desktop window manager now moves keyboard focus when the active win
 - Root cause: the test's regex literal was double-escaped (`\\\\(`), so it searched for a literal backslash before `(` rather than the two helper call sites. The runtime implementation's `isCurrentOutgoingCall(callId)` predicate and both call sites were intact. Corrected the regex to match the actual source call syntax; the assertion still requires at least two call sites.
 - Exact targeted command: `pnpm test:my-connect`. No local checkout/dependency runner is available in this execution, so this correction awaits CI. No local test, TypeScript, production build or browser acceptance is claimed.
 - W03 B07.02 remains advanced, not complete. The call-control UI still does not create an `RTCPeerConnection`; signed offer/answer/ICE schemas and consent checks are preparation only. No TURN credential provider, media, chat/history, file/screen sharing, production migration or two-account browser test is verified. W01–W07 remain active; feature gates OFF; no deployment.
+
+
+## 2026-12-15 — W03 verified inbox acknowledgment
+The My Connect client now acknowledges only fully verified and schema-understood envelopes and commits replay state only after acknowledgment succeeds. Malformed/unsupported rows remain unacknowledged until the existing bounded expiry. The change is covered by the existing My Connect CI regression script; no migration or feature gate changed.

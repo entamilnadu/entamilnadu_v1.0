@@ -193,3 +193,10 @@ W05 additional work: append-only manual refund journal, stock/net-sales/cashbook
 - Added active-window focus management to the existing Retro-derived reducer UI: opening or switching the active window moves keyboard focus to that window; minimizing/closing the final active window restores focus to the Applications launcher. Focus is changed only when the active window ID changes, so ordinary state updates do not steal focus from inputs or controls inside an app.
 - Added an accessible window-title association (aria-labelledby) and deterministic regression coverage for open, switch, unchanged-active and return-to-launcher transitions. Wired the test into the existing pnpm test:desktop CI command.
 - Advances B01.07/W01 keyboard accessibility. This is not browser screen-reader, focus-trap, keyboard-resize or mobile acceptance; those remain open. No feature flags, migrations, private app gates or deployment changed.
+
+
+## 2026-12-15 — W03 verified-subset inbox acknowledgments
+- Reused existing P-256 identity, signed-recipient binding, replay guard, strict Zod signal schema, authenticated inbox API and two-minute server-owned expiry.
+- The Desktop client no longer acknowledges the entire fetched inbox page. It first verifies and schema-decodes each envelope, then acknowledges only verified/understood row IDs. Invalid and unsupported messages are not irreversibly consumed; they naturally expire under the existing bounded database retention policy.
+- Tentative replay state is committed only after successful acknowledgment. Added deterministic static regression coverage to the existing My Connect test script.
+- W03 B07.01/B07.02 advanced, not complete. No DB migration changes, flag enablement, WebRTC/media implementation or deployment.

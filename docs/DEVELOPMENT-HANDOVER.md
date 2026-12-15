@@ -794,3 +794,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Root cause: the test's regex literal was double-escaped (`\\\\(`), so it searched for a literal backslash before `(` rather than the two helper call sites. The runtime implementation's `isCurrentOutgoingCall(callId)` predicate and both call sites were intact. Corrected the regex to match the actual source call syntax; the assertion still requires at least two call sites.
 - Exact targeted command: `pnpm test:my-connect`. No local checkout/dependency runner is available in this execution, so this correction awaits CI. No local test, TypeScript, production build or browser acceptance is claimed.
 - W03 B07.02 remains advanced, not complete. The call-control UI still does not create an `RTCPeerConnection`; signed offer/answer/ICE schemas and consent checks are preparation only. No TURN credential provider, media, chat/history, file/screen sharing, production migration or two-account browser test is verified. W01–W07 remain active; feature gates OFF; no deployment.
+
+
+## 2026-12-15 — W03 inbox acknowledgment integrity
+- Hardened the existing My Connect inbox consumer: verify envelope signature, sender/recipient, registered fingerprint, freshness and replay guard; parse the strict body schema; only then acknowledge that exact verified subset. Malformed/unverifiable/unsupported rows remain unacknowledged and expire under the existing two-minute database cap.
+- Replay state is committed only after successful acknowledgment. Added regression assertions in `pnpm test:my-connect`. This closes an inbox data-loss path without changing routes, schema, migrations, identity, or feature flags.
+- W03 B07.01/B07.02 advanced, not complete. No RTCPeerConnection/ICE/TURN/media or browser two-account acceptance is claimed.

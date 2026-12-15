@@ -31,16 +31,26 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
    if(!response.ok)throw Error(response.status===503?tr("சிக்னலிங் சேவை இன்னும் தயாராகவில்லை. SQL migration தேவைப்படலாம்.","Signaling service unavailable; its manual SQL migration may be required."):"Could not read My Connect inbox");
    const result=await response.json() as {signals?:Signal[]};
    if(!Array.isArray(result.signals)||!session.isCurrentEpoch(epoch)||signal.aborted)return;
-   const batch=result.signals.slice(0,20),nextGuard=guard.current.copy(),accepted:Signal[]=[];
-   for(const item of batch)if(item&&typeof item.id==="string"&&typeof item.fromUserId==="string"&&item.envelope&&await verifyPeerSignalEnvelope(item.publicKey,item.fingerprint,item.fromUserId,owner,item.envelope,nextGuard))accepted.push(item);
-   if(signal.aborted||!session.isCurrentEpoch(epoch))return;
-   if(batch.length){
-    const ack=await fetch("/api/connect/signals",{method:"DELETE",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",signal,body:JSON.stringify({ids:batch.map(x=>x.id)})});
-    if(!ack.ok)throw Error("Could not acknowledge peer signals");
+   const batch=result.signals.slice(0,20),nextGuard=guard.current.copy(),accepted:Array<{signal:Signal;body:PeerSignalBody}>=[];
+   // Never acknowledge an envelope that failed signature/replay/shape verification:
+   // a transient verification failure must not destroy a later valid retry.
+   for(const item of batch){
     if(signal.aborted||!session.isCurrentEpoch(epoch))return;
+    if(!item||typeof item.id!=="string"||typeof item.fromUserId!=="string"||typeof item.publicKey!=="string"||typeof item.fingerprint!=="string"||!item.envelope)continue;
+    if(!await verifyPeerSignalEnvelope(item.publicKey,item.fingerprint,item.fromUserId,owner,item.envelope,nextGuard))continue;
+    const parsed=peerSignalBodySchema.safeParse(item.envelope.payload.body);
+    if(!parsed.success)continue;
+    accepted.push({signal:item,body:parsed.data});
+   }
+   if(signal.aborted||!session.isCurrentEpoch(epoch))return;
+   if(accepted.length){
+    // Acknowledge only envelopes that are fully verified and understood.
+    const ack=await fetch("/api/connect/signals",{method:"DELETE",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",signal,body:JSON.stringify({ids:accepted.map(x=>x.signal.id)})});
+    if(!ack.ok)throw Error("Could not acknowledge verified peer signals");
+    if(signal.aborted||!session.isCurrentEpoch(epoch))return;
+    // Commit tentative replay state only after server acknowledgment succeeds.
     guard.current=nextGuard;let next=callRef.current;const pings:Signal[]=[];
-    for(const item of accepted){
-     const body=peerSignalBodySchema.parse(item.envelope.payload.body);
+    for(const {signal:item,body} of accepted){
      if(body.type==="ping"){pings.push(item);continue;}
      if(body.type==="pong"){setStatus(tr("Peer இணைப்பு சோதனைக்கு பதில் வந்தது.","Peer connection test response received."));continue;}
      if(body.type==="invite"&&next.status==="idle")next=applyVerifiedPeerCallControl(next,body,item.fromUserId,item.envelope.payload.issuedAt,Date.now());

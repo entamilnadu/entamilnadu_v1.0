@@ -62,3 +62,12 @@ The send route checks the recipient's unexpired queue before inserting a signal 
 - Connected the existing pure call lifecycle to the UI, including one active call at a time, 30-second ring timeout, visible incoming consent controls, vault/account-epoch component teardown, and clear status when acceptance reaches connecting.
 - This is call-control signaling, not a media call: no RTCPeerConnection, SDP/ICE exchange, TURN credentials, audio/video, chat history or file/screen sharing is implemented. The UI explicitly states media transport is unavailable. Existing feature flags and manual SQL migration requirements are unchanged.
 - Added source regressions for outgoing invite, incoming accept/reject, hangup, verified control dispatch, timeout and teardown. Target command: pnpm test:my-connect. No local runner is available in this batch; CI is required. B07.02 is advanced, not complete; B07.01 migration and live two-account browser acceptance remain open.
+
+
+## W03 verified-inbox acknowledgment safety (2026-12-15)
+
+- The Desktop inbox now acknowledges only envelopes that pass sender/recipient/fingerprint/signature/freshness/replay verification **and** successfully decode against the current strict signal-body schema.
+- Malformed, unsupported or unverifiable rows are left unacknowledged rather than being permanently consumed. They remain bounded by the existing database-authoritative two-minute expiry and recipient queue ceiling.
+- Replay-guard state remains tentative until the server confirms acknowledgment of the verified subset. If acknowledgment fails, the committed replay guard remains unchanged so a legitimate retry can be processed.
+- Added source regressions asserting that the acknowledgment IDs come only from the verified/decoded subset and that the whole fetched batch is never acknowledged.
+- This advances W03 B07.01/B07.02 signaling integrity. It does not implement WebRTC, TURN, media, chat, file transfer or screen sharing. SQL migration and feature gates remain unchanged; browser two-account acceptance is pending.
