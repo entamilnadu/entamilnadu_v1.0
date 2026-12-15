@@ -399,3 +399,11 @@ The My Connect client now acknowledges only fully verified and schema-understood
 - Corrected the source contract to check the actual redirect API. GET/OPTIONS use 308; POST uses 307 so MCP request bodies and methods are preserved when clients follow the alias. The alias remains gated, rate-limited and non-executing.
 - CI #479: catalog, artifacts, CSV, Desktop, vault, identity, My Connect, private MCP, AI Engine, feature, storefront PostgreSQL, My Connect PostgreSQL and TNACC checks passed. The public-tools assertion failed before account tests, TypeScript and Next production build; those steps are not accepted for #479.
 - New tests assert both redirect classes and absence of a duplicate protocol/registry implementation. No local environment test is claimed; fresh CI is required. No feature gate, migration or deployment changed.
+
+## 2026-12-15 — W01 browser lifecycle and recovery
+
+B01.10, B03.01–03 and B06.02 advanced. No ID closed. Desktop clears verified identity on hide, freeze and pagehide, ignores refresh events while suspended and verifies again on return. Settings provides bilingual retry for failed or stalled vault opens. Document saves roll back on revocation at put success. Synchronous vault write failures abort with their original error.
+
+Starting CI passed at 35b542e. Local Chrome suite passed using fixture auth, real Web Crypto and IndexedDB, two tabs, separate recovery context, simulated page transitions, accelerated idle expiry, denied open and injected quota error. Chrome quota override alone did not force failure. Vault, storage, account document, identity and chat isolation scripts and strict TypeScript passed. Next production build passed (576 pages, network required for fonts). Build started before the last synchronous write-error change. Browser, vault and TypeScript checks passed after that change. New CI result pending.
+
+Remaining acceptance includes live Supabase sessions, real storage exhaustion, native bfcache, full idle interval, cross-browser accessibility and physical-device recovery. Cross-database restore remains non-atomic. No gates changed.

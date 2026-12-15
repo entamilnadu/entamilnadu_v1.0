@@ -23,9 +23,22 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  useEffect(()=>{
   live.current=true;
   const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);setRestoreBlocked(false);setDocFile(null);setDocDraft(null);setDocMessage("");setBundleImporting(false);setBundleFile(null);setBundleDraft(null);});
-  readVault(owner).then(v=>{if(live.current)setExists(!!v);}).catch(()=>{if(live.current)setError(true);});
   return ()=>{live.current=false;generation.current++;detach();onDocumentKey?.(null);};
  },[owner,session]);
+ const [attempt,retry]=useState(0);
+ const [unavailable,setUnavailable]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  setUnavailable(false);
+  // A blocked open can eventually succeed after the user retries.
+  const timeout=setTimeout(()=>{active=false;setUnavailable(true);},10000);
+  void readVault(owner).then(snapshot=>{
+   if(active)setExists(!!snapshot);
+  },()=>{
+   if(active)setUnavailable(true);
+  }).finally(()=>clearTimeout(timeout));
+  return ()=>{active=false;clearTimeout(timeout);};
+ },[owner,attempt]);
  useEffect(()=>{
   if(!unlocked){setStorageStatus(null);setStorageMessage("");return;}
   let active=true;
@@ -171,7 +184,10 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  {bundleMessage&&<p role="status">{bundleMessage}</p>}
  {restoreBlocked&&<p role="alert">{tr("இந்தக் கணக்கில் மறையாக்கப்பட்ட ஆவணங்கள் உள்ளன. புதிய பெட்டகம் உருவாக்கவும் பழையதை மாற்றவும் முடியாது; ஆவணங்களை மீட்க அசல் சாவி தேவை.","Vault creation or restore blocked: encrypted documents already exist for this account. The original vault key is needed to recover them.")}</p>}
  {error&&<p role="alert">{tr("செயல் தோல்வியடைந்தது. மீண்டும் முயலவும்.","Operation failed. Check credentials or reopen settings.")}</p>}
- {exists===null?<p>{tr("சரிபார்க்கப்படுகிறது","Checking storage")}</p>:unlocked?<div className="space-y-3">
+ {exists===null?unavailable?<div role="alert">
+  <p>{tr("பெட்டகத்தை அணுக முடியவில்லை. உலாவியின் சேமிப்பு அனுமதியைச் சரிபார்த்து மற்ற தாவல்களை மூடவும். தளத் தரவை அழிக்க வேண்டாம்.","Vault storage unavailable. Check site storage permissions and close other tabs. Keep site data intact.")}</p>
+  <button type="button" onClick={()=>retry(n=>n+1)}>{tr("மீண்டும் முயலவும்","Retry storage check")}</button>
+ </div>:<p role="status">{tr("சரிபார்க்கப்படுகிறது","Checking storage")}</p>:unlocked?<div className="space-y-3">
  <div className="flex flex-wrap gap-2">
  <button type="button" onClick={()=>session.lock()}>{tr("பூட்டு","Lock vault")}</button>
  <button type="button" disabled={busy} onClick={()=>void download()}>{tr("பெட்டக காப்புப்பிரதி","Download vault backup")}</button>

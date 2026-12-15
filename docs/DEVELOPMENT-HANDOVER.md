@@ -829,3 +829,11 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## W01 — Vault transaction revocation
 - B03.01/B03.02/B03.03/B06.02: existing session epoch guards now cover initialization, save, restore and password replacement inside IndexedDB read/write callbacks, including rollback after a queued put when revocation is detected. No schema or feature flag changes.
 - Added regression assertions for rejected writes and preservation of prior credentials. CI pending; real browser acceptance and cross-database atomicity remain open. A transaction already committed before revocation cannot be undone.
+
+## 2026-12-15 — W01 browser lifecycle and recovery
+
+B01.10, B03.01–03 and B06.02 advanced. No ID closed. Desktop clears verified identity on hide, freeze and pagehide, ignores refresh events while suspended and verifies again on return. Settings provides bilingual retry for failed or stalled vault opens. Document saves roll back on revocation at put success. Synchronous vault write failures abort with their original error.
+
+Starting CI passed at 35b542e. Local Chrome suite passed using fixture auth, real Web Crypto and IndexedDB, two tabs, separate recovery context, simulated page transitions, accelerated idle expiry, denied open and injected quota error. Chrome quota override alone did not force failure. Vault, storage, account document, identity and chat isolation scripts and strict TypeScript passed. Next production build passed (576 pages, network required for fonts). Build started before the last synchronous write-error change. Browser, vault and TypeScript checks passed after that change. New CI result pending.
+
+Remaining acceptance includes live Supabase sessions, real storage exhaustion, native bfcache, full idle interval, cross-browser accessibility and physical-device recovery. Cross-database restore remains non-atomic. No gates changed.

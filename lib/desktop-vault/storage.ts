@@ -20,8 +20,13 @@ async function write(next:VaultSnapshot,expected:number|null,isCurrent:()=>boole
    r.onsuccess=()=>{
     if(!guard())return;
     if((r.result?.revision??null)!==expected){failure=new Error("Vault changed in another tab");tx.abort();return;}
-    const put=store.put(next,id);
-    put.onsuccess=()=>{guard();};
+    try{
+     const put=store.put(next,id);
+     put.onsuccess=()=>{guard();};
+    }catch(error){
+     failure=error instanceof Error?error:new Error("Save failed");
+     tx.abort();
+    }
    };
   });
  }finally{db.close();}

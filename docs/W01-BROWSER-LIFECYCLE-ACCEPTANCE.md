@@ -21,3 +21,9 @@ The channel is a same-origin cooperative mechanism, **not** a cryptographic remo
 ## Still required before broad activation
 
 Use a verified test Supabase account in two Chromium/Firefox/Safari tabs. Test sign-in, sign-out in a second tab, token expiration, tab switching, password recovery, five-minute idle expiry, bfcache, document autosave race, blocked/quota-exhausted IndexedDB and recovery from a second device. Verify no private window or decrypted document survives a lock; confirm full backup and recovery with the correct vault key. Include keyboard/screen-reader acceptance. Keep Desktop vault preview and other unfinished feature gates OFF until accepted.
+
+## Automated Chrome coverage (2026-12-15)
+
+Run `pnpm test:desktop-browser` with stable Google Chrome installed. CI uses the hosted Ubuntu runner. Playwright intercepts the test origin and esbuild bundles the production account hook, Settings component, cryptography and storage modules in memory. Only the auth client and session endpoint use fixtures. No deployment, account secrets or preview flags are required.
+
+The suite exercises denied-open retry against an existing vault, a lock between document put and commit, same-account BroadcastChannel delivery, simulated persisted page transitions with a token event while suspended, identity change and sign-out. A second isolated Chrome context checks wrong-owner rejection, decrypted document and vault round trip, accelerated idle expiry and preservation of prior data after an injected QuotaExceededError. These checks do not establish actual disk exhaustion, physical-device recovery, native bfcache navigation or live Supabase acceptance.
