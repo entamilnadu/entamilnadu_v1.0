@@ -1,3 +1,4 @@
+import {zipSync,strToU8} from "fflate";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {build} from "esbuild";
@@ -83,6 +84,14 @@ try{
  await button(a,"Start direct text").click();
  await button(b,"Accept direct text").click();
  assert.ok(queues.get(B).some(row=>row.id===tamperedId),"An altered offer must not be acknowledged");
+ async function waitForDocuments(matches){
+  const deadline=Date.now()+15000;
+  do{
+   if(matches(await b.evaluate(()=>docs())))return;
+   await new Promise(resolve=>setTimeout(resolve,100));
+  }while(Date.now()<deadline);
+  assert.fail("Timed out waiting for persisted account documents");
+ }
  const message="வணக்கம் 2026";
  await a.getByLabel("Message",{exact:true}).fill("அ".repeat(2731));
  assert.equal(await button(a,"Send text").isDisabled(),true);
@@ -108,7 +117,7 @@ try{
  assert.deepEqual(await a.evaluate(()=>docs()),[]);
  const sample={name:"செய்தி.txt",mimeType:"text/plain",buffer:Buffer.from("கோப்பு ".repeat(500))};
  const chooseFile=async()=>{
-  await a.locator('input[type=file]').setInputFiles(sample);
+  await a.getByLabel('Choose text file').setInputFiles(sample);
   await button(a,"Offer file").click();
   await button(b,"Accept file for review").waitFor();
   assert.equal(await b.getByText(/கோப்பு/).count(),0);
@@ -126,6 +135,29 @@ try{
  await b.getByText("Encrypted copy saved in Tamil Docs.").waitFor();
  assert.equal((await b.evaluate(()=>docs())).find(d=>d.title===sample.name).text,sample.buffer.toString());
  assert.doesNotMatch(JSON.stringify(posts),/செய்தி|கோப்பு/);
+ const wordFile={name:"confidential.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  buffer:Buffer.from(zipSync({"word/document.xml":strToU8(
+   '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
+   "<w:p><w:r><w:t>பகிர்வு</w:t><w:tab/><w:t>private</w:t><w:br/><w:t>line</w:t></w:r></w:p><w:p/>"+
+   "<w:p><w:del><w:r><w:t>deleted</w:t></w:r></w:del><w:r><w:rPr><w:vanish/></w:rPr><w:t>hidden</w:t></w:r>"+
+   "<w:r><w:t>end</w:t></w:r></w:p></w:body></w:document>")}))};
+ const extracted="பகிர்வு\tprivate\nline\n\nend";
+ await a.getByLabel("Extract document text").setInputFiles(wordFile);
+ const preview=a.getByLabel("Import preview");
+ assert.equal(await preview.inputValue(),extracted);
+ await preview.evaluate(el=>el.setSelectionRange(0,"பகிர்வு".length));
+ await button(a,"Keep only selection").click();
+ await button(a,"Prepare text file").click();
+ await button(a,"Offer file").waitFor();
+ assert.equal(await button(b,"Accept file for review").count(),0);
+ await button(a,"Offer file").click();
+ await button(b,"Accept file for review").click();
+ await button(b,"Review file in Tamil Docs").click();
+ assert.equal(await b.getByLabel("Document title").inputValue(),"shared.txt");
+ await b.getByText("பகிர்வு",{exact:true}).waitFor();
+ assert.doesNotMatch(await b.locator("body").innerText(),/confidential|private|hidden|deleted/);
+ await button(b,"Discard copy").click();
+ assert.equal((await b.evaluate(()=>docs())).length,2);
  const selected=a.getByLabel(/Include in transcript/);
  await selected.first().check();
  await button(a,"Review selected transcript").click();
@@ -169,9 +201,27 @@ try{
  await button(b,"Preview changes").click();
  await button(b,"Apply changes").click();
  await button(b,"Save").click();
- await b.waitForFunction(async value=>(await docs()).some(doc=>doc.title==="குறிப்பு"&&doc.text===value),message);
+ await waitForDocuments(rows=>rows.some(doc=>doc.title==="குறிப்பு"&&doc.text===message));
+ const local=b.getByLabel("Import file",{exact:true});
+ await local.setInputFiles({name:"bad.txt",mimeType:"text/plain",buffer:Buffer.from([255])});
+ await b.getByText("Unable to import file").waitFor();
+ await local.setInputFiles(wordFile);
+ assert.equal(await b.getByLabel("Import preview").inputValue(),extracted);
+ await button(b,"Discard import").click();
+ assert.equal(await text.inputValue(),message);
+ assert.equal((await b.evaluate(()=>docs())).length,2);
+ await local.setInputFiles(wordFile);
+ await button(b,"Open as new copy").click();
+ await waitForDocuments(rows=>rows.some(d=>d.title==="confidential.docx"&&d.text===extracted));
+ const original=(await b.evaluate(()=>docs())).find(d=>d.title==="குறிப்பு");
+ await local.setInputFiles({name:"backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:1,document:original}))});
+ await button(b,"Open as new copy").click();
+ await waitForDocuments(rows=>rows.length===4);
+ const restored=(await b.evaluate(()=>docs())).filter(d=>d.title==="குறிப்பு");
+ assert.equal(new Set(restored.map(d=>d.id)).size,2);
+ assert.ok(restored.every(d=>d.text===message));
  assert.deepEqual(errors,[]);
- console.log(other===browser?"Chrome to Chrome":"Chrome to Edge","passed signed signaling, direct Tamil text, encrypted copy, selected transcript, declined and accepted text files, excerpt draft, lock teardown and Tamil Docs preview/save");
+ console.log(other===browser?"Chrome to Chrome":"Chrome to Edge","passed signed signaling, direct Tamil text, encrypted copy, selected transcript, declined and accepted text files, excerpt draft, lock teardown and Tamil Docs DOCX selection, discard, encrypted autosave and JSON copy");
 }catch(error){
  console.error("Signal types:",posts.map(p=>p.envelope.payload.body.type),errors);
  throw error;

@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import type {TransferView} from "@/lib/my-connect/text-transfer";
+import LocalDocumentReview from "../LocalDocumentReview";
+import {MAX_FILE_BYTES,type TransferView} from "@/lib/my-connect/text-transfer";
 import {openPeerText,validPeerText,type Description} from "@/lib/my-connect/peer-text";
 import {accountDocumentStorage} from "@/lib/tamil-docs/account-storage";
 import type {VaultSession} from "@/lib/desktop-vault/session";
@@ -80,6 +81,12 @@ export default function PeerTextPanel({language,session,epoch,callId,direction,f
    <p>{tr("கடைசி 20 செய்திகள் மட்டும். இணைப்பு முடிந்தால் சேமிக்காத உரைகள் அழியும்.","Only the last 20 messages are shown. Unsaved text clears when this session ends.")}</p>
    <fieldset className="rounded border p-2 space-y-2">
     <legend>{tr("உரைக் கோப்பு","Text file")} · UTF-8 .txt · 12 KiB</legend>
+    {!transfer&&<LocalDocumentReview language={language} disabled={picker||!!copy} active={active} byteLimit={MAX_FILE_BYTES}
+     apply={({text})=>{
+      if(!transport.current||!active())return false;
+      void transport.current.files.prepare(new File([text],"shared.txt",{type:"text/plain"}));
+      return true;
+     }}/>}
     {!transfer?<label>{tr("கோப்பைத் தேர்ந்தெடு","Choose text file")}
      <input type="file" accept=".txt" onChange={e=>{
       const file=e.target.files?.[0];e.target.value="";
