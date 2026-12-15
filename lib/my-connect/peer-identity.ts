@@ -3,7 +3,7 @@ const DB="entamilnadu-my-connect-identity-v1";
 const STORE="identities";
 type StoredIdentity={owner:string;version:1;publicKey:string;iv:string;encryptedPrivateKey:string;createdAt:string};
 export type PeerIdentity={owner:string;publicKey:string;fingerprint:string;privateKey:CryptoKey;verificationKey:CryptoKey};
-export type PeerEnvelopePayload={version:1;from:string;fingerprint:string;sequence:number;nonce:string;issuedAt:number;body:unknown};
+export type PeerEnvelopePayload={version:1;from:string;to:string;fingerprint:string;sequence:number;nonce:string;issuedAt:number;body:unknown};
 export type PeerEnvelope={payload:PeerEnvelopePayload;signature:string};
 function bytesToBase64(bytes:Uint8Array){let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary);}
 function base64ToBytes(value:string):Uint8Array<ArrayBuffer>{if(!/^[A-Za-z0-9+/]+={0,2}$/.test(value))throw Error("Invalid peer key encoding");return new Uint8Array(Array.from(atob(value),char=>char.charCodeAt(0)));}
@@ -63,10 +63,10 @@ export async function ensurePeerIdentity(ownerRaw:string,vaultKey:CryptoKey,isCu
   return {owner,publicKey:record.publicKey,fingerprint,privateKey,verificationKey};
  }finally{privateBytes.fill(0);}
 }
-export async function signPeerEnvelope(identity:PeerIdentity,sequence:number,body:unknown,issuedAt=Date.now()):Promise<PeerEnvelope>{
+export async function signPeerEnvelope(identity:PeerIdentity,sequence:number,recipientId:string,body:unknown,issuedAt=Date.now()):Promise<PeerEnvelope>{
  if(!Number.isSafeInteger(sequence)||sequence<1||!Number.isSafeInteger(issuedAt)||issuedAt<0)throw Error("Invalid peer sequence or timestamp");
  if(JSON.stringify(body)===undefined)throw Error("Peer message must be JSON serializable");
- const payload:PeerEnvelopePayload={version:1,from:identity.owner,fingerprint:identity.fingerprint,sequence,nonce:bytesToBase64(crypto.getRandomValues(new Uint8Array(16))),issuedAt,body};
+ const payload:PeerEnvelopePayload={version:1,from:identity.owner,to:validOwner(recipientId),fingerprint:identity.fingerprint,sequence,nonce:bytesToBase64(crypto.getRandomValues(new Uint8Array(16))),issuedAt,body};
  const encoded=encoder.encode(canonical(payload));
  if(encoded.length>12000)throw Error("Peer message too large");
  const signature=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},identity.privateKey,encoded);

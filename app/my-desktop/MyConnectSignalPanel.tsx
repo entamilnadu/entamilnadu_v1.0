@@ -13,7 +13,7 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
  async function send(recipientId:string,body:PeerSignalBody){
   if(!session.isCurrentEpoch(epoch)||!alive.current)throw Error("Vault locked");
   const next=Math.max(Date.now(),sequence.current+1);sequence.current=next;
-  const envelope=await signPeerEnvelope(identity,next,body);
+  const envelope=await signPeerEnvelope(identity,next,recipientId,body);
   if(!session.isCurrentEpoch(epoch)||!alive.current)throw Error("Vault locked");
   const response=await fetch("/api/connect/signals",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({recipientId,envelope})});
   if(!response.ok){const result=await response.json().catch(()=>null);throw Error(typeof result?.error==="string"?result.error:"Could not send peer signal");}
@@ -33,7 +33,7 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
    const accepted:Signal[]=[];
    for(const item of result.signals.slice(0,20)){
     if(!item||typeof item.id!=="string"||typeof item.fromUserId!=="string"||!item.envelope)continue;
-    if(await verifyPeerSignalEnvelope(item.publicKey,item.fingerprint,item.fromUserId,item.envelope,nextGuard))accepted.push(item);
+    if(await verifyPeerSignalEnvelope(item.publicKey,item.fingerprint,item.fromUserId,owner,item.envelope,nextGuard))accepted.push(item);
    }
    if(signal.aborted||!session.isCurrentEpoch(epoch))return;
    if(result.signals.length){

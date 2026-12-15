@@ -48,7 +48,7 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await readJson(req,26000);}catch(error){const status=error&&typeof error==="object"&&"status" in error?Number((error as {status:number}).status):400;return reply({error:error instanceof Error?error.message:"Invalid request"},status);}
  const parsed=peerSignalSendSchema.safeParse(raw);if(!parsed.success)return reply({error:"Invalid peer signal."},400);
  const auth=await authorized("send");if("response" in auth)return auth.response;
- const {recipientId,envelope}=parsed.data;if(envelope.payload.from!==auth.user.id)return reply({error:"Signal sender does not match the signed-in account."},403);
+ const {recipientId,envelope}=parsed.data;if(envelope.payload.to!==recipientId)return reply({error:"Signed signal recipient does not match delivery recipient."},400);if(envelope.payload.from!==auth.user.id)return reply({error:"Signal sender does not match the signed-in account."},403);
  const [sender,target]=await Promise.all([
   auth.admin.from("connect_peer_identities").select("public_key,fingerprint").eq("user_id",auth.user.id).maybeSingle(),
   auth.admin.from("connect_peer_identities").select("public_key,fingerprint").eq("user_id",recipientId).maybeSingle()
@@ -60,7 +60,7 @@ export async function POST(req:Request){
  if(pending.error)return reply({error:"Could not check recipient signaling capacity."},503);
  if(isPeerInboxAtCapacity(pending.count??0))return reply({error:"Recipient signaling inbox is full. Ask them to open My Connect and clear pending signals."},429);
  if(sender.data.fingerprint!==envelope.payload.fingerprint)return reply({error:"Signed identity does not match the account registry."},403);
- if(!(await verifyPeerSignalEnvelope(sender.data.public_key,sender.data.fingerprint,auth.user.id,envelope,new PeerReplayGuard())))return reply({error:"Invalid, expired or replayed peer signal."},400);
+ if(!(await verifyPeerSignalEnvelope(sender.data.public_key,sender.data.fingerprint,auth.user.id,recipientId,envelope,new PeerReplayGuard())))return reply({error:"Invalid, expired or replayed peer signal."},400);
  const expiresAt=new Date(Date.now()+120000).toISOString();
  const inserted=await auth.admin.from("connect_peer_signals").insert({from_user_id:auth.user.id,to_user_id:recipientId,sequence:envelope.payload.sequence,nonce:envelope.payload.nonce,envelope,expires_at:expiresAt}).select("id,expires_at").single();
  if(inserted.error){if(inserted.error.code==="23505")return reply({error:"Peer signal was already submitted."},409);if(isPeerInboxCapacityError(inserted.error))return reply({error:"Recipient signaling inbox is full. Ask them to open My Connect and clear pending signals."},429);return reply({error:"Could not queue peer signal."},503);}
