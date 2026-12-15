@@ -5,6 +5,7 @@ import {createShopKeys} from "../lib/our-shop/crypto";
 import {accountShopStorage} from "../lib/our-shop/account-storage";
 import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
 import {setStorefrontInventoryMapping,storefrontInventoryStatus,validateStorefrontInventoryMappings} from "../lib/our-shop/storefront-inventory";
+import {reconcileFulfilledStorefrontOrder} from "../lib/our-shop/storefront-reconciliation";
 import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
 import {calculateCashReconciliation,parseRupeesToPaise,cashReconciliationText,recordCashClosure,validateCashClosures} from "../lib/our-shop/cash-reconciliation";
 import {recordBill} from "../lib/our-shop/billing";
@@ -228,3 +229,31 @@ const mappingItem="123e4567-e89b-42d3-a456-426614174000";
 const mappingStock=appendEntry(mappingBusiness,{id:"mapping-purchase",date:"2026-12-15",kind:"purchase",amount:500,paid:500,method:"cash",productId:"rice",quantity:5});
 const mappingSold=appendEntry(mappingStock,{id:"mapping-sale",date:"2026-12-15",kind:"sale",amount:200,paid:200,method:"cash",productId:"rice",quantity:2});
 const linked=setStorefrontInventoryMapping(mappingSold,mappingItem,"rice");assert.equal(storefrontInventoryStatus(linked,mappingItem).available,3);assert.equal(mappingSold.transactions.length,2);assert.equal(storefrontInventoryStatus(setStorefrontInventoryMapping(linked,mappingItem,null),mappingItem).status,"unmapped");assert.throws(()=>setStorefrontInventoryMapping(mappingSold,mappingItem,"missing"),/not found/);assert.throws(()=>validateStorefrontInventoryMappings([{storefrontItemId:mappingItem,productId:"rice"},{storefrontItemId:mappingItem,productId:"rice"}]),/Duplicate/);assert.equal(storefrontInventoryStatus({...linked,products:[]},mappingItem).status,"missing-product");
+
+const reconcileCatalogItem="123e4567-e89b-42d3-a456-426614174001";
+const reconcileOrderId="123e4567-e89b-42d3-a456-426614174002";
+const reconcileProductLine="123e4567-e89b-42d3-a456-426614174003";
+const reconcileServiceLine="123e4567-e89b-42d3-a456-426614174004";
+const reconcileBusiness=setStorefrontInventoryMapping(mappingStock,mappingItem,"rice");
+const reconcileMapped=setStorefrontInventoryMapping(reconcileBusiness,reconcileCatalogItem,"rice");
+const fulfilledOrder={id:reconcileOrderId,buyer_name:"Online Buyer",subtotal_paise:250,order_status:"fulfilled",payment_status:"unpaid",storefront_order_items:[
+ {id:reconcileProductLine,catalog_item_id:mappingItem,item_name:"Rice",item_type:"product" as const,quantity:2,line_total_paise:200},
+ {id:reconcileServiceLine,catalog_item_id:reconcileCatalogItem,item_name:"Delivery",item_type:"service" as const,quantity:1,line_total_paise:50}
+]};
+const reconciled=reconcileFulfilledStorefrontOrder(reconcileMapped,fulfilledOrder,"2026-12-15");
+assert.equal(reconciled.alreadyRecorded,false);
+assert.equal(reconciled.business.transactions.length,reconcileMapped.transactions.length+2);
+assert.equal(summarize(reconciled.business).stock.rice,1,"Fulfilled order posts the mapped product quantity exactly once");
+assert.equal(summarize(reconciled.business).dues["storefront-order-buyer:"+reconcileOrderId],250,"Unpaid order remains a buyer receivable");
+assert.deepEqual(summarize(reconciled.business).cashbook,summarize(reconcileMapped).cashbook,"Unpaid online order adds no cash/UPI/bank receipt");
+assert.match(reconciled.business.transactions.at(-1)?.note??"",/unpaid; payment not verified/);
+const repeatedReconcile=reconcileFulfilledStorefrontOrder(reconciled.business,fulfilledOrder,"2026-12-15");
+assert.equal(repeatedReconcile.alreadyRecorded,true,"Repeated reconciliation is idempotent");
+assert.equal(repeatedReconcile.business.transactions.length,reconciled.business.transactions.length);
+assert.throws(()=>reconcileFulfilledStorefrontOrder(reconcileMapped,{...fulfilledOrder,payment_status:"paid"},"2026-12-15"),/unpaid/);
+assert.throws(()=>reconcileFulfilledStorefrontOrder(reconcileMapped,{...fulfilledOrder,order_status:"accepted"},"2026-12-15"),/fulfilled/);
+assert.throws(()=>reconcileFulfilledStorefrontOrder(mappingStock,fulfilledOrder,"2026-12-15"),/not mapped/);
+assert.throws(()=>reconcileFulfilledStorefrontOrder(reconciled.business,{...fulfilledOrder,subtotal_paise:251},"2026-12-15"),/subtotal/);
+const partialReconcile={...reconciled.business,transactions:reconciled.business.transactions.slice(0,-1)};
+assert.throws(()=>reconcileFulfilledStorefrontOrder(partialReconcile,fulfilledOrder,"2026-12-15"),/partially/);
+console.log("Fulfilled storefront order reconciliation regressions passed");
