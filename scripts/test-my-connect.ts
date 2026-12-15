@@ -55,12 +55,12 @@ async function main(){
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"recipient inbox capacity reached"}),true);
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"other"}),false);
  assert.equal(isPeerInboxCapacityError({code:"23505",message:"recipient inbox capacity reached"}),false);
+ const signalRoute=readFileSync("app/api/connect/signals/route.ts","utf8");
  assert.ok(signalRoute.includes('.is("acknowledged_at",null)'),"Acknowledged signals must not be delivered again");
  assert.ok(signalRoute.includes("acknowledged_at:new Date().toISOString()"),"Acknowledgment must retain a short-lived replay tombstone");
  const postgresSignalTest=readFileSync("scripts/test-my-connect-postgres.sql","utf8");
  assert.ok(postgresSignalTest.includes("DO $$ DECLARE"),"PostgreSQL integration blocks must use valid dollar quoting");
  assert.ok(postgresSignalTest.includes("END $$;"),"PostgreSQL integration blocks must close dollar quotes");
- const signalRoute=readFileSync("app/api/connect/signals/route.ts","utf8");
  assert.ok(signalRoute.includes('.select("id",{count:"exact",head:true}).eq("to_user_id",recipientId).is("acknowledged_at",null)'),"Sender capacity preflight must ignore acknowledged replay tombstones");
  const desktopSource=readFileSync("app/my-desktop/Desktop.tsx","utf8");
  assert.ok(desktopSource.includes('<MyConnectPanel key={`${identity.account.id}:${documentAccess.epoch}`}'),"My Connect must remount on account or vault epoch changes");
