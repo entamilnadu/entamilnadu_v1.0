@@ -10,7 +10,7 @@ export function reconcileFulfilledStorefrontOrder(business:Business,order:Fulfil
  if(!uuid.test(order.id)||order.order_status!=="fulfilled")throw Error("Only a valid fulfilled storefront order can be reconciled");
  if(order.payment_status!=="unpaid")throw Error("Only unpaid storefront orders are supported; reconcile payment separately");
  if(!order.buyer_name.trim()||order.buyer_name.length>100||!Array.isArray(order.storefront_order_items)||order.storefront_order_items.length<1||order.storefront_order_items.length>20)throw Error("Invalid storefront order details");
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw Error("Invalid ledger posting date");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw Error("Invalid ledger posting date");
  const mappings=validateStorefrontInventoryMappings(business.storefrontMappings);
  const mappingByItem=new Map(mappings.map(m=>[m.storefrontItemId,m.productId]));
  let total=0;const lineIds=new Set<string>();
