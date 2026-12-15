@@ -60,7 +60,7 @@ async function main(){
  assert.ok(signalRoute.includes("acknowledged_at:new Date().toISOString()"),"Acknowledgment must retain a short-lived replay tombstone");
  const postgresSignalTest=readFileSync("scripts/test-my-connect-postgres.sql","utf8");
  assert.ok(postgresSignalTest.includes("DO $$ DECLARE"),"PostgreSQL integration blocks must use valid dollar quoting");
- assert.ok(postgresSignalTest.includes("END $;") && !postgresSignalTest.includes("END $;") && !postgresSignalTest.includes("DO $ BEGIN") && !postgresSignalTest.includes("DO $\n"),"PostgreSQL integration blocks must use valid double-dollar quoting");
+ assert.ok(postgresSignalTest.includes("END $;") && !postgresSignalTest.includes("END $;") && !postgresSignalTest.includes("DO $ BEGIN") && !postgresSignalTest.includes("DO $\\n"),"PostgreSQL integration blocks must use valid double-dollar quoting");
  assert.ok(postgresSignalTest.includes("acknowledged signal nonce was replayed successfully"),"Acknowledged signal nonces must remain reserved until expiry");
  assert.ok(signalRoute.includes('.select("id",{count:"exact",head:true}).eq("to_user_id",recipientId).is("acknowledged_at",null)'),"Sender capacity preflight must ignore acknowledged replay tombstones");
  const desktopSource=readFileSync("app/my-desktop/Desktop.tsx","utf8");
