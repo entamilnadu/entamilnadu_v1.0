@@ -627,3 +627,11 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W05 storefront SQL regression matcher correction
 - CI run 49444177883 exposed over-escaped regular-expression literals in the new source-integrity assertions; the storefront test failed before completing. Corrected the TypeScript regexes so they match the intended SQL function name, orphan-tail line and dollar-quote delimiters.
 - The SQL cleanup itself remains in commit 8700bd7909c23a6c851cd8bf035b0e1011f96676. This follow-up changes regression matcher syntax and records the actual CI failure. A fresh CI run is required; no local execution or PostgreSQL migration execution is claimed.
+
+
+## 2026-12-15 — Release programme and execution sequence
+- Adopted a 20–28 substantial-batch planning range across W01–W07 plus cross-workstream release hardening. W01–W07 remain permanent; original B-series backlog IDs and acceptance criteria remain authoritative. D01 remains deferred pending explicit authorization.
+- Execution sequence prioritizes real SQL/RLS execution, W03 identity/key-rotation security, W01 browser isolation/lifecycle, W05 membership/inventory/payment integrity, W02 real inference, W04 interoperability/Tamil content, W06 live node safety, W07 feed operations, then integrated release gates.
+- Definition of done distinguishes implementation, automated tests, CI, real browser/device acceptance and production integration. One non-force commit per coherent batch; no deployments, production migrations, feature flag changes, payment activation or publishing without explicit authorization.
+- W05 source-integrity correction CI passed: run 49444334225, SHA 7452f40d96e8c3f682db34ede466eb15c9287c7f.
+- W05 PostgreSQL CI test path committed at d6cf23e7f6323d7c80ffa3531bc4e562337ff8d5. It uses disposable PostgreSQL 16 and a minimal auth.uid()/auth.users contract; it is intended to execute the actual SQL twice and exercise tenant RLS, role boundaries, public catalogue access, service-role order intake, immutable snapshots, unpaid status and trigger history. Run 49444812164 is pending at handover. Production Supabase migration remains unapplied; storefront flag remains OFF.

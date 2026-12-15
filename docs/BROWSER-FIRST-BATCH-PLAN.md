@@ -1,5 +1,50 @@
 # Authoritative browser-first execution batches
 
+## Release programme and batch accounting (2026-12-15)
+
+Planning estimate: **20–28 substantial implementation/verification batches** to reach a credible release candidate. This is an estimate, not a promise or a count of already-defined backlog IDs. W01–W07 remain permanent strategic workstreams; B-series backlog IDs and their acceptance criteria remain authoritative and are never collapsed or silently deferred. D01 native/deployment work remains explicitly deferred until separately authorized.
+
+### Workstream allocation (overlapping dependencies are intentional)
+
+| Workstream | Estimated batches | Exit evidence required |
+|---|---:|---|
+| W01 Desktop and identity | 3–4 | Two-account/two-tab browser isolation, lifecycle/recovery/denial-mode tests, accessibility and real device/browser acceptance |
+| W02 AI Engine | 3–4 | Supported runnable inference runtime, Tamil/English quality evidence, resource/cancellation/privacy controls and provider acceptance |
+| W03 My Connect | 3–4 | Key-rotation proof of possession/version monotonicity, authenticated signaling, consented WebRTC, encrypted history and sharing/MCP authorization |
+| W04 MCP and Tamil services | 2–3 | Protocol interoperability, bounded/authorized execution and verified Tamil calendar/library/Jathagam/service content |
+| W05 Commerce and One2 | 3–4 | PostgreSQL migration/RLS execution, membership lifecycle, inventory/payment reconciliation and buyer/seller browser acceptance |
+| W06 TNACC | 2–3 | Verified enrollment/configuration, safe runtime, health/monitoring and institution-approved pilot evidence |
+| W07 En Tamizhagam | 2–3 | Reliable source feeds, all-district coverage, provenance/editorial controls and stale/failure browser acceptance |
+| Cross-workstream release | 2–3 | End-to-end regression, security/privacy/accessibility/performance review, operational readiness and release sign-off |
+
+These ranges overlap where one batch advances shared foundations; do not add them mechanically as independent estimates. Expected total: 20–28 batches. Re-estimate after each 3–4 batches using actual merged work and newly discovered blockers.
+
+### Execution sequence
+
+1. **Integrity gates first:** execute the W05 SQL migration against PostgreSQL in CI; replace source-only confidence with real RLS/RPC/trigger tests. Preserve manual production migration approval.
+2. **Identity and transport security:** audit W03 peer-key rotation, sender/recipient identity binding, sequence monotonicity, replay and two-account isolation; then advance WebRTC only on passing contracts.
+3. **Desktop acceptance foundations:** close duplicate launcher/nested navigation and multi-account lifecycle gaps; add deterministic browser automation where feasible, then record actual browser/device acceptance separately.
+4. **Commerce lifecycle:** finish tenant-scoped membership lifecycle and inventory mapping; only then consider invitation acceptance. Keep payment status unpaid until independently verified provider settlement and reconciliation exist.
+5. **AI runtime:** prove one supported real model end-to-end before broadening formats/catalogue; measure Tamil/English quality, memory, cancellation, offline behavior and data retention. Keep all preview flags OFF.
+6. **MCP/Tamil services:** test the current protocol against independent clients; add only source-verified, rights-cleared content and interoperable callable tools.
+7. **TNACC and civic feed operations:** verify live health and district/source freshness with fail-closed stale states; no remote command execution or automated publishing without approval.
+8. **Release hardening:** cross-workstream threat/privacy review, accessibility, performance, browser/device matrix, migration rehearsal/rollback and explicit production acceptance.
+
+### Definition of done for every batch
+
+- Start from freshly fetched `main`; read the relevant original backlog acceptance criteria and current handover; check latest CI before changes.
+- Make one coherent, non-force commit per batch (a corrective follow-up is exceptional and must be disclosed). Verify the new SHA and its CI run.
+- Add the strongest practical regression at the correct layer: pure unit tests for deterministic logic, PostgreSQL execution for SQL/RLS/RPC, browser E2E for interaction/isolation, and external-provider tests only with approved test credentials.
+- Report separately: implemented, automated test coverage, CI result, live browser/device acceptance, production integration/migration state, and outstanding blockers.
+- No Vercel deployments, production migrations, feature-flag enablement, payment activation, automated publishing or external side effects without explicit authorization. Do not commit secrets or claim unobserved behavior.
+- Keep Tamil-first UX, Tamil/English parity, free access, privacy, encryption, account/tenant isolation and Super Admin governance intact.
+
+### Current execution cursor
+
+- W05 SQL source-integrity repair is merged and CI passed on `7452f40d96e8c3f682db34ede466eb15c9287c7f` (run 49444334225). It is not yet PostgreSQL-executed; migration remains unapplied and `one2Storefront` remains OFF.
+- **Current batch:** W05 PostgreSQL-backed migration/RLS/RPC CI validation, committed as `d6cf23e7f6323d7c80ffa3531bc4e562337ff8d5`; CI run 49444812164 is queued/running. Follow with W03 peer-key rotation security review/fix. Do not start staff invitations until tenant lifecycle and verified email-binding design are tested.
+
+
 Updated 2026-12-13. This execution order supersedes all older batch sequencing, paused-phase labels and immediate-next-action instructions. Original backlog IDs and acceptance requirements remain intact; the W IDs are execution groups, not replacements. All work is pending unless explicitly evidenced. No feature is considered complete merely because a contract exists.
 
 | Batch | Scope | Original backlog mapping | Source candidates (inspect before reuse) | Acceptance |
