@@ -55,6 +55,8 @@ async function main(){
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"recipient inbox capacity reached"}),true);
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"other"}),false);
  assert.equal(isPeerInboxCapacityError({code:"23505",message:"recipient inbox capacity reached"}),false);
+ const desktopSource=readFileSync("app/my-desktop/Desktop.tsx","utf8");
+ assert.ok(desktopSource.includes('<MyConnectPanel key={`${identity.account.id}:${documentAccess.epoch}`}'),"My Connect must remount on account or vault epoch changes");
  const identityMigration=readFileSync("supabase/my-connect-identity.sql","utf8");
  assert.ok(identityMigration.includes("key_version between 1 and 32767"));
  assert.ok(identityMigration.includes("drop constraint if exists connect_peer_identities_key_version_check"));

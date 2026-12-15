@@ -721,3 +721,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - B07.01 advanced: the PostgreSQL trigger now owns `created_at`, rejects already-expired envelopes and clamps `expires_at` to at most two minutes after database insertion time. The send API returns the persisted expiry value so clients do not display a later client-clock estimate.
 - Added disposable PostgreSQL integration assertions for a caller attempting a ten-minute lifetime and for rejection of an already-expired insert; added source assertions for the trigger invariant. These tests are committed for CI; no local execution is claimed.
 - The migration remains manual/unapplied. This does not establish browser, WebRTC, TURN, peer-to-peer media or production Supabase acceptance. B07.01 and B06.02 remain open; B07.02–04 remain open. No flags, payments or deployment changed.
+
+
+## 2026-12-15 — W03 account/vault UI lifecycle isolation
+- Keyed the My Connect desktop subtree by verified account ID and encrypted-vault epoch. Switching accounts or locking/reopening the vault now unmounts the previous peer identity, inbox, selected private documents and local MCP consent UI before the new session is mounted; component cleanup revokes the prior consent broker.
+- Added a source regression assertion for the account+epoch remount key. This is UI lifecycle hardening, not live two-account browser acceptance; feature flags remain OFF by default and no production migration/deployment changed.
