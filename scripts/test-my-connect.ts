@@ -76,7 +76,6 @@ async function main(){
  assert.equal(applyVerifiedPeerCallControl({status:"idle"},{type:"invite",callId:lifecycleCallId},ownerB,-1,10_000).status,"idle","An invitation with an invalid issue time must fail closed");
  protocolState=applyVerifiedPeerCallControl(protocolState,{type:"accept",callId:lifecycleCallId},ownerB,10_100,10_100);
  assert.equal(protocolState.status,"connecting","A verified remote accept advances only the matching outgoing call");
- assert.equal(applyVerifiedPeerCallControl(ringingProtocol,{type:"accept",callId:lifecycleCallId},ownerA,10_100,10_100),ringingProtocol,"A different authenticated peer cannot accept this call");
  assert.equal(applyVerifiedPeerCallControl(protocolState,{type:"reject",callId:"44444444-4444-4444-8444-444444444444"},ownerB,10_200,10_200),protocolState,"Mismatched call controls must not mutate another call");
  assert.equal(applyVerifiedPeerCallControl(protocolState,{type:"accept",callId:lifecycleCallId},ownerB,10_200,Number.NaN),protocolState,"Invalid local clocks must not advance verified call controls");
  assert.equal(applyVerifiedPeerCallControl(protocolState,{type:"reject",callId:lifecycleCallId},ownerA,10_200,10_200),protocolState,"A different authenticated peer cannot reject this call");
@@ -90,6 +89,7 @@ async function main(){
  assert.equal(inboundProtocol.status,"incoming-ringing","A fresh verified invitation creates a ringing state");
  assert.equal(applyVerifiedPeerCallControl({status:"idle"},{type:"invite",callId:lifecycleCallId},ownerB,20_000,140_001).status,"idle","Expired invitations must fail closed");
  const ringingProtocol=transitionPeerCall({status:"idle"},{type:"start-outgoing",callId:lifecycleCallId,peerId:ownerB,now:30_000});
+ assert.equal(applyVerifiedPeerCallControl(ringingProtocol,{type:"accept",callId:lifecycleCallId},ownerA,10_100,10_100),ringingProtocol,"A different authenticated peer cannot accept this call");
  assert.equal(canApplyPeerCallNegotiation(ringingProtocol,{type:"offer",callId:lifecycleCallId,sdp:"v=0"},ownerB),false,"SDP offer must not be processed before remote consent");
  assert.equal(canApplyPeerCallNegotiation(ringingProtocol,{type:"answer",callId:lifecycleCallId,sdp:"v=0"},ownerB),false,"SDP answer must not be processed before remote consent");
  assert.equal(canApplyPeerCallNegotiation({status:"idle"},{type:"ice",callId:lifecycleCallId,candidate:"",sdpMid:"0",sdpMLineIndex:0},ownerB),false,"ICE must not be processed without an active accepted call");
