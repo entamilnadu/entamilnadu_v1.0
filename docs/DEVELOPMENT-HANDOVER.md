@@ -661,3 +661,10 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 
 ## W05 PostgreSQL assertion correction follow-up
 - The attempted terminator repair in the prior commit was ineffective because JavaScript replacement-string semantics collapsed `$$` to `$`. Corrected with a replacement callback and verified both final PL/pgSQL blocks now end in `END $$;` in the committed file. Run 49445507888 confirmed all earlier migration, tenant/public RLS and order/snapshot assertions passed before the malformed final blocks stopped the job.
+
+
+## 2026-12-15 — W05 PostgreSQL outsider assertion syntax repair
+- Baseline main: `18a8a25b35b9de42096da7c9fbfcce976ccc2be6`; CI run [49445669637](https://github.com/1topstarai/entamilnadu/actions/runs/49445669637) failed only in the disposable PostgreSQL 16 job. The migration applied twice and preceding tenant/public RLS, service-role order creation, immutable snapshot, unpaid-payment and order-event assertions progressed; the final outsider block failed to parse because it opened with `DO $ BEGIN` rather than `DO $$ BEGIN`.
+- Corrected the final block opener and added a source regression in `scripts/test-storefront-orders.ts` that requires a double-dollar DO opener and rejects the malformed single-dollar form. This is test-fixture syntax, not a production migration change.
+- CI evidence for the baseline: `tnacc-agent-tests` and `build` passed; build steps included catalog validation, Desktop/vault/identity, My Connect/private MCP, AI engine/native/WASM/GGUF, features, public tools, account documents/shop, POS, storefront, Tamizhagam, `pnpm exec tsc --noEmit` and `pnpm build`. PostgreSQL integration failed at the final SQL assertion. No local execution, browser acceptance, production Supabase migration or payment-provider verification is claimed.
+- Storefront feature flag remains default OFF; no migration applied, deployment triggered or payment activated. W05 B03.06/B03.08/B03.09 remain advanced, not complete. Next: verify the new PostgreSQL CI run, then continue private inventory mapping and W01 browser isolation acceptance.

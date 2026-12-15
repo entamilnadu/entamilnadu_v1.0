@@ -47,3 +47,7 @@ assert.ok(panel.includes('member.role!=="owner"'));
 assert.ok(panel.includes("member.user_id!==currentUserId"));
 
 console.log("W05 tenant-scoped storefront, catalog, staff management, order intake and payment-separation checks passed");
+
+// Guard the executable PostgreSQL CI fixture against a single-dollar DO opener.
+assert.match(read("scripts/test-storefront-postgres.sql"), /^DO \\$\\$ BEGIN/m);
+assert.doesNotMatch(read("scripts/test-storefront-postgres.sql"), /^DO \\$ BEGIN/m);

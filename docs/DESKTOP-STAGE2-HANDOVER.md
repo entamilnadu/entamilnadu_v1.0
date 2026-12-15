@@ -1,8 +1,13 @@
-# Desktop batch staging
-Base: main f6d5fe0ea43637b3c5a9faac07b027267cbe2688.
-New pure window geometry module; not yet wired into Desktop.tsx. Next integration: replace initial geometry with cascadeWindow; pointer drag/resize with dragWindow/resizeWindow; use ResizeObserver to fit windows on workspace changes. Preserve existing feature gates and mobile full-screen styling. Also fix duplicate shop/docs launcher entries and tools-window lifecycle before consolidated push.
-Validation previously reported: tsc strict compilation and 360 boundary assertions. Full application CI not run.
+# Desktop batch staging — corrected handover
 
-Stage 2: window-state.ts adapts Retro Mac OS app-context lifecycle and recent apps into a pure reducer. Feature allowlist reconciliation, bounded z-order and geometry constraints added. From repository root run `npx tsc --strict --target ES2020 --module commonjs --outDir tests/desktop/build app/my-desktop/window-geometry.ts app/my-desktop/window-state.ts`, then `node tests/desktop/window-geometry.test.cjs` and `node tests/desktop/window-state.test.cjs`. Not yet wired to Desktop.tsx; no full application build. No simulated Wi-Fi/Bluetooth or private data persistence imported.
+This handover supersedes the stale integration claims below. Current `main` evidence at `18a8a25b35b9de42096da7c9fbfcce976ccc2be6`:
 
-Continue with registry, icons, pinned/recent apps, menu and dock, then wire reducer and run full validation. Reuse original archives. Keep one consolidated commit per major batch and avoid unnecessary Vercel deployments. Six batches: desktop; tools; encrypted workspace and One2 commerce; AI infrastructure and TNACC; MCP/open APIs/payments; launch readiness.
+- `app/my-desktop/Desktop.tsx` imports and uses `windowReducer`, `initialWindowState`, `activeWindow` and `requiresDiscardConfirmation` through React `useReducer`.
+- Desktop imports `dragWindow` and `resizeWindow`; pointer gestures use pointer capture and clean up pointermove/up/cancel/lost-capture listeners.
+- Workspace sizing is reconciled through `ResizeObserver` and the reducer's `reconcile` action.
+- `window-state.ts` reuses `cascadeWindow` and `fitWindow`, tracks bounded z-order/recent apps, reconciles the allowed-app set, and handles open/activate/minimize/close/maximize/cycle/geometry actions. Existing duplicate same-app open behavior reactivates the existing window rather than adding another.
+- The integrated application CI job in run `49445669637` passed `pnpm test:desktop`, vault/storage/identity tests, TypeScript and production build.
+
+Do not rebuild geometry/reducer integration. Remaining acceptance is specifically B01.03's original full criteria: verify duplicate launcher behavior in the integrated UI, tools-window lifecycle and nested chat navigation, plus real browser interaction. Reducer unit tests and CI do not establish browser acceptance. Keep Chat and Shop fail-closed in Desktop until account-isolation/security acceptance is demonstrated; do not remove those gates.
+
+W01 remains open for two-account and multi-tab isolation, storage denial/quota, restore/recovery, idle lock, account transitions, bfcache/foreground, accessibility and physical browser/device checks. Continue with those gaps rather than repeating completed window-manager work. Preserve one consolidated non-force commit per coherent batch; no deployment or feature-gate changes.

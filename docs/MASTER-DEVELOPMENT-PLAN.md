@@ -384,3 +384,17 @@ No workstream is complete solely because code, contracts, unit tests or CI exist
 - `one2Storefront` is a new default-OFF Super Admin flag dependent on `ourShop`, `instantApps`, `login` and `myDesktop`. Public routes and authenticated management APIs check the server-resolved flag. Payment status remains `unpaid`; seller order transitions cannot change it. No payment collection, settlement verification, refund or inventory mutation is claimed.
 - Added `scripts/test-storefront-orders.ts` for schema/RLS/role/tenant/payment separation and order-transition/quantity/slug policy checks, and wired `pnpm test:storefront` into CI. This is source-level regression coverage; no live Supabase migration, Redis, browser, buyer/seller account or payment provider was exercised. The migration is NOT applied and the feature flag remains OFF.
 - Backlog: B03.06, B03.08 and B03.09 advanced partially, not complete. Remaining: migration review/application; storefront-to-private-inventory synchronization; membership invitation/removal and staff-role management UI; paid slug entitlements/renewals; tracking, delivery and enquiry workflows; verified payment/refund webhooks; browser acceptance and operational monitoring.
+
+
+## Permanent strategic workstreams W01–W07 — execution status
+W01–W07 are permanent product milestones and remain active independently of implementation backlog numbering. Preserve each original B-series ID and its acceptance criteria under its mapped workstream; never replace these milestones with the legacy phase/batch register above.
+
+- W01 — Desktop identity, encrypted workspace, account isolation, backup/restore safety, browser lifecycle and real browser/device acceptance.
+- W02 — Unified AI Engine and Model Manager, approved model catalogue, verified runtime adapters, exact AUTO/Offline/Shared/Cloud modes, privacy and genuine offline inference.
+- W03 — My Connect/private workspace, authenticated signaling, consented WebRTC, encrypted history, file/screen sharing and private MCP authorization.
+- W04 — Instant Tools, Tamil applications, shared execution contracts, public/private MCP and API interoperability.
+- W05 — One2 storefront, Our Shop, Kanmani business modules, POS, private inventory, provider-verified payment/refund, GST and roles.
+- W06 — TNACC enrollment, shared-compute infrastructure, safe model serving and operational acceptance.
+- W07 — En Tamizhagam verified district content, feed reliability/editorial controls and integrated acceptance.
+
+Current W05 PostgreSQL evidence: CI run [49445669637](https://github.com/1topstarai/entamilnadu/actions/runs/49445669637) applied the storefront migration twice and passed earlier tenant/public RLS, service-role order, snapshot and payment-separation assertions, but failed at the final outsider block due to a malformed `DO $ BEGIN` opener in the disposable test script. The test script and a regression assertion are being corrected; this does not change the production migration. No W05 backlog ID is complete on this evidence. All seven workstreams remain open; D01 remains deferred and no deployment is authorized.

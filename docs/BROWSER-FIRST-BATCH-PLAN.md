@@ -301,3 +301,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## 2026-12-15 — W05 storefront SQL regression matcher correction
 - CI run 49444177883 exposed over-escaped regular-expression literals in the new source-integrity assertions; the storefront test failed before completing. Corrected the TypeScript regexes so they match the intended SQL function name, orphan-tail line and dollar-quote delimiters.
 - The SQL cleanup itself remains in commit 8700bd7909c23a6c851cd8bf035b0e1011f96676. This follow-up changes regression matcher syntax and records the actual CI failure. A fresh CI run is required; no local execution or PostgreSQL migration execution is claimed.
+
+
+## 2026-12-15 — W05 PostgreSQL final outsider assertion repair
+- Baseline `main` `18a8a25b35b9de42096da7c9fbfcce976ccc2be6`; CI run `49445669637` passed the build and TNACC jobs but failed the disposable PostgreSQL job at the final outsider block. Root cause was a malformed single-dollar `DO $ BEGIN` opener; changed to `DO $$ BEGIN` and added a static regression assertion in `scripts/test-storefront-orders.ts` to prevent recurrence.
+- PostgreSQL integration must be re-run in CI before claiming the test fixture passes. Production Supabase migration remains unapplied, storefront feature gate remains OFF, and no live browser/payment acceptance is claimed.
