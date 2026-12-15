@@ -445,3 +445,8 @@ No workstream is complete on the basis of contracts or CI alone. Preserve D01 as
 - Connected the existing pure call lifecycle to the UI, including one active call at a time, 30-second ring timeout, visible incoming consent controls, vault/account-epoch component teardown, and clear status when acceptance reaches connecting.
 - This is call-control signaling, not a media call: no RTCPeerConnection, SDP/ICE exchange, TURN credentials, audio/video, chat history or file/screen sharing is implemented. The UI explicitly states media transport is unavailable. Existing feature flags and manual SQL migration requirements are unchanged.
 - Added source regressions for outgoing invite, incoming accept/reject, hangup, verified control dispatch, timeout and teardown. Target command: pnpm test:my-connect. No local runner is available in this batch; CI is required. B07.02 is advanced, not complete; B07.01 migration and live two-account browser acceptance remain open.
+
+
+## 2026-12-15 — W03 outgoing invitation concurrency guard
+- Fixed a race in My Connect call initiation: the outgoing call now reserves the single active-call slot synchronously before network delivery is awaited. An incoming invitation arriving during POST can no longer replace the in-flight outgoing call; a delayed send completion or failure only updates the same call ID and cannot overwrite a newer lifecycle state.
+- Added source regressions for pre-await reservation and call-ID-guarded completion. Target command: `pnpm test:my-connect`; this environment has no local checkout/dependency runner, so execution is delegated to CI. No WebRTC/media behavior is claimed; migrations and feature gates unchanged.

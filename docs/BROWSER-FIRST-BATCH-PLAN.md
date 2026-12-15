@@ -360,3 +360,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 
 ## 2026-12-15 W01 focus lifecycle
 The existing Desktop window manager now moves keyboard focus when the active window changes and returns focus to Applications when the final window is minimized or closed. A pure regression suite is wired into pnpm test:desktop. This advances keyboard accessibility but does not replace real browser, screen-reader, focus-trap or mobile-device acceptance.
+
+
+## 2026-12-15 — W03 outgoing invitation concurrency guard
+- Fixed a race in My Connect call initiation: the outgoing call now reserves the single active-call slot synchronously before network delivery is awaited. An incoming invitation arriving during POST can no longer replace the in-flight outgoing call; a delayed send completion or failure only updates the same call ID and cannot overwrite a newer lifecycle state.
+- Added source regressions for pre-await reservation and call-ID-guarded completion. Target command: `pnpm test:my-connect`; this environment has no local checkout/dependency runner, so execution is delegated to CI. No WebRTC/media behavior is claimed; migrations and feature gates unchanged.

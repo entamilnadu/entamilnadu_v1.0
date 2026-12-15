@@ -775,3 +775,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Main baseline: 0f30d48b3f00152dc53c0532b13a2d6eabffb1ec. Added active-window focus restoration using the existing reducer and a small pure focus-target contract. Window open/switch focuses the active dialog; closing/minimizing the final window returns focus to Applications. Unchanged active IDs do not steal focus from controls within the app.
 - Added window title labelling and deterministic regression cases in the existing desktop test suite. Browser/screen-reader/device acceptance remains outstanding; B01.07/W01 are advanced, not complete. All private feature gates remain unchanged and OFF where previously OFF. No migrations or deployments.
 - Execution constraint: the runner cannot resolve github.com, so a local checkout, dependency installation and local TypeScript/build execution are unavailable. GitHub Actions is the verification gate for the consolidated commit.
+
+
+## 2026-12-15 — W03 outgoing invitation concurrency guard
+- Fixed a race in My Connect call initiation: the outgoing call now reserves the single active-call slot synchronously before network delivery is awaited. An incoming invitation arriving during POST can no longer replace the in-flight outgoing call; a delayed send completion or failure only updates the same call ID and cannot overwrite a newer lifecycle state.
+- Added source regressions for pre-await reservation and call-ID-guarded completion. Target command: `pnpm test:my-connect`; this environment has no local checkout/dependency runner, so execution is delegated to CI. No WebRTC/media behavior is claimed; migrations and feature gates unchanged.
+- CI baseline before this batch: main `7f27d48e1f6ab2a5d9545d7f499f509f7eb9a07c`, GitHub Actions run `49504306702` completed successfully. Vercel status failed; no deployment was triggered.

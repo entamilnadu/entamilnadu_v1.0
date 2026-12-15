@@ -66,7 +66,8 @@ export default function MyConnectSignalPanel({owner,identity,session,epoch,langu
  async function startCall(){
   const id=validPeer(peerId);if(!id){setStatus(tr("சரியான வேறு கணக்கு UUID தேவை.","Enter another account's valid UUID."));return;}if(callRef.current.status!=="idle")return;
   const callId=crypto.randomUUID(),started=transitionPeerCall({status:"idle"},{type:"start-outgoing",callId,peerId:id,now:Date.now()});if(started.status!=="outgoing-ringing")return;
-  setBusy(true);try{await send(id,{type:"invite",callId});commitCall(started);setStatus(tr("அழைப்பு அழைப்பிதழ் அனுப்பப்பட்டது. பதிலுக்காக காத்திருக்கிறது.","Call invitation sent. Waiting for consent."));}catch(error){setStatus(error instanceof Error?error.message:"Call invitation failed");}finally{setBusy(false);}
+  // Reserve the single-call slot before awaiting the network so a concurrent inbox poll cannot install an incoming call over this outgoing one.
+  commitCall(started);setBusy(true);try{await send(id,{type:"invite",callId});if(callRef.current.status==="outgoing-ringing"&&callRef.current.callId===callId)setStatus(tr("அழைப்பு அழைப்பிதழ் அனுப்பப்பட்டது. பதிலுக்காக காத்திருக்கிறது.","Call invitation sent. Waiting for consent."));}catch(error){if(callRef.current.status==="outgoing-ringing"&&callRef.current.callId===callId)commitCall({status:"idle"});setStatus(error instanceof Error?error.message:"Call invitation failed");}finally{setBusy(false);}
  }
  async function answerCall(accept:boolean){
   const current=callRef.current;if(current.status!=="incoming-ringing")return;setBusy(true);
