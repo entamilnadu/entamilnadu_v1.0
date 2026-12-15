@@ -18,7 +18,7 @@ const sdp=z.string().min(1).max(8000).superRefine((value,ctx)=>{
 });
 const iceCandidate=z.string().max(4096).superRefine((value,ctx)=>{
  if(value==="")return;
- if(/[\u0000-\u0020\u007f]/.test(value.trim())||value!==value.trim()){
+ if(/[\u0000-\u001f\u007f]/.test(value)||value!==value.trim()||value.includes("  ")){
   ctx.addIssue({code:z.ZodIssueCode.custom,message:"ICE candidate contains invalid whitespace or control characters"});return;
  }
  const parts=value.split(/\s+/);
