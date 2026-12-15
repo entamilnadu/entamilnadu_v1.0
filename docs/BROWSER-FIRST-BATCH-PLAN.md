@@ -290,3 +290,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## W05 — owner-controlled membership management (advanced; migration pending)
 - Owner/admin roster view and owner-only role changes/removal are implemented through authenticated tenant resolution and a serialized SECURITY DEFINER RPC. Owners cannot be changed/removed; self-removal is blocked; role grants are limited to admin, manager and member.
 - Staff invitations and acceptance are not included because no verified invitation email delivery configuration is available. Apply/review the SQL migration and perform live RLS/two-account browser tests before enabling the feature.
+
+ 
+## 2026-12-15 — W05 storefront migration SQL integrity correction
+- Source review found a duplicated orphan tail from `create_storefront_order` after the function's closing comments. The stray fragment made the manual SQL migration syntactically invalid even though the source-pattern regression test and CI had passed.
+- Removed only the duplicate orphan block; retained the single complete order RPC and owner-controlled membership function. Extended `pnpm test:storefront` checks to require one order-RPC definition, one terminal order-event comment, no orphan fragment and balanced PL/pgSQL dollar-quote delimiters.
+- This is static migration-file integrity coverage, not execution against PostgreSQL. The Supabase migration remains manual and unapplied; live RLS, invitation and two-account browser acceptance remain outstanding. Storefront stays default OFF.
