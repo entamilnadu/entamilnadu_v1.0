@@ -9,7 +9,7 @@ import {checkRateLimit} from "@/lib/rate-limit";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 
-async function redirect(request:Request){
+async function redirect(request:Request,status:307|308){
  const flags=await getFeatureFlags();
  const configured=!!process.env.UPSTASH_REDIS_REST_URL&&!!process.env.UPSTASH_REDIS_REST_TOKEN;
  if(!flags.instantApps||!flags.publicToolMcp||!configured){
@@ -19,9 +19,9 @@ async function redirect(request:Request){
  if(!(await checkRateLimit("public-mcp-alias:"+ip,20)).allowed){
   return new Response(null,{status:429,headers:{"Cache-Control":"no-store","Retry-After":"86400"}});
  }
- return Response.redirect(new URL("/api/mcp",request.url),308);
+ return Response.redirect(new URL("/api/mcp",request.url),status);
 }
 
-export async function GET(request:Request){return redirect(request);}
-export async function POST(request:Request){return redirect(request);}
-export async function OPTIONS(request:Request){return redirect(request);}
+export async function GET(request:Request){return redirect(request,308);}
+export async function POST(request:Request){return redirect(request,307);}
+export async function OPTIONS(request:Request){return redirect(request,308);}

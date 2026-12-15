@@ -92,7 +92,10 @@ assert.match(legacyMcpRoute,/new URL\("\/api\/mcp",request\.url\)/,"Legacy /mcp 
 assert.match(legacyMcpRoute,/flags\.publicToolMcp/,"The alias must retain the central public MCP feature gate");
 assert.match(legacyMcpRoute,/checkRateLimit\("public-mcp-alias:/,"The alias must enforce a quota before redirecting");
 assert.doesNotMatch(legacyMcpRoute,/MCP_INSTANT_TOOL_IDS|executeNumericTool|executeTextTool|executeCalculationTool/,"The alias must not retain a parallel tool registry or execution path");
-assert.match(legacyMcpRoute,/status:308/,"The alias must use a permanent method-preserving redirect");
+assert.match(legacyMcpRoute,/return Response\.redirect\(new URL\("\/api\/mcp",request\.url\),status\)/,"The alias must redirect directly to the single canonical route");
+assert.match(legacyMcpRoute,/GET\(request:Request\)\{return redirect\(request,308\)/,"GET uses a permanent compatibility redirect");
+assert.match(legacyMcpRoute,/OPTIONS\(request:Request\)\{return redirect\(request,308\)/,"OPTIONS uses a permanent compatibility redirect");
+assert.match(legacyMcpRoute,/POST\(request:Request\)\{return redirect\(request,307\)/,"POST uses a method/body-preserving temporary redirect");
 const yes=async()=>true,no=async()=>false;
  const apiHeaders={"Content-Type":"application/json"};
  const mcpReq=(method:string,params:Record<string,unknown>={},id:number|string|null=1,name?:string)=>request("/api/mcp",modern(id,method,params),modernHeaders(method,name));

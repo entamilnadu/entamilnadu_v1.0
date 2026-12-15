@@ -390,3 +390,12 @@ The My Connect client now acknowledges only fully verified and schema-understood
 - Replaced the legacy duplicate `/mcp` implementation with a gated, rate-limited compatibility redirect to the tested `/api/mcp` transport.
 - The alias uses the same Super Admin feature flags and Redis availability requirement, with a dedicated lower redirect quota. It no longer has separate bearer-token auth, tool IDs, execution branches or protocol negotiation.
 - Added CI assertions for alias target/gates/quota and absence of duplicate execution. W04/B05.03 advanced; protocol interoperability, real MCP clients, configured Redis and browser acceptance remain open. No feature enablement, migration or deployment.
+
+
+
+## 2026-12-15 — W04 MCP alias redirect semantics and CI regression repair
+
+- CI #479 identified one failed assertion in `pnpm test:public-tools`: the regression expected a literal `status:308`, while the source used `Response.redirect(...,308)`. The implementation's redirect was valid; the assertion targeted the wrong syntax.
+- Corrected the source contract to check the actual redirect API. GET/OPTIONS use 308; POST uses 307 so MCP request bodies and methods are preserved when clients follow the alias. The alias remains gated, rate-limited and non-executing.
+- CI #479: catalog, artifacts, CSV, Desktop, vault, identity, My Connect, private MCP, AI Engine, feature, storefront PostgreSQL, My Connect PostgreSQL and TNACC checks passed. The public-tools assertion failed before account tests, TypeScript and Next production build; those steps are not accepted for #479.
+- New tests assert both redirect classes and absence of a duplicate protocol/registry implementation. No local environment test is claimed; fresh CI is required. No feature gate, migration or deployment changed.

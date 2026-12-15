@@ -808,3 +808,12 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Replaced the old handler with a compatibility-only HTTP 308 redirect to `/api/mcp`, behind the same central `instantApps` + `publicToolMcp` gates and Redis availability. A lower alias quota limits repeated redirect requests. The canonical endpoint remains the only place that parses MCP, exposes the deterministic shared registry and enforces its protocol/body/quota policy.
 - Extended `scripts/test-public-tools.ts` to assert the alias gate, redirect target, alias quota and absence of a duplicate registry/execution implementation. W04/B05.03 architecture is consolidated; this is not full MCP production acceptance.
 - The MCP feature flag remains default OFF. Redis configuration, external MCP-client interoperability, production abuse testing and browser validation remain pending. No migration, feature activation or Vercel deployment.
+
+
+
+## 2026-12-15 — W04 MCP alias redirect semantics and CI regression repair
+
+- CI #479 identified one failed assertion in `pnpm test:public-tools`: the regression expected a literal `status:308`, while the source used `Response.redirect(...,308)`. The implementation's redirect was valid; the assertion targeted the wrong syntax.
+- Corrected the source contract to check the actual redirect API. GET/OPTIONS use 308; POST uses 307 so MCP request bodies and methods are preserved when clients follow the alias. The alias remains gated, rate-limited and non-executing.
+- CI #479: catalog, artifacts, CSV, Desktop, vault, identity, My Connect, private MCP, AI Engine, feature, storefront PostgreSQL, My Connect PostgreSQL and TNACC checks passed. The public-tools assertion failed before account tests, TypeScript and Next production build; those steps are not accepted for #479.
+- New tests assert both redirect classes and absence of a duplicate protocol/registry implementation. No local environment test is claimed; fresh CI is required. No feature gate, migration or deployment changed.

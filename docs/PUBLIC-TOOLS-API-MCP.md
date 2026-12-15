@@ -36,3 +36,6 @@ scripts/test-public-tools.ts checks current tool registry reuse, calculations, T
 - The historical `/mcp` route is a compatibility alias only. When the same central `instantApps` + `publicToolMcp` gates and Redis configuration are available, it applies a smaller alias-level quota and returns HTTP 308 to `/api/mcp`. It does not parse or execute MCP requests and has no independent tool IDs, bearer token or allowlist.
 - The alias stays 404 when the central gate or Redis configuration is absent. This change does not enable the service, alter its public tool catalogue, change the primary endpoint or trigger a deployment.
 - CI source assertions prevent reintroducing a second MCP protocol/registry implementation at `/mcp`.
+
+
+- Compatibility alias redirect details: GET/OPTIONS use HTTP 308; POST uses HTTP 307 to preserve the MCP request method and body. All requests are still gated and rate-limited before redirect.
