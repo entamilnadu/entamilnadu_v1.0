@@ -649,3 +649,7 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 
 ## W05 PostgreSQL order-fixture correction
 - Run 49445090138 successfully applied the migration twice and passed the corrected public/private RLS assertions, then failed in the test fixture because concatenating JSON text produced invalid quoting. Replaced the fixture with PostgreSQL `jsonb_build_array(jsonb_build_object(...))`, eliminating manual JSON quoting. No application migration changes or production actions.
+
+
+## W05 PostgreSQL service-role fixture correction
+- Run 49445090138 passed migration execution twice and the RLS assertions, then the service-role order test failed because the disposable auth bootstrap lacked Supabase's normal `service_role` default privileges on newly created public tables. Added matching PostgreSQL default grants to the isolated test bootstrap (not to the production migration). The next run will verify the actual order RPC and snapshot behavior.

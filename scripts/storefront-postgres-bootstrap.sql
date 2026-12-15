@@ -15,6 +15,9 @@ LANGUAGE sql STABLE
 AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
+-- Match Supabase's public-schema default privileges for the service-role API client.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
 INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
  ('10000000-0000-4000-8000-000000000001','owner@example.test','{"full_name":"Owner"}'),
  ('10000000-0000-4000-8000-000000000002','manager@example.test','{"full_name":"Manager"}'),
