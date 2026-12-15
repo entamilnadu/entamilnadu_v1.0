@@ -1,7 +1,19 @@
 TRUNCATE public.connect_peer_signals;
 INSERT INTO public.connect_peer_signals(from_user_id,to_user_id,sequence,nonce,envelope,expires_at)
 SELECT '10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',g,repeat('A',21)||substr('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',g,1)||'==','{}'::jsonb,clock_timestamp()+interval '2 minutes' FROM generate_series(1,49) g;
-DO $$ DECLARE n bigint; BEGIN SELECT count(*) INTO n FROM public.connect_peer_signals WHERE to_user_id='10000000-0000-4000-8000-000000000003' AND expires_at>clock_timestamp(); IF n<>49 THEN RAISE EXCEPTION 'expected 49 pending rows, got %',n; END IF; END $$;
+DO $ DECLARE n bigint; BEGIN SELECT count(*) INTO n FROM public.connect_peer_signals WHERE to_user_id='10000000-0000-4000-8000-000000000003' AND acknowledged_at IS NULL AND expires_at>clock_timestamp(); IF n<>49 THEN RAISE EXCEPTION 'expected 49 pending rows, got %',n; END IF; END $;
+
+-- Acknowledgment removes a row from the inbox but retains its uniqueness tombstone until expiry.
+UPDATE public.connect_peer_signals SET acknowledged_at=clock_timestamp() WHERE from_user_id='10000000-0000-4000-8000-000000000001' AND sequence=1;
+DO $ DECLARE n bigint; BEGIN SELECT count(*) INTO n FROM public.connect_peer_signals WHERE to_user_id='10000000-0000-4000-8000-000000000003' AND acknowledged_at IS NULL AND expires_at>clock_timestamp(); IF n<>48 THEN RAISE EXCEPTION 'acknowledged signal still consumes inbox capacity'; END IF; END $;
+DO $ BEGIN
+ BEGIN
+  INSERT INTO public.connect_peer_signals(from_user_id,to_user_id,sequence,nonce,envelope,expires_at)
+  VALUES ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',1,'ZZZZZZZZZZZZZZZZZZZZZA==','{}'::jsonb,clock_timestamp()+interval '2 minutes');
+  RAISE EXCEPTION 'acknowledged signal sequence was replayed successfully';
+ EXCEPTION WHEN unique_violation THEN NULL;
+ END;
+END $;
 
 DO $$
 DECLARE role_name text; privilege_name text;
@@ -19,7 +31,13 @@ BEGIN
   END IF;
  END LOOP;
  IF has_table_privilege('service_role','public.connect_peer_signals','UPDATE') THEN
-  RAISE EXCEPTION 'service_role must not update immutable signaling envelopes';
+  RAISE EXCEPTION 'service_role must not have unrestricted UPDATE on signaling envelopes';
+ END IF;
+ IF NOT has_column_privilege('service_role','public.connect_peer_signals','acknowledged_at','UPDATE') THEN
+  RAISE EXCEPTION 'service_role is missing column-scoped acknowledgment permission';
+ END IF;
+ IF has_column_privilege('service_role','public.connect_peer_signals','envelope','UPDATE') THEN
+  RAISE EXCEPTION 'service_role must not mutate signed envelope contents';
  END IF;
  IF has_function_privilege('anon','public.enforce_connect_peer_signal_capacity()','EXECUTE')
  OR has_function_privilege('authenticated','public.enforce_connect_peer_signal_capacity()','EXECUTE')

@@ -723,6 +723,10 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - The migration remains manual/unapplied. This does not establish browser, WebRTC, TURN, peer-to-peer media or production Supabase acceptance. B07.01 and B06.02 remain open; B07.02–04 remain open. No flags, payments or deployment changed.
 
 
+## 2026-12-15 — W03 signaling acknowledgment replay tombstones
+- Acknowledgment now marks a signal rather than deleting it immediately. The row's unique sender sequence and nonce remain reserved until expiry, preventing an acknowledged but still-fresh signed envelope from being reinserted; acknowledged rows do not consume inbox capacity and are cleaned up after expiry.
+- The service role receives column-scoped update permission only for `acknowledged_at`, not unrestricted envelope mutation. Disposable PostgreSQL assertions cover replay after acknowledgment, capacity release and the grant boundary. Migration remains manual/unapplied; CI/browser acceptance pending.
+
 ## 2026-12-15 — W03 account/vault UI lifecycle isolation
 - Keyed the My Connect desktop subtree by verified account ID and encrypted-vault epoch. Switching accounts or locking/reopening the vault now unmounts the previous peer identity, inbox, selected private documents and local MCP consent UI before the new session is mounted; component cleanup revokes the prior consent broker.
 - Added a source regression assertion for the account+epoch remount key. This is UI lifecycle hardening, not live two-account browser acceptance; feature flags remain OFF by default and no production migration/deployment changed.

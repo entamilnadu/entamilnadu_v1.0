@@ -33,7 +33,7 @@ export async function GET(){
   const auth=await authorized("poll");if("response" in auth)return auth.response;
   const now=new Date().toISOString();
   await auth.admin.from("connect_peer_signals").delete().lt("expires_at",now);
-  const {data,error}=await auth.admin.from("connect_peer_signals").select("id,from_user_id,envelope,expires_at").eq("to_user_id",auth.user.id).gt("expires_at",now).order("created_at",{ascending:true}).limit(20);
+  const {data,error}=await auth.admin.from("connect_peer_signals").select("id,from_user_id,envelope,expires_at").eq("to_user_id",auth.user.id).is("acknowledged_at",null).gt("expires_at",now).order("created_at",{ascending:true}).limit(20);
   if(error)return reply({error:"Could not read signaling inbox."},503);
   const senderIds=[...new Set((data??[]).map(row=>row.from_user_id))];if(!senderIds.length)return reply({signals:[]});
   const identities=await auth.admin.from("connect_peer_identities").select("user_id,public_key,fingerprint").in("user_id",senderIds);
@@ -71,7 +71,7 @@ export async function DELETE(req:Request){
  let raw:unknown;try{raw=await readJson(req,4096);}catch(error){const status=error&&typeof error==="object"&&"status" in error?Number((error as {status:number}).status):400;return reply({error:error instanceof Error?error.message:"Invalid request"},status);}
  const parsed=peerSignalAckSchema.safeParse(raw);if(!parsed.success)return reply({error:"Invalid acknowledgment."},400);
  const auth=await authorized("ack");if("response" in auth)return auth.response;
- const {error}=await auth.admin.from("connect_peer_signals").delete().in("id",parsed.data.ids).eq("to_user_id",auth.user.id);
+ const {error}=await auth.admin.from("connect_peer_signals").update({acknowledged_at:new Date().toISOString()}).in("id",parsed.data.ids).eq("to_user_id",auth.user.id).is("acknowledged_at",null);
  if(error)return reply({error:"Could not acknowledge peer signals."},503);
  return reply({acknowledged:true});
 }

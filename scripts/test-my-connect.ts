@@ -55,6 +55,9 @@ async function main(){
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"recipient inbox capacity reached"}),true);
  assert.equal(isPeerInboxCapacityError({code:"P0001",message:"other"}),false);
  assert.equal(isPeerInboxCapacityError({code:"23505",message:"recipient inbox capacity reached"}),false);
+ const signalRoute=readFileSync("app/api/connect/signals/route.ts","utf8");
+ assert.ok(signalRoute.includes('.is("acknowledged_at",null)'),"Acknowledged signals must not be delivered again");
+ assert.ok(signalRoute.includes("acknowledged_at:new Date().toISOString()"),"Acknowledgment must retain a short-lived replay tombstone");
  const desktopSource=readFileSync("app/my-desktop/Desktop.tsx","utf8");
  assert.ok(desktopSource.includes('<MyConnectPanel key={`${identity.account.id}:${documentAccess.epoch}`}'),"My Connect must remount on account or vault epoch changes");
  const identityMigration=readFileSync("supabase/my-connect-identity.sql","utf8");
@@ -72,6 +75,7 @@ async function main(){
  assert.match(migration,/security definer.*search_path = pg_catalog, public/s);
  assert.ok(migration.includes("new.created_at := clock_timestamp()"));
  assert.ok(migration.includes("new.expires_at := least"));
+ assert.ok(migration.includes("acknowledged_at is null"),"Capacity counts only unacknowledged signals");
  const otherKey=await createVaultKeys("my-connect-wrong-vault-password");
  await assert.rejects(()=>ensurePeerIdentity(ownerA,otherKey.key,()=>true));
  await assert.rejects(()=>ensurePeerIdentity(ownerA,vaultA.key,()=>false));

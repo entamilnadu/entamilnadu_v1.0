@@ -8,6 +8,7 @@ create table if not exists public.connect_peer_signals(
  envelope jsonb not null check(jsonb_typeof(envelope)='object'),
  created_at timestamptz not null default now(),
  expires_at timestamptz not null,
+ acknowledged_at timestamptz,
  constraint connect_peer_signals_not_self check(from_user_id<>to_user_id),
  constraint connect_peer_signals_sender_sequence unique(from_user_id,sequence),
  constraint connect_peer_signals_sender_nonce unique(from_user_id,nonce)
@@ -19,7 +20,10 @@ revoke all on public.connect_peer_signals from anon,authenticated;
 grant select,insert,delete on public.connect_peer_signals to service_role;
 comment on table public.connect_peer_signals is 'Two-minute, signed My Connect signaling envelopes only. Not a chat/history store. Service-role API access only.';
 -- Supports bounded recipient-inbox admission checks without scanning all pending envelopes.
+alter table public.connect_peer_signals add column if not exists acknowledged_at timestamptz;
 create index if not exists connect_peer_signals_recipient_expiry_idx on public.connect_peer_signals(to_user_id,expires_at);
+create index if not exists connect_peer_signals_pending_idx on public.connect_peer_signals(to_user_id,expires_at) where acknowledged_at is null;
+grant update(acknowledged_at) on table public.connect_peer_signals to service_role;
 
 -- Serialize concurrent admissions per recipient and enforce the inbox ceiling in PostgreSQL.
 create or replace function public.enforce_connect_peer_signal_capacity()
@@ -33,7 +37,7 @@ begin
  end if;
  new.expires_at := least(new.expires_at, new.created_at + interval '2 minutes');
  perform pg_advisory_xact_lock(hashtextextended(new.to_user_id::text, 0));
- select count(*) into pending_count from public.connect_peer_signals where to_user_id=new.to_user_id and expires_at>clock_timestamp();
+ select count(*) into pending_count from public.connect_peer_signals where to_user_id=new.to_user_id and acknowledged_at is null and expires_at>clock_timestamp();
  if pending_count>=50 then raise exception 'recipient inbox capacity reached' using errcode='P0001'; end if;
  return new;
 end;
