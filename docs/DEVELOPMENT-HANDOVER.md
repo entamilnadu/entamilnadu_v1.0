@@ -640,3 +640,8 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 ## W05 PostgreSQL CI runner correction
 - CI run 49444812164 exposed a workflow-only setup issue: the isolated PostgreSQL job intentionally did not install pnpm, but its test step invoked the pnpm script. Changed that step to invoke the checked-in Bash runner directly; the main build job already provisions pnpm separately.
 - The PostgreSQL service initialized and became healthy; the migration/test script itself did not start in this run. Therefore no SQL execution result is yet available. The next CI run is required to execute the migration and assertions.
+
+
+## W05 PostgreSQL policy-test correction
+- Run 49444945065 successfully initialized PostgreSQL 16, applied the storefront migration twice, and reached the authorization assertions. The first RLS test incorrectly expected a different tenant to be unable to read a published public storefront/catalog projection; that visibility is intentional by the migration's public-read policies.
+- Corrected the test to assert published profile/active catalog visibility while explicitly denying access to another tenant's organization, buyer orders, order items and order events. No production migration or feature flag change.

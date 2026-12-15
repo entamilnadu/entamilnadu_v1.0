@@ -40,8 +40,8 @@ SET ROLE authenticated;
 SET request.jwt.claim.sub='20000000-0000-4000-8000-000000000001';
 DO $$ BEGIN
  IF (SELECT count(*) FROM public.organizations)<>1 THEN RAISE EXCEPTION 'Cross-tenant organization isolation failed'; END IF;
- IF (SELECT count(*) FROM public.storefront_profiles)<>0 THEN RAISE EXCEPTION 'Cross-tenant storefront profile leaked'; END IF;
- IF (SELECT count(*) FROM public.storefront_items)<>0 THEN RAISE EXCEPTION 'Cross-tenant catalog leaked'; END IF;
+ IF (SELECT count(*) FROM public.storefront_profiles)<>1 THEN RAISE EXCEPTION 'Published public storefront projection should be visible'; END IF;
+ IF (SELECT count(*) FROM public.storefront_items)<>1 THEN RAISE EXCEPTION 'Active public catalog projection should be visible'; END IF;
 END $$;
 RESET ROLE; RESET request.jwt.claim.sub;
 SET ROLE service_role;
@@ -63,4 +63,15 @@ DO $$ DECLARE v_order uuid; BEGIN
  SELECT id INTO v_order FROM public.storefront_orders WHERE buyer_contact='buyer@example.test';
  IF NOT EXISTS(SELECT 1 FROM public.storefront_orders WHERE id=v_order AND order_status='accepted' AND payment_status='unpaid') THEN RAISE EXCEPTION 'Order status/payment separation failed'; END IF;
  IF (SELECT count(*) FROM public.storefront_order_events WHERE order_id=v_order)<>2 THEN RAISE EXCEPTION 'Order event trigger history failed'; END IF;
-END $$;
+END $;
+SET ROLE authenticated;
+SET request.jwt.claim.sub='20000000-0000-4000-8000-000000000001';
+DO $ BEGIN
+ IF (SELECT count(*) FROM public.organizations)<>1 THEN RAISE EXCEPTION 'Outsider can see another tenant organization'; END IF;
+ IF (SELECT count(*) FROM public.storefront_profiles)<>1 THEN RAISE EXCEPTION 'Published public storefront projection is unavailable'; END IF;
+ IF (SELECT count(*) FROM public.storefront_items)<>1 THEN RAISE EXCEPTION 'Published public catalog projection is unavailable'; END IF;
+ IF (SELECT count(*) FROM public.storefront_orders)<>0 THEN RAISE EXCEPTION 'Cross-tenant buyer order leaked'; END IF;
+ IF (SELECT count(*) FROM public.storefront_order_items)<>0 THEN RAISE EXCEPTION 'Cross-tenant order item leaked'; END IF;
+ IF (SELECT count(*) FROM public.storefront_order_events)<>0 THEN RAISE EXCEPTION 'Cross-tenant order event leaked'; END IF;
+END $;
+RESET ROLE; RESET request.jwt.claim.sub;
