@@ -356,3 +356,7 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Connected the existing pure call lifecycle to the UI, including one active call at a time, 30-second ring timeout, visible incoming consent controls, vault/account-epoch component teardown, and clear status when acceptance reaches connecting.
 - This is call-control signaling, not a media call: no RTCPeerConnection, SDP/ICE exchange, TURN credentials, audio/video, chat history or file/screen sharing is implemented. The UI explicitly states media transport is unavailable. Existing feature flags and manual SQL migration requirements are unchanged.
 - Added source regressions for outgoing invite, incoming accept/reject, hangup, verified control dispatch, timeout and teardown. Target command: pnpm test:my-connect. No local runner is available in this batch; CI is required. B07.02 is advanced, not complete; B07.01 migration and live two-account browser acceptance remain open.
+
+
+## 2026-12-15 W01 focus lifecycle
+The existing Desktop window manager now moves keyboard focus when the active window changes and returns focus to Applications when the final window is minimized or closed. A pure regression suite is wired into pnpm test:desktop. This advances keyboard accessibility but does not replace real browser, screen-reader, focus-trap or mobile-device acceptance.

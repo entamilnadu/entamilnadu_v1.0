@@ -187,3 +187,9 @@ W05 additional work: append-only manual refund journal, stock/net-sales/cashbook
 - Retained the existing account-scoped BroadcastChannel lock-only protocol and added a best-effort localStorage storage-event fallback for browsers without BroadcastChannel. Storage events reach other tabs only; the fallback key is account-scoped and its payload contains only a lock marker plus a non-secret nonce. Storage denial/failure degrades to the existing per-tab lifecycle rather than blocking unlock.
 - Added deterministic two-tab fallback tests for same-account revocation, unrelated-account isolation and payload minimization. This is cooperative browser signaling, not protection from malicious same-origin code or abrupt process termination. Real browser acceptance remains pending. No feature gates or migrations changed.
 
+
+
+## 2026-12-15 — W01 desktop keyboard focus lifecycle
+- Added active-window focus management to the existing Retro-derived reducer UI: opening or switching the active window moves keyboard focus to that window; minimizing/closing the final active window restores focus to the Applications launcher. Focus is changed only when the active window ID changes, so ordinary state updates do not steal focus from inputs or controls inside an app.
+- Added an accessible window-title association (aria-labelledby) and deterministic regression coverage for open, switch, unchanged-active and return-to-launcher transitions. Wired the test into the existing pnpm test:desktop CI command.
+- Advances B01.07/W01 keyboard accessibility. This is not browser screen-reader, focus-trap, keyboard-resize or mobile acceptance; those remain open. No feature flags, migrations, private app gates or deployment changed.

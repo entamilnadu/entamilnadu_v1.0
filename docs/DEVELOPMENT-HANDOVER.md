@@ -769,3 +769,9 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 - Security boundary: signed controls carry call UUID only. No SDP/ICE is emitted or consumed, no RTCPeerConnection/TURN/media/chat/file transfer exists, and UI explicitly discloses media transport is unavailable. Existing My Connect migrations remain manual/unapplied; feature flags remain OFF.
 - W03 B07.02 advanced only. W01–W07 remain active; D01 remains deferred. No deployment, payment activation or production migration.
 - Next substantial work: implement bounded signed offer/answer/ICE exchange and actual RTCPeerConnection only with explicit consent, verified peer binding, TURN credential policy, deterministic teardown and browser two-account tests.
+
+
+## 2026-12-15 — W01 desktop focus lifecycle advancement
+- Main baseline: 0f30d48b3f00152dc53c0532b13a2d6eabffb1ec. Added active-window focus restoration using the existing reducer and a small pure focus-target contract. Window open/switch focuses the active dialog; closing/minimizing the final window returns focus to Applications. Unchanged active IDs do not steal focus from controls within the app.
+- Added window title labelling and deterministic regression cases in the existing desktop test suite. Browser/screen-reader/device acceptance remains outstanding; B01.07/W01 are advanced, not complete. All private feature gates remain unchanged and OFF where previously OFF. No migrations or deployments.
+- Execution constraint: the runner cannot resolve github.com, so a local checkout, dependency installation and local TypeScript/build execution are unavailable. GitHub Actions is the verification gate for the consolidated commit.
