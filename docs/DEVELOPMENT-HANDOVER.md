@@ -657,3 +657,7 @@ Fixed the merged no-ID tools/list regression's literal backslash-n characters in
 
 ## W05 PostgreSQL final assertion terminator correction
 - Run 49445358371 confirmed the disposable PostgreSQL service, migration reapplication, tenant/public RLS assertions and service-role order creation/price snapshot checks progressed successfully. It then caught two mistyped PL/pgSQL dollar-quote terminators in the final status/history and outsider assertions (`END $;`). Corrected both to `END $$;`; the SQL migration itself has executed successfully twice in the job.
+
+
+## W05 PostgreSQL assertion correction follow-up
+- The attempted terminator repair in the prior commit was ineffective because JavaScript replacement-string semantics collapsed `$$` to `$`. Corrected with a replacement callback and verified both final PL/pgSQL blocks now end in `END $$;` in the committed file. Run 49445507888 confirmed all earlier migration, tenant/public RLS and order/snapshot assertions passed before the malformed final blocks stopped the job.
