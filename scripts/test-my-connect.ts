@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {createVaultKeys} from "../lib/desktop-vault/crypto";
 import {ensurePeerIdentity,signPeerEnvelope,verifyPeerEnvelope,clearPeerIdentity} from "../lib/my-connect/peer-identity";
 import {PeerReplayGuard,verifyAndAcceptPeerEnvelope} from "../lib/my-connect/replay-guard";
-import {peerSignalBodySchema,peerSignalEnvelopeSchema,verifyPeerSignalEnvelope} from "../lib/my-connect/signaling";
+import {peerSignalBodySchema,peerSignalEnvelopeSchema,peerSignalSendSchema,verifyPeerSignalEnvelope} from "../lib/my-connect/signaling";
 import {MAX_PENDING_PEER_SIGNALS_PER_RECIPIENT,isPeerInboxAtCapacity,isPeerInboxCapacityError} from "../lib/my-connect/signaling-limits";
 async function main(){
  const ownerA="11111111-1111-4111-8111-111111111111",ownerB="22222222-2222-4222-8222-222222222222";
@@ -34,12 +34,12 @@ async function main(){
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,old,guard),false);
  const ping=await signPeerEnvelope(identityA,4,ownerB,{type:"ping"});
  assert.equal(peerSignalEnvelopeSchema.safeParse(ping).success,true);
- assert.equal(peerSignalEnvelopeSchema.safeParse({recipientId:ownerA,envelope:ping}).success,false,"Delivery cannot redirect a signed envelope to another account");
+ assert.equal(peerSignalSendSchema.safeParse({recipientId:ownerA,envelope:ping}).success,false,"Delivery cannot redirect a signed envelope to another account");
  assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ownerA,ping,new PeerReplayGuard()),false,"A signed envelope is bound to its intended recipient");
  assert.equal(peerSignalBodySchema.parse(ping.payload.body).type,"ping");
  const signalingGuard=new PeerReplayGuard();
  assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ownerB,ping,signalingGuard),true);
- assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ping,signalingGuard),false,"A signed signal cannot be replayed");
+ assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ownerB,ping,signalingGuard),false,"A signed signal cannot be replayed");
  const expiredPing=await signPeerEnvelope(identityA,5,ownerB,{type:"ping"},Date.now()-180000);
  assert.equal(await verifyPeerSignalEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,ownerB,expiredPing,new PeerReplayGuard()),false);
  const offer=await signPeerEnvelope(identityA,6,ownerB,{type:"offer",callId:"123e4567-e89b-42d3-a456-426614174099",sdp:"v=0\\r\\n"});
