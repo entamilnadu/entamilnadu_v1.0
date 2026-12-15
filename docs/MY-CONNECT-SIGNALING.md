@@ -47,3 +47,10 @@ The send route checks the recipient's unexpired queue before inserting a signal 
 - Added a pure, deterministic call-state transition contract for outgoing ringing, incoming ringing, connecting and connected states. A transport-connected event cannot bypass explicit recipient acceptance; outgoing setup cannot proceed until the remote party's signed acceptance is processed.
 - Ringing expires after 30 seconds, inbound invitations may not claim more than the existing two-minute server signal lifetime, late acceptance is ignored, simultaneous active calls are rejected, and vault lock or explicit end clears the call state.
 - This is a tested state-machine foundation only. The current UI still sends ping/pong; no signaling message for call acceptance/rejection, RTCPeerConnection, ICE gathering, TURN credentials or media is implemented. The state machine is not wired to a UI and does not itself create a secure call.
+
+
+## Signed call-control transition bridge (2026-12-15)
+
+- Added a pure adapter for already-verified signed `invite`, `accept`, `reject` and `hangup` bodies. It maps the signed sender and issue time into the consent-first lifecycle; it does not perform signature verification itself, so callers must verify sender, recipient, fingerprint, freshness and replay before invoking it.
+- Added a negotiation gate: SDP offer/answer and ICE are eligible only for the matching call while its lifecycle is `connecting` or `connected`. Ringing, idle, stale invitation, mismatched call ID and unrelated control messages fail closed.
+- Deterministic regression tests cover matching and mismatched call IDs, invitation expiry, remote hangup, and rejection of SDP/ICE before consent. The inbox UI is not wired to this adapter; no RTCPeerConnection, media, TURN, chat or file/screen sharing is enabled.
