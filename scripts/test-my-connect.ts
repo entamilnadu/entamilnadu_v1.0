@@ -59,6 +59,16 @@ async function main(){
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,tentative),true);
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,guard),true,"Tentative replay state must not mutate the committed guard");
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,second,tentative),false,"Tentative guard still rejects duplicate signals");
+ const bounded=new PeerReplayGuard(1,2);
+ const boundedA=await signPeerEnvelope(identityA,1,ownerB,{type:"bounded-a"});
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,boundedA,bounded),true);
+ const boundedB=await signPeerEnvelope(identityB,1,ownerA,{type:"bounded-b"});
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityB.publicKey,identityB.fingerprint,ownerB,boundedB,bounded),false,"unknown peers fail closed when the bounded replay table is full");
+ bounded.reset(ownerA);
+ assert.equal(await verifyAndAcceptPeerEnvelope(identityB.publicKey,identityB.fingerprint,ownerB,boundedB,bounded),true,"explicit peer reset releases its bounded slot");
+ assert.equal(bounded.accept("not-a-user-id",boundedB),false,"peer IDs must be authenticated account UUIDs");
+ assert.throws(()=>new PeerReplayGuard(0,2),/bounds/);
+ assert.throws(()=>new PeerReplayGuard(1,5000),/bounds/);
  const old=await signPeerEnvelope(identityA,3,ownerB,{type:"expired"},Date.now()-180000);
  assert.equal(await verifyAndAcceptPeerEnvelope(identityA.publicKey,identityA.fingerprint,ownerA,old,guard),false);
  const invite=await signPeerEnvelope(identityA,4,ownerB,{type:"invite",callId:lifecycleCallId});

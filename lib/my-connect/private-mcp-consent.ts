@@ -2,10 +2,16 @@ import {z} from "zod";
 import {accountDocumentStorage} from "@/lib/tamil-docs/account-storage";
 import type {VaultSession} from "@/lib/desktop-vault/session";
 export const PRIVATE_MCP_MAX_CONSENT_MS=5*60*1000;
+export const PRIVATE_MCP_MAX_DOCUMENT_BYTES=256*1024;
+const encoder=new TextEncoder();
+const listArgs=z.object({}).strict();
 const readArgs=z.object({documentId:z.string().uuid()}).strict();
-const readTool={name:"documents.read",description:"Read one document explicitly selected by the account owner for this short-lived local session.",inputSchema:{type:"object",properties:{documentId:{type:"string",format:"uuid"}},required:["documentId"],additionalProperties:false}};
+const listTool={name:"documents.list",description:"List metadata only for documents explicitly selected by the account owner for this short-lived local session.",inputSchema:{type:"object",properties:{},additionalProperties:false}} as const;
+const readTool={name:"documents.read",description:"Read one explicitly selected document. Local MCP responses are limited to 256 KiB per document.",inputSchema:{type:"object",properties:{documentId:{type:"string",format:"uuid"}},required:["documentId"],additionalProperties:false}} as const;
+export type PrivateMcpTool=typeof listTool|typeof readTool;
 export type PrivateMcpConsentSession={
- owner:string;expiresAt:number;isActive:()=>boolean;listTools:()=>typeof readTool[];callTool:(name:string,args:unknown)=>Promise<{content:{type:"text";text:string}[];isError:false}>;revoke:()=>void;
+ owner:string;expiresAt:number;isActive:()=>boolean;listTools:()=>PrivateMcpTool[];
+ callTool:(name:string,args:unknown)=>Promise<{content:{type:"text";text:string}[];isError:false}>;revoke:()=>void;
 };
 export function createPrivateMcpConsentSession(input:{owner:string;vaultKey:CryptoKey;session:VaultSession;epoch:number;documentIds:string[];confirmed:boolean;ttlMs?:number;clock?:()=>number}):PrivateMcpConsentSession{
  const {owner,vaultKey,session,epoch}=input;
@@ -22,16 +28,25 @@ export function createPrivateMcpConsentSession(input:{owner:string;vaultKey:Cryp
  const storage=accountDocumentStorage(owner,vaultKey,active);
  return {
   owner,expiresAt,isActive:active,
-  listTools:()=>active()?[{...readTool,inputSchema:{...readTool.inputSchema,properties:{...readTool.inputSchema.properties}}}]:[],
+  listTools:()=>active()?[{...listTool,inputSchema:{...listTool.inputSchema,properties:{...listTool.inputSchema.properties}}},{...readTool,inputSchema:{...readTool.inputSchema,properties:{...readTool.inputSchema.properties},required:[...readTool.inputSchema.required]}}]:[],
   async callTool(name,args){
    if(!active())throw Error("Private MCP consent expired, revoked or vault locked");
-   if(name!=="documents.read")throw Error("Private MCP tool not granted");
-   const input=readArgs.parse(args);
-   if(!allowed.has(input.documentId))throw Error("Document is outside the explicit consent scope");
-   const [document]=await storage.readDocuments([input.documentId]);
-   if(!active())throw Error("Private MCP consent expired during document read");
-   if(!document)throw Error("Selected document is unavailable in this account");
-   return {content:[{type:"text",text:JSON.stringify({id:document.id,title:document.title,text:document.text,updated:document.updated})}],isError:false};
+   if(name==="documents.list"){
+    listArgs.parse(args);
+    const documents=await storage.readDocuments([...allowed]);
+    if(!active())throw Error("Private MCP consent expired during document listing");
+    return {content:[{type:"text",text:JSON.stringify(documents.map(({id,title,updated})=>({id,title,updated})))}],isError:false};
+   }
+   if(name==="documents.read"){
+    const input=readArgs.parse(args);
+    if(!allowed.has(input.documentId))throw Error("Document is outside the explicit consent scope");
+    const [document]=await storage.readDocuments([input.documentId]);
+    if(!active())throw Error("Private MCP consent expired during document read");
+    if(!document)throw Error("Selected document is unavailable in this account");
+    if(encoder.encode(document.text).byteLength>PRIVATE_MCP_MAX_DOCUMENT_BYTES)throw Error("Document exceeds local MCP response limit");
+    return {content:[{type:"text",text:JSON.stringify({id:document.id,title:document.title,text:document.text,updated:document.updated})}],isError:false};
+   }
+   throw Error("Private MCP tool not granted");
   },
   revoke(){revoked=true;allowed.clear();}
  };
