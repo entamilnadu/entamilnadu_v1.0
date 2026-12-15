@@ -96,7 +96,7 @@ begin
  if p_buyer_contact is null or char_length(trim(p_buyer_contact)) not between 5 and 160 or p_buyer_contact ~ E'[\\r\\n]' then raise exception 'Invalid buyer contact.'; end if;
  if p_items is null or jsonb_typeof(p_items)<>'array' then raise exception 'Invalid items.'; end if;
  v_count:=jsonb_array_length(p_items); if v_count<1 or v_count>20 then raise exception 'Order must contain 1 to 20 distinct items.'; end if;
- if exists(select 1 from jsonb_array_elements(p_items) e where jsonb_typeof(e)<>'object' or coalesce(e->>'itemId','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or coalesce(e->>'quantity','') !~ '^[1-9][0-9]?) then raise exception 'Invalid item or quantity.'; end if;
+ if exists(select 1 from jsonb_array_elements(p_items) e where jsonb_typeof(e)<>'object' or coalesce(e->>'itemId','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or coalesce(e->>'quantity','') !~ '^[1-9][0-9]?') then raise exception 'Invalid item or quantity.'; end if;
  if (select count(distinct e->>'itemId') from jsonb_array_elements(p_items) e)<>v_count then raise exception 'Duplicate items.'; end if;
  select * into v_store from public.storefront_profiles p where p.slug=p_slug and p.is_published=true for share; if not found then raise exception 'Storefront unavailable.'; end if;
  insert into public.storefront_orders(organization_id,storefront_slug,buyer_name,buyer_contact,currency_code,subtotal_paise) values(v_store.organization_id,v_store.slug,trim(p_buyer_name),trim(p_buyer_contact),'INR',0) returning id into v_order_id;

@@ -27,6 +27,7 @@ assert.equal(canTransitionOrderStatus("received","accepted"),true);assert.equal(
 assert.equal(canTransitionOrderStatus("received","fulfilled"),false);assert.equal(canTransitionOrderStatus("fulfilled","cancelled"),false);assert.equal(canTransitionOrderStatus("cancelled","accepted"),false);
 
 assert.ok(sql.includes("manage_organization_member"));
+assert.ok(sql.includes("coalesce(e->>'quantity','') !~ '^[1-9][0-9]?') then"));
 assert.ok(sql.includes("Only an organization owner may manage membership."));
 assert.ok(sql.includes("if v_target_role='owner' then"));
 assert.ok(sql.includes("grant execute on function public.manage_organization_member"));
