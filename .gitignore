@@ -12,3 +12,4 @@ coverage
 .DS_Store
 
 /public/wllama/wllama.wasm
+/public/onnx/runtime/

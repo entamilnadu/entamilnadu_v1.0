@@ -12,10 +12,11 @@ export async function prepareApprovedWasm(owner:string,manifest:ApprovedModel,ap
  if(signal.aborted)throw Error("WASM preparation cancelled");
  const entries=readApprovedModels(approved);
  const entry=entries.find(m=>sameApprovedArtifact(m,manifest));
- if(!entry||entry.format!=="wasm-abi-v1"||entry.runtime!=="wasm")throw Error("Model not approved for WASM execution");
+ if(!entry||!["wasm-abi-v1","onnx-byte-v1"].includes(entry.format)||entry.runtime!=="wasm")throw Error("Model not approved for WASM execution");
+ const onnx=entry.format==="onnx-byte-v1";
  const bytes=await (options.bytesReader??createBrowserModelRuntime(owner,entries)).readVerified(entry);
  if(signal.aborted)throw Error("WASM preparation cancelled");
- const worker=(options.workerFactory??createWorker)();
+ const worker=options.workerFactory?.()??(onnx?new Worker("/onnx/decoder.worker.mjs",{type:"module"}):createWorker());
  let closed=false,serial=0;
  const pending=new Map<number,{resolve:(s:string)=>void;reject:(e:Error)=>void;timer:ReturnType<typeof setTimeout>;requestSignal?:AbortSignal;abort?:()=>void}>();
  function close(){
@@ -55,10 +56,12 @@ export async function prepareApprovedWasm(owner:string,manifest:ApprovedModel,ap
    }
   });
  }
- try{await ask("init",bytes);}catch(e){close();throw e;}
+ try{if(await ask("init",bytes)!=="ready")throw Error("Invalid runtime handshake");}catch(e){close();throw e;}
  if(signal.aborted){close();throw Error("WASM preparation cancelled");}
  return {isOpen:()=>!closed,close,async run(text,requestSignal){
-  if(!text.trim()||new TextEncoder().encode(text).length>2048)throw Error("WASM prompt must be 1–2048 bytes");
+  const limit=onnx?512:2048;
+  if(!text.trim()||new TextEncoder().encode(text).length>limit)throw Error("Prompt must be 1–"+limit+" UTF-8 bytes");
+  if(pending.size)throw Error("Runner busy");
   const result=await ask("run",text,requestSignal);
   if(result.length>8192){close();throw Error("WASM response too large");}
   return result;

@@ -422,3 +422,11 @@ B01.08 and B04.09–14 advanced as a group, no ID closed. Model Manager now list
 All four CI jobs passed at ac56bd9. Local AI Engine, Chrome Model Manager, GGUF, native, Cloud, WASM, feature policy, strict TypeScript and Next production build (576 pages) passed. Browser coverage includes actual cross-tab lock contention, revocation during install, reapproval before cleanup, another account's cache, corrupt GGUF rejection and selective removal using Wllama storage. No real model generation or provider acceptance claimed. New CI pending.
 
 Next focus on approved model execution and ONNX support with explicit tokenizer and manifest contracts. Do not treat arbitrary artifacts as executable. Live provider and device acceptance and W06 signed Shared remain open.
+
+## 2026-12-15 — W02 approved ONNX execution
+
+B01.08, B04.01–02 and B04.09–14 advanced as a group. No IDs closed. Model Manager uses the existing approval, verified cache, local routing and cancellation paths for a versioned UTF-8 byte decoder. The WASM, ONNX and GGUF execution checks now require matching account identity and the external WASM gate on the server. Generic artifacts remain inert. See BROWSER-MODEL-MANAGER.md for tensor requirements, bounds and upgrade order.
+
+Base 8819c6a CI passed. Local AI Engine, WASM ABI, native, Cloud, GGUF, feature policy, Chrome Model Manager, Chrome ONNX and TypeScript passed. The real ONNX Runtime Web worker generated Tamil text from a deterministic test graph. Tests cover denied execution, account mismatch, byte limits, cancellation, malformed graphs, invalid UTF-8, missing EOS and revocation before publication. Embedded PostgreSQL passed fresh schema and repeated migration checks. Next built 576 pages. Local production HTTP smoke returned 200 and correct MIME types for the worker and all three runtime files. New CI pending.
+
+No deployment, gate change, production model approval or live migration. Real trained-model quality, device resource acceptance and live Supabase checks remain open. Existing databases need reviewed manual model-catalogue-onnx.sql after the GGUF migration. Next prioritize approved trained-model compatibility and device acceptance, then independent W03–W04 work. Shared still requires W06.

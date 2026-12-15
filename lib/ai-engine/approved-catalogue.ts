@@ -22,9 +22,13 @@ export const approvedModelSchema=z.object({
  bytes:z.number().int().positive().safe().max(MAX_GGUF_MODEL_BYTES),
  sha256:z.string().regex(/^[a-f0-9]{64}$/i),
  label:z.string().min(1).max(120),
- format:z.enum(["artifact","wasm-abi-v1","gguf"]).default("artifact"),
+ format:z.enum(["artifact","wasm-abi-v1","gguf","onnx-byte-v1"]).default("artifact"),
  url:z.string().max(2048).refine(allowedModelUrl,"Use an immutable approved HTTPS Hugging Face URL")
 }).strict()
+ .refine(m=>m.format!=="onnx-byte-v1"||(
+  m.runtime==="wasm"&&m.bytes<=MAX_BROWSER_MODEL_BYTES&&
+  new URL(m.url).pathname.endsWith(".onnx")&&new URL(m.url).pathname.split("/")[4]===m.revision
+ ),"ONNX requires a single .onnx model pinned to its source revision")
  .refine(m=>m.format==="gguf"
   ?m.runtime==="wasm"&&m.bytes<=MAX_GGUF_MODEL_BYTES&&new URL(m.url).pathname.toLowerCase().endsWith(".gguf")&&new URL(m.url).pathname.split("/")[4]===m.revision&&!/-[0-9]{5}-of-[0-9]{5}\.gguf$/i.test(new URL(m.url).pathname)
   :m.bytes<=MAX_BROWSER_MODEL_BYTES,"GGUF requires one immutable pinned .gguf file; other artifacts remain capped at 64 MiB")

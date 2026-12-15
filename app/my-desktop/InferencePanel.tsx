@@ -20,7 +20,9 @@ export default function InferencePanel({owner,language,mode,enabled,runners}:{
  const policy:RoutingContext={mode,sensitivity:"private",offlineReady:!!runner,
   sharedApproved:false,cloudApproved:enabled,consentNetwork:cloud&&consent};
  const route=decideRoute(policy);
- const valid=!!route.mode&&!!input.trim()&&input.length<=limit&&!busy;
+ const byteCount=runner?.byteLimit?new TextEncoder().encode(input).length:0;
+ const oversized=!!runner?.byteLimit&&byteCount>runner.byteLimit;
+ const valid=!!route.mode&&!!input.trim()&&input.length<=limit&&!oversized&&!busy;
  function cancel(){
   active.current?.abort();active.current=null;
   setBusy(false);setAnswer("");setConsent(false);
@@ -93,9 +95,10 @@ export default function InferencePanel({owner,language,mode,enabled,runners}:{
     </select>
    </label>}
    <label className="block">{tr("கேள்வி","Prompt")}
-    <textarea className="block w-full rounded border p-2" rows={4} maxLength={limit} disabled={busy} value={input}
+    <textarea className="block w-full rounded border p-2" rows={4} maxLength={limit} disabled={busy} value={input} aria-invalid={oversized}
      onChange={e=>{setInput(e.target.value);setConsent(false);setAnswer("");setError("");}}/>
    </label>
+   {runner?.byteLimit&&<p className="text-xs" role={oversized?"alert":undefined}>{byteCount}/{runner.byteLimit} UTF-8 {tr("பைட்டுகள்","bytes")} {oversized&&tr("கேள்வியைச் சுருக்கவும்.","Shorten the prompt.")}</p>}
    {cloud&&<label className="block"><input type="checkbox" checked={consent} disabled={busy||!input.trim()}
     onChange={e=>setConsent(e.target.checked)}/> {tr("இந்தக் கேள்வியை வெளிப்புற AI நிறுவனத்திற்கு அனுப்ப ஒப்புக்கொள்கிறேன்.","I consent to sending this prompt to an external AI provider.")}</label>}
    <button className="rounded border p-2" disabled={!valid} onClick={()=>void run()}>{cloud?tr("ஒப்புதலுடன் அனுப்பு","Send with consent"):tr("உள்ளகமாக இயக்கு","Run locally")}</button>

@@ -24,11 +24,11 @@ export default function ExternalWasmPanel({owner,language,manifest,mode,onReadyC
  },[owner,manifest.id,manifest.revision]);
  useEffect(()=>{if(mode==="Cloud"||mode==="Shared")dispose();},[mode]);
  async function currentApproval(signal:AbortSignal):Promise<ApprovedModel[]>{
-  const response=await fetch("/api/ai/models",{cache:"no-store",credentials:"same-origin",signal});
+  const response=await fetch("/api/ai/models?purpose=execute",{cache:"no-store",credentials:"same-origin",redirect:"error",headers:{"X-Desktop-Account":owner},signal});
   if(!response.ok)throw Error("Model approval unavailable");
   const current=readApprovedModels((await response.json()).models);
   const matched=current.find(m=>sameApprovedArtifact(m,manifest));
-  if(!matched||matched.format!=="wasm-abi-v1")throw Error("Model approval revoked");
+  if(!matched||!["wasm-abi-v1","onnx-byte-v1"].includes(matched.format))throw Error("Model approval revoked");
   return current;
  }
  async function prepare(){
@@ -45,7 +45,7 @@ export default function ExternalWasmPanel({owner,language,manifest,mode,onReadyC
    await currentApproval(control.signal);
    if(!live.current||control.signal.aborted||task!==generation.current){runner.close();return;}
    session.current=runner;setReady(true);onReadyChange({
-    label:manifest.label+" (WASM)",limit:2048,
+    label:manifest.label+(onnx?" (ONNX)":" (WASM)"),limit:onnx?512:2048,byteLimit:onnx?512:2048,
     async run(input,signal){
      const check=async()=>{
       await currentApproval(signal);
@@ -56,15 +56,25 @@ export default function ExternalWasmPanel({owner,language,manifest,mode,onReadyC
       const result=await runner.run(input,signal);
       await check();
       return result;
-     }catch(error){if(session.current===runner)dispose();throw error;}
+     }catch(error){
+      if(session.current===runner){
+       dispose();
+       if(!signal.aborted)setError(tr("அனுமதி அல்லது பதில் சரிபார்க்கப்படவில்லை. இயக்கி நிறுத்தப்பட்டது.","Approval or output validation failed. The runner was unloaded."));
+      }
+      throw error;
+     }
     }
    });
-  }catch(e){if(live.current&&task===generation.current){dispose();setError(e instanceof Error?e.message:"Offline WASM unavailable");}}
+  }catch{if(live.current&&task===generation.current){
+   dispose();
+   setError(tr("மாதிரியைத் தொடங்க முடியவில்லை. அனுமதி, கோப்பு மற்றும் உலாவி ஆதரவைச் சரிபார்க்கவும்.","Could not start the model. Check approval, file compatibility and browser support."));
+  }}
   finally{if(live.current&&task===generation.current)setBusy(false);}
  }
- return <section className="space-y-3 rounded border p-3" aria-label={tr("WASM இயக்கி","WASM runner")}>
+ const onnx=manifest.format==="onnx-byte-v1";
+ return <section className="space-y-3 rounded border p-3" aria-label={onnx?tr("ONNX இயக்கி","ONNX runner"):tr("WASM இயக்கி","WASM runner")}>
   <h3 className="font-semibold">{tr("உள்ளக WASM இயக்கி","Offline WASM runner")}: {manifest.label}</h3>
-  <p className="text-xs">{tr("இது wasm-abi-v1 சோதனை இயக்கி; ONNX/GGUF மொழிமாதிரி இல்லை. உரைகள் சேமிக்கப்படவோ எங்கள் சேவையகத்திற்கு அனுப்பப்படவோ மாட்டாது.","Experimental wasm-abi-v1 text ABI only—not a general ONNX/GGUF/LLM engine. Prompt and output remain ephemeral and are never sent to our server.")}</p>
+  <p className="text-xs">{onnx?tr("ONNX உள்ளக இயக்கம். கேள்விக்கு 512 UTF-8 பைட்டுகள் வரை. ஒவ்வொரு முறையும் மாதிரி அனுமதி சரிபார்க்கப்படும்.","Local ONNX byte decoder. Prompts stay on this device. Each run requires online approval checks."):tr("உள்ளக WASM சோதனை இயக்கி.","Experimental wasm-abi-v1 text runner.")}</p>
   <div className="flex flex-wrap gap-2">{!ready?<button type="button" disabled={busy||mode==="Cloud"||mode==="Shared"} onClick={()=>void prepare()} className="rounded border p-2">{tr("சரிபார்த்து துவக்கு","Verify and start")}</button>:<button type="button" onClick={dispose} className="rounded border p-2">{tr("நிறுத்து","Unload")}</button>}
    <button type="button" onClick={onClose} className="rounded border p-2">{tr("மூடு","Close")}</button></div>
   {error&&<p role="alert" className="text-sm">{error}</p>}

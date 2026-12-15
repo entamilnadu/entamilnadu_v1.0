@@ -29,12 +29,13 @@
     "test:desktop-identity": "tsx scripts/test-desktop-identity.ts && pnpm test:chat-account-isolation",
     "test:chat-account-isolation": "tsx scripts/test-chat-account-isolation.ts",
     "test:ai-cloud": "tsx scripts/test-ai-cloud.ts",
-    "postinstall": "node scripts/copy-wllama-assets.cjs",
+    "postinstall": "node scripts/copy-wllama-assets.cjs && node scripts/copy-onnx-assets.cjs",
     "test:ai-gguf": "tsx scripts/test-ai-gguf.ts",
     "test:my-connect": "tsx scripts/test-my-connect.ts",
     "test:private-mcp": "tsx scripts/test-private-mcp-consent.ts",
     "test:tamizhagam": "tsx scripts/test-en-tamizhagam.ts",
     "test:storefront-postgres": "bash scripts/test-storefront-postgres.sh",
+    "test:ai-onnx": "node scripts/test-ai-onnx.mjs",
     "test:ai-browser": "node scripts/test-ai-browser.mjs"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^0.454.0",
     "next": "15.5.18",
+    "onnxruntime-web": "1.23.2",
     "react": "^19",
     "react-dom": "^19",
     "tailwind-merge": "^2.5.5",

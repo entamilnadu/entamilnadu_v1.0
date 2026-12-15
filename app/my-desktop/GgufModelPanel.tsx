@@ -41,7 +41,7 @@ export default function GgufModelPanel({models,device,owner,language,mode,onRead
  },[onReadyChange]);
 
  async function checkApproval(manifest:ApprovedModel,signal:AbortSignal){
-  const response=await fetch("/api/ai/models",{cache:"no-store",credentials:"same-origin",signal});
+  const response=await fetch("/api/ai/models?purpose=execute",{headers:{"X-Desktop-Account":owner},redirect:"error",cache:"no-store",credentials:"same-origin",signal});
   if(!response.ok)throw Error("Approved model catalogue could not be revalidated");
   const payload:unknown=await response.json();
   if(!payload||typeof payload!=="object"||!("models" in payload))throw Error("Malformed model catalogue");
