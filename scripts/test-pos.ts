@@ -234,7 +234,7 @@ const reconcileCatalogItem="123e4567-e89b-42d3-a456-426614174001";
 const reconcileOrderId="123e4567-e89b-42d3-a456-426614174002";
 const reconcileProductLine="123e4567-e89b-42d3-a456-426614174003";
 const reconcileServiceLine="123e4567-e89b-42d3-a456-426614174004";
-const reconcileBusiness=setStorefrontInventoryMapping(mappingStock,mappingItem,"rice");
+const reconcileBusiness=setStorefrontInventoryMapping(mappingSold,mappingItem,"rice");
 const reconcileMapped=setStorefrontInventoryMapping(reconcileBusiness,reconcileCatalogItem,"rice");
 const fulfilledOrder={id:reconcileOrderId,buyer_name:"Online Buyer",subtotal_paise:250,order_status:"fulfilled",payment_status:"unpaid",storefront_order_items:[
  {id:reconcileProductLine,catalog_item_id:mappingItem,item_name:"Rice",item_type:"product" as const,quantity:2,line_total_paise:200},
