@@ -1,7 +1,7 @@
 # நம்ம கடை — Release validation
 
 ## Automated baseline
-GitHub Actions run 49100984392 completed successfully: dependency installation, calendar tests, shop regression tests, simulated IndexedDB storage tests, catalogue validation, feature policy tests, TypeScript and production build. Previous run 49100911828 also passed.
+Latest relevant GitHub Actions evidence: run [49453865056](https://github.com/1topstarai/entamilnadu/actions/runs/49453865056) passed the build, TNACC agent tests and storefront PostgreSQL tests. Run [49455207053](https://github.com/1topstarai/entamilnadu/actions/runs/49455207053) also passed after subsequent My Connect changes. These runs do not establish real-browser acceptance or production migration application.
 
 ## Release acceptance (pending)
 - Real browser desktop and mobile: setup, unlock, recovery, idle lock, refresh and multi-tab conflicts.
@@ -21,4 +21,6 @@ Keep `ourShop` and `one2Storefront` false until their respective acceptance crit
 - Configure `SUPABASE_SERVICE_ROLE_KEY` and Upstash Redis REST credentials. Without both, public order intake intentionally returns unavailable; it fails closed if durable rate limiting is unavailable.
 - Enable `one2Storefront` only through the Super Admin feature endpoint after `myDesktop`, `login`, `instantApps` and `ourShop` are approved. It is default OFF.
 - Browser-test public catalog/order request and seller inbox with separate owner/member accounts; verify tenant isolation, manager-only status changes, immutable status events and that payment remains `unpaid`.
-- Verify catalog-to-private-stock reconciliation, payment-provider webhooks, refund workflow, buyer tracking and storefront slug entitlement separately before merchant production. None is implemented by this batch.
+- A bounded private crosswalk now lets a seller map active storefront catalog items to private Shop products. The seller can manually post a fulfilled, still-unpaid order to the private ledger using a seller-selected posting date. Product quantities deduct stock once; service lines do not. The posting remains a zero-paid credit sale and does not assert payment receipt. Deterministic IDs and full-content/date checks make retries idempotent and reject conflicting or partial records. This is manual reconciliation, not automatic stock reservation, live synchronization or payment settlement.
+- Keep `one2Storefront` default OFF. Before enabling, review and manually apply `supabase/storefront-orders.sql` in the intended project; verify trigger/backfill, grants, RLS and the service-role RPC with separate accounts. Configure `SUPABASE_SERVICE_ROLE_KEY` and Upstash Redis REST credentials, then perform buyer/seller browser acceptance and operational monitoring.
+- Payment-provider webhooks, verified settlement, refunds, buyer tracking/delivery/enquiry, paid slug entitlements and statutory GST issuance remain unimplemented or unverified. Do not enable for merchant production on the basis of source-level tests alone.
