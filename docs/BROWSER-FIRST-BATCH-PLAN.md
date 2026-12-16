@@ -587,3 +587,7 @@ Advanced W05 B03.05–09. Added an offline physical-count workflow inside accoun
 ## 2026-12-17 — W05 stocktake variance investigation history
 
 Advanced W05 B03.05–09. Nonzero physical stocktake snapshots now accept private append-only investigation/review notes. Latest status follows event time, identical retries are idempotent, invalid/balanced references are rejected, and unsaved notes block Desktop close/navigation. Chrome real-IndexedDB and unit regressions passed for encrypted persistence, lock/unlock, privacy and ledger immutability. TypeScript and the 576-page production build passed. External font fetches logged DNS failures but did not fail the build. Fresh CI is pending.
+
+## 2026-12-17 — W04 spreadsheet formula-safe exports
+
+Advanced W04 B02.04. CSV export now quotes all cells and neutralizes formula-leading values across controls, whitespace and BOM in both CSV utility exports and Excel-to-CSV. CSV-to-XLSX import keeps formula-like source values as text. Unit and Chrome browser regression passed for CSV sorting/download, both Excel conversion directions, Tamil values, quote/comma escaping, formula-leading cells and offline privacy (no external requests). Standalone TypeScript and production build passed (576 pages); build logged remote-font DNS failures without failing. Broader tool audit and external device/format acceptance remain open.
