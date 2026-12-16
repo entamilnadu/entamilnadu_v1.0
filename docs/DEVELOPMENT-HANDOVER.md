@@ -990,3 +990,11 @@ W05 B03.05/B03.12 advanced. Cashiers can enter individual note and coin counts o
 CI for d096f33 passed. Local POS, account Shop, Connect browser and TypeScript passed. Chrome and Edge passed the offline two-tab POS workflow with real IndexedDB, including invalid tally rejection, late sale review, one identical concurrent close, vault re-unlock, reopened denominations and report download. Physical cashier-device acceptance remains open.
 
 The local production build passed with 576 pages.
+
+### 2026-12-16 · Private POS business-date variance review
+
+W05 B03.05/B03.12 advanced. An inclusive business-date range defaults to seven dates ending today in Asia/Kolkata. The review uses the latest appended encrypted close per date, so a correction supersedes the earlier result for reporting while preserving both records. It shows shortage, overage and net paise totals, balanced and missing date counts, and links to the saved close. Exact integer aggregation preserves fractional rupee display. The optional unencrypted CSV requires confirmation and contains only the selected daily figures and revision counts. The review makes no ledger changes and is available offline.
+
+CI for f2ce4fd passed. Local POS and TypeScript passed. Chrome and Edge passed the real IndexedDB POS regression for date filters, corrected dates, gaps, reopen and downloaded CSV. The first Chrome attempt hit an ambiguous selector for the missing-date count. The scoped selector passed on both browsers. The Connect browser regression also passed. Physical device acceptance remains open.
+
+The local production build passed with 576 pages.

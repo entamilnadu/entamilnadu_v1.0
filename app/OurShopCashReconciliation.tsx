@@ -1,4 +1,5 @@
 "use client";
+import OurShopCashVariance from "./OurShopCashVariance";
 import {useRef,useState} from "react";
 import {CASH_DENOMINATIONS,MAX_NOTES_PER_DENOMINATION,countCashDenominations} from "@/lib/our-shop/cash-denominations";
 import type {Business} from "@/lib/our-shop/business";
@@ -21,6 +22,7 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
  const tallyInvalid=tallyEntries.some(({quantity})=>!/^\d{1,6}$/.test(quantity)||Number(quantity)>MAX_NOTES_PER_DENOMINATION);
  const tally=countMode==="tally"&&!tallyInvalid&&tallyEntries.length?countCashDenominations(
   tallyEntries.filter(row=>Number(row.quantity)>0).map(row=>({...row,quantity:Number(row.quantity)}))):null;
+ const archivePanel=useRef<HTMLDivElement>(null);
  const saveInFlight=useRef(false);
  const [historyId,setHistoryId]=useState("");
  const archived=(business.cashClosures??[]).find(row=>row.id===historyId);
@@ -54,6 +56,10 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
   }
   catch{setSaveError(tr("முடிப்பு வரலாற்றைச் சேமிக்க முடியவில்லை. கடையை மீண்டும் திறந்து முயற்சிக்கவும்.","Could not save close history. Reopen the Shop and retry."));}
   finally{saveInFlight.current=false;setSaving(false);}
+ }
+ function openClose(id:string){
+  setHistoryId(id);setResult(null);setSavedId("");setSaveError("");setError("");
+  requestAnimationFrame(()=>archivePanel.current?.focus());
  }
  function exportResult(report:CashReconciliation){
   if(!window.confirm(tr("இந்த முடிப்பு அறிக்கை மறையாக்கம் செய்யப்படாது. பதிவிறக்கவா?","This close-out report is unencrypted. Download?")))return;
@@ -93,7 +99,7 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
   </fieldset>}
   <button type="button" className="rounded border px-3 py-2 text-sm" disabled={!canCalculate||saving} onClick={calculate}>{tr("ரொக்கத்தை ஒப்பிடு","Reconcile cash")}</button>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-  {shown&&<div className="space-y-2 rounded border p-3 text-sm" aria-live="polite">
+  {shown&&<div ref={archivePanel} tabIndex={-1} className="space-y-2 rounded border p-3 text-sm" aria-live="polite">
    <div className="grid grid-cols-2 gap-2">
     <p>{tr("தொடக்க ரொக்கம்","Opening")}: <strong>{fmt(shown.openingPaise)}</strong></p>
     <p>{tr("நிகர ரொக்க இயக்கம்","Net movement")}: <strong>{fmt(shown.cashMovementPaise)}</strong></p>
@@ -132,6 +138,7 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
    {saveError&&<p role="alert" className="text-sm text-red-700">{saveError}</p>}
    <button type="button" className="rounded border px-3 py-2" disabled={!archived&&stale} onClick={()=>exportResult(shown)}>{tr("முடிப்பு அறிக்கையைப் பதிவிறக்கு","Download close-out report")}</button>
   </div>}
-  {(business.cashClosures??[]).length>0&&<section className="space-y-2 border-t pt-3"><h5 className="text-sm font-semibold">{tr("சேமித்த முடிப்பு வரலாறு","Saved close history")}</h5><ul className="space-y-2 text-xs">{[...(business.cashClosures??[])].slice(-10).reverse().map(row=><li key={row.id} className="flex flex-wrap justify-between gap-2"><button type="button" disabled={saving} onClick={()=>{setHistoryId(row.id);setResult(null);setSavedId("");setSaveError("");setError("");}}>{tr("முடிப்பைப் பார்","View close")} · {row.date} · {tr("எண்ணிய ரொக்கம்","Counted")}: {fmt(row.countedPaise)}</button><strong>{tr("வேறுபாடு","Variance")}: {fmt(row.variancePaise)}</strong></li>)}</ul><p className="text-xs">{tr("இந்த வரலாறு கடையின் மறையாக்கப்பட்ட காப்புநகலுடன் சேர்க்கப்படும்.","History is included in the encrypted Shop backup.")}</p></section>}
+  {(business.cashClosures??[]).length>0&&<section className="space-y-2 border-t pt-3"><h5 className="text-sm font-semibold">{tr("சேமித்த முடிப்பு வரலாறு","Saved close history")}</h5><ul className="space-y-2 text-xs">{[...(business.cashClosures??[])].slice(-10).reverse().map(row=><li key={row.id} className="flex flex-wrap justify-between gap-2"><button type="button" disabled={saving} onClick={()=>openClose(row.id)}>{tr("முடிப்பைப் பார்","View close")} · {row.date} · {tr("எண்ணிய ரொக்கம்","Counted")}: {fmt(row.countedPaise)}</button><strong>{tr("வேறுபாடு","Variance")}: {fmt(row.variancePaise)}</strong></li>)}</ul><p className="text-xs">{tr("இந்த வரலாறு கடையின் மறையாக்கப்பட்ட காப்புநகலுடன் சேர்க்கப்படும்.","History is included in the encrypted Shop backup.")}</p></section>}
+  <OurShopCashVariance history={business.cashClosures??[]} today={today} language={language} disabled={saving} openClose={openClose}/>
  </details>;
 }

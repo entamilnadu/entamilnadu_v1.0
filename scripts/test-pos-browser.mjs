@@ -113,8 +113,45 @@ try{
  const chunks=[];
  for await(const chunk of stream)chunks.push(chunk);
  assert.match(Buffer.concat(chunks).toString("utf8"),/Denomination tally\r?\n₹100\.00 × 1 = ₹100\.00/);
+ const closePanel=cashierA.locator("details").filter({has:cashierA.getByText("Cash drawer close-out",{exact:true})});
+ const prior=new Date(Date.parse(date)-2*86400000).toISOString().slice(0,10);
+ async function recordManual(businessDate,amount){
+  await closePanel.getByLabel("Date",{exact:true}).fill(businessDate);
+  await cashierA.getByLabel("Opening float ₹").fill("100");
+  await cashierA.getByLabel("Counted cash ₹").fill(amount);
+  await button(cashierA,"Reconcile cash").click();
+  await button(cashierA,"Save encrypted close record").click();
+  await button(cashierA,"Close saved").waitFor();
+ }
+ await recordManual(date,"120");
+ await recordManual(prior,"110");
+ await cashierA.getByText("Cash variance by business date",{exact:true}).click();
+ const variancePanel=cashierA.getByText("Cash variance by business date",{exact:true}).locator("..");
+ await variancePanel.getByLabel("From business date",{exact:true}).fill(prior);
+ await variancePanel.getByLabel("To business date",{exact:true}).fill(date);
+ assert.equal(await variancePanel.getByRole("row").count(),3);
+ await variancePanel.getByText("₹5.00 · 1 day",{exact:true}).waitFor();
+ await variancePanel.getByText("₹10.00 · 1 day",{exact:true}).waitFor();
+ assert.equal(await variancePanel.getByText("Dates without a close",{exact:true}).locator("..").locator("dd").textContent(),"1");
+ const csvReady=cashierA.waitForEvent("download");
+ cashierA.once("dialog",dialog=>dialog.accept());
+ await button(variancePanel,"Download variance CSV").click();
+ const csv=await csvReady;
+ const csvChunks=[];
+ for await(const chunk of await csv.createReadStream())csvChunks.push(chunk);
+ assert.deepEqual(Buffer.concat(csvChunks).toString("utf8").trim().split(/\r?\n/),[
+  "business_date,expected_paise,counted_paise,variance_paise,saved_closes",
+  date+",12500,12000,-500,2",prior+",10000,11000,1000,1"
+ ]);
+ await button(variancePanel,date).click();
+ await cashierA.getByText(/Saved close ·/).waitFor();
+ assert.equal((await inspect()).business.cashClosures.length,3);
+ await variancePanel.getByLabel("From business date",{exact:true}).fill(date);
+ await variancePanel.getByLabel("To business date",{exact:true}).fill(prior);
+ await variancePanel.getByText("Choose valid dates in chronological order.").waitFor();
+ assert.equal(await button(variancePanel,"Download variance CSV").count(),0);
  assert.doesNotMatch(JSON.stringify(snapshot),/Offline POS fixture|expectedPaise|initial-stock/);
  assert.deepEqual(unexpected,[]);
  assert.deepEqual(errors,[]);
- console.log("Offline POS: real IndexedDB denomination tally, report download, cross-tab sale, stale review, concurrent close deduplication and account isolation passed");
+ console.log("Offline POS: real IndexedDB denomination tally, report download, date-range variance, cross-tab sale, stale review, concurrent close deduplication and account isolation passed");
 }finally{await browser.close();}

@@ -8,6 +8,7 @@ import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
 import {setStorefrontInventoryMapping,storefrontInventoryStatus,validateStorefrontInventoryMappings} from "../lib/our-shop/storefront-inventory";
 import {reconcileFulfilledStorefrontOrder} from "../lib/our-shop/storefront-reconciliation";
 import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
+import {cashVarianceCsv,firstVarianceDate,formatCashVariance,reviewCashVariance} from "../lib/our-shop/cash-variance-review";
 import {countCashDenominations} from "../lib/our-shop/cash-denominations";
 import {calculateCashReconciliation,findMatchingCashClosure,compareCashClosure,parseRupeesToPaise,cashReconciliationText,recordCashClosure,validateCashClosures} from "../lib/our-shop/cash-reconciliation";
 import {recordBill} from "../lib/our-shop/billing";
@@ -276,6 +277,28 @@ async function main(){
  const storedTally=await tallyStore.createShop(keys.envelope,keys.key,talliedBusiness);
  assert.equal((await tallyStore.exportBackup(storedTally).text()).includes("denominationPaise"),false);
  assert.deepEqual(await tallyStore.loadShop(storedTally,keys.key),JSON.parse(JSON.stringify(talliedBusiness)));
+ const varianceSeed=closedBusiness.cashClosures![0];
+ const varianceRows=[
+  {...varianceSeed,date:"2026-12-12",countedPaise:34030,variancePaise:30},
+  {...varianceSeed,date:"2026-12-13",countedPaise:34020,variancePaise:20},
+  {...varianceSeed,date:"2026-12-14",countedPaise:34000,variancePaise:0},
+  {...varianceSeed,date:"2026-12-12",createdAt:"2026-12-12T00:00:00.000Z",countedPaise:33950,variancePaise:-50},
+  {...varianceSeed,date:"2026-12-16",countedPaise:34090,variancePaise:90}
+ ];
+ const varianceReview=reviewCashVariance(varianceRows,"2026-12-12","2026-12-15");
+ assert.deepEqual(varianceReview.rows.map(row=>[row.close.date,row.close.variancePaise,row.closeCount]),[
+  ["2026-12-14",0,1],["2026-12-13",20,1],["2026-12-12",-50,2]
+ ]);
+ assert.deepEqual([varianceReview.shortagePaise,varianceReview.overagePaise,varianceReview.netPaise],[50n,20n,-30n]);
+ assert.deepEqual([varianceReview.shortageDays,varianceReview.overageDays,varianceReview.balancedDays,varianceReview.missingDays],[1,1,1,1]);
+ assert.equal(formatCashVariance(varianceReview.netPaise),"-₹0.30");
+ assert.equal(formatCashVariance(90071992547409923n),"₹90,07,19,92,54,74,099.23");
+ assert.equal(firstVarianceDate("2026-01-02"),"2025-12-27");
+ assert.equal(reviewCashVariance([],"2024-02-28","2024-03-01").missingDays,3);
+ assert.throws(()=>reviewCashVariance(varianceRows,"2026-02-30","2026-12-16"),/Invalid business date/);
+ assert.throws(()=>reviewCashVariance(varianceRows,"2026-12-16","2026-12-15"),/after end/);
+ assert.match(cashVarianceCsv(varianceReview.rows),/2026-12-12,34000,33950,-50,2/);
+ assert.doesNotMatch(cashVarianceCsv(varianceReview.rows),/2026-12-16|cashCount|buyer/);
  const closeStored=await accountA.saveShop(savedReturn,keys.key,closedBusiness);
  assert.deepEqual(await accountA.loadShop(closeStored,keys.key),JSON.parse(JSON.stringify(closedBusiness)),"Close history persists inside encrypted account storage");
  const closeBackup=accountA.exportBackup(closeStored);

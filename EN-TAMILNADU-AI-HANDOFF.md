@@ -71,3 +71,7 @@ Private close-out now records cash, UPI and bank inflows and outflows in encrypt
 ### Latest POS operational continuation
 
 Private POS now has encrypted denomination tally evidence and reopens it in close history and export. The same-browser offline regression covers tally entry, stale ledger refresh, concurrent submission and report download. The next operational work is physical cashier-device acceptance and reviewing recurring variance over a business-date range.
+
+### Latest POS variance continuation
+
+The encrypted close history now supports an inclusive business-date variance review and an explicitly confirmed CSV. It uses the latest saved close per date and keeps missing dates separate from balanced dates. Continue with physical cashier-device acceptance and operational reporting gaps from W05. See the latest handover and npm run test:pos-browser for evidence.
