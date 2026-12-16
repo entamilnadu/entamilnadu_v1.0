@@ -9,9 +9,10 @@ import {type LocalRunner,type EngineMode} from "@/lib/ai-engine/route-policy";
 import NativeOfflinePanel from "./NativeOfflinePanel";
 import ExternalWasmPanel from "./ExternalWasmPanel";
 import GgufModelPanel from "./GgufModelPanel";
+import type {InferenceDocumentAccess} from "./InferencePanel";
 import InferencePanel from "./InferencePanel";
 
-export default function ModelManager({owner,language,browserNativeEnabled,externalWasmEnabled,cloudEnabled}:{owner:string;language:"ta"|"en";browserNativeEnabled:boolean;externalWasmEnabled:boolean;cloudEnabled:boolean}){
+export default function ModelManager({owner,language,browserNativeEnabled,externalWasmEnabled,cloudEnabled,documentAccess}:{owner:string;language:"ta"|"en";browserNativeEnabled:boolean;externalWasmEnabled:boolean;cloudEnabled:boolean;documentAccess?:InferenceDocumentAccess}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [entries,setEntries]=useState<ApprovedModel[]>([]);
  const [device,setDevice]=useState<DeviceCapabilities|null>(null);
@@ -159,7 +160,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   <label className="block">{tr("இயக்க முறை","Routing mode")} <select value={mode} onChange={e=>setMode(e.target.value as EngineMode)} className="border rounded p-2">{(["AUTO","Offline","Shared","Cloud"] as const).map(m=><option key={m} value={m}>{m}</option>)}</select></label>
   <p className="text-xs">{tr("GGUF மொழி மாதிரிகள் Wllama WASM மூலம் உள்ளகமாக இயங்கும்; wasm-abi-v1 தனி சோதனை ABI ஆகும். onnx-byte-v1 வடிவம் மட்டுமே ONNX இயக்கத்திற்கு ஏற்றது. Shared முடக்கப்பட்டுள்ளது; Cloud-க்கு தனி நிர்வாக அனுமதியும் ஒவ்வொரு கோரிக்கைக்கும் ஒப்புதலும் தேவை.","GGUF language models run locally through Wllama WASM; wasm-abi-v1 remains a separate experimental ABI. Only approved onnx-byte-v1 graphs support ONNX generation. Shared remains disabled; Cloud requires separate Super Admin approval and per-request consent.")}</p>
   <NativeOfflinePanel owner={owner} language={language} enabled={browserNativeEnabled} mode={mode} onReadyChange={setNativeReady}/>
-  <InferencePanel key={JSON.stringify([owner,mode,cloudEnabled])} owner={owner} runners={runners} language={language} enabled={cloudEnabled} mode={mode}/>
+  <InferencePanel key={JSON.stringify([owner,mode,cloudEnabled])} owner={owner} runners={runners} documentAccess={documentAccess} language={language} enabled={cloudEnabled} mode={mode}/>
   {externalWasmEnabled&&activeWasm&&entries.find(m=>idOf(m)===activeWasm&&lease.current.contains(m)&&(m.format==="wasm-abi-v1"||m.format==="onnx-byte-v1")&&status[activeWasm]?.status==="ready")&&<ExternalWasmPanel key={JSON.stringify(entries.find(m=>idOf(m)===activeWasm))} owner={owner} language={language} approved={entries} manifest={entries.find(m=>idOf(m)===activeWasm)!} mode={mode} onReadyChange={setWasmReady} onClose={()=>{setActiveWasm(null);setWasmReady(null);}}/>}
   {externalWasmEnabled&&ggufEntries.length>0&&<GgufModelPanel models={ggufEntries} device={device} owner={owner} language={language} mode={mode} onReadyChange={setGgufReady}/>}
   {!externalWasmEnabled&&ggufEntries.length>0&&<p className="text-xs">{tr("GGUF இயக்கத்தை சூப்பர் நிர்வாகி முடக்கியுள்ளார்.","GGUF inference is disabled by the Super Admin.")}</p>}

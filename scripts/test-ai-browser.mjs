@@ -9,17 +9,41 @@ const model={id:"test-model",revision:"r1",runtime:"wasm",label:"Fixture",bytes:
  sha256:createHash("sha256").update(bytes).digest("hex"),
  url:"https://huggingface.co/owner/model/resolve/"+"a".repeat(40)+"/weights.onnx"};
 const revision="a".repeat(40);
+const onnx={...model,id:"onnx-test",format:"onnx-byte-v1",revision,label:"ONNX fixture"};
 const gguf={...model,id:"gguf-test",revision,format:"gguf",label:"GGUF fixture",
  url:"https://huggingface.co/owner/model/resolve/"+revision+"/fixture.gguf"};
 const bundle=await build({
  stdin:{resolveDir:process.cwd(),loader:"jsx",contents:`
   import {createRoot} from "react-dom/client";
   import ModelManager from "./app/my-desktop/ModelManager";
+  import {VaultSession} from "./lib/desktop-vault/session";
+  import {accountDocumentStorage} from "./lib/tamil-docs/account-storage";
+  import {createPrivateMcpConsentSession} from "./lib/my-connect/private-mcp-consent";
   import {CacheManager} from "@wllama/wllama";
   window.fixtureCache=new CacheManager();
   const root=createRoot(document.body);
+  window.prepareDocuments=async owner=>{
+   const session=new VaultSession(owner);
+   const password="browser-test-password";
+   await (await session.prepareInitialization(password,{version:1})).commit(true);
+   await session.unlock(password);
+   const key=session.documentKey,epoch=session.accessEpoch,active=()=>session.isCurrentEpoch(epoch);
+   const store=accountDocumentStorage(owner,key,active);
+   await store.saveDocument({id:crypto.randomUUID(),title:"Source note",text:"தமிழ் source only",revision:0,updated:0},null);
+   window.access={session,key,epoch};
+   window.docs=()=>store.listDocuments();
+   window.lockDocuments=()=>session.lock();
+   window.reviewSavedWithMcp=async()=>{
+    const docs=await store.listDocuments();
+    const selection=docs.find(d=>d.title==="Reviewed output");
+    const broker=createPrivateMcpConsentSession({owner,vaultKey:key,session,epoch,
+     documents:[{id:selection.id,revision:selection.revision}],access:"tamil",confirmed:true});
+    try{return (await broker.callTool("documents.tamil_counts",{})).content[0].text;}
+    finally{broker.revoke();}
+   };
+  };
   window.mount=(owner,enabled)=>root.render(<ModelManager key={owner} owner={owner} language="en"
-    browserNativeEnabled={enabled} externalWasmEnabled={enabled} cloudEnabled={enabled}/>);
+    documentAccess={window.access} browserNativeEnabled={enabled} externalWasmEnabled={enabled} cloudEnabled={enabled}/>);
  `},
  bundle:true,write:false,jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},format:"esm"
 });
@@ -29,7 +53,7 @@ try{
  const page=await context.newPage();
  page.setDefaultTimeout(10000);
  const sends=[],errors=[];
- let downloads=0,approved=true,revokeOnDownload=false;
+ let downloads=0,approved=true,revokeOnDownload=false,onnxPhase=false,failApproval=0,executeChecks=0;
  page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",route=>{
   const req=route.request();
@@ -40,7 +64,14 @@ try{
   }
   switch(new URL(req.url()).pathname){
    case "/":return route.fulfill({contentType:"text/html",body:"<!doctype html><body></body>"});
-   case "/api/ai/models":return route.fulfill({json:{models:approved?[model,gguf]:[gguf]}});
+   case "/api/ai/models":{
+    if(onnxPhase){
+     if(new URL(req.url()).searchParams.get("purpose")==="execute"&&++executeChecks===failApproval)
+      return route.fulfill({json:{models:[]}});
+     return route.fulfill({json:{models:[onnx]}});
+    }
+    return route.fulfill({json:{models:approved?[model,gguf]:[gguf]}});
+   }
    case "/api/ai/infer":
     sends.push(req.postDataJSON());
     return route.fulfill({contentType:"text/event-stream",
@@ -179,6 +210,55 @@ try{
  await page.getByText("Cloud is disabled by the Super Admin.").waitFor();
  assert.equal(await prompt.count(),0);
  assert.equal(await page.getByText("stale output").count(),0);
+ onnxPhase=true;approved=true;
+ await page.evaluate(async id=>{
+  window.workers=[];
+  window.Worker=class extends EventTarget{
+   constructor(url){super();if(url!=="/onnx/decoder.worker.mjs")throw Error("Unexpected worker");workers.push(this);}
+   postMessage(message){
+    if(message.type==="run")this.prompt=message.prompt;
+    queueMicrotask(()=>this.dispatchEvent(new MessageEvent("message",{data:{
+     id:message.id,ok:true,result:message.type==="init"?"ready":"ஆய்வு "+message.prompt
+    }})));
+   }
+   terminate(){this.closed=true;}
+  };
+  await prepareDocuments(id);
+  mount(id,true);
+ },owner);
+ await button("Verify & install").click();
+ await button("Use offline ONNX").click();
+ executeChecks=0;failApproval=2;
+ await button("Verify and start").click();
+ await page.getByText(/Could not start the model/).waitFor();
+ assert.deepEqual(await page.evaluate(()=>workers.map(w=>w.closed)),[true]);
+ failApproval=0;
+ await button("Verify and start").click();
+ await button("Choose from Tamil Docs").click();
+ await page.getByLabel("Local document").selectOption({label:"Source note"});
+ await page.getByLabel("Source text").evaluate(el=>el.setSelectionRange(0,"தமிழ்".length));
+ await button("Review selection").click();
+ await button("Use as draft").click();
+ assert.equal(await prompt.inputValue(),"தமிழ்");
+ assert.equal(await page.evaluate(()=>workers.at(-1).prompt),undefined);
+ await button("Run locally").click();
+ await page.getByText("ஆய்வு தமிழ்",{exact:true}).waitFor();
+ assert.equal((await page.evaluate(()=>docs())).length,1);
+ await button("Review a Tamil Docs copy").click();
+ await page.getByLabel("Document title").fill("Reviewed output");
+ await button("Save encrypted copy").click();
+ await page.getByText("Encrypted copy saved in Tamil Docs.").waitFor();
+ assert.deepEqual((await page.evaluate(()=>docs())).map(({title,text})=>[title,text]),[
+  ["Reviewed output","ஆய்வு தமிழ்"],["Source note","தமிழ் source only"]
+ ]);
+ assert.equal(sends.length,1);
+ const counts=await page.evaluate(()=>reviewSavedWithMcp());
+ assert.deepEqual(JSON.parse(counts),{uyir:1,mei:2,uyirmei:3,aytham:0,other:0});
+ await page.evaluate(()=>lockDocuments());
+ assert.equal(await button("Choose from Tamil Docs").count(),0);
+ assert.equal(await prompt.inputValue(),"");
+ await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true})));
+ await page.waitForFunction(()=>workers.at(-1).closed===true);
  assert.deepEqual(errors,[]);
- console.log("Chrome Model Manager cache, AUTO, Offline cancellation, Shared gate, Cloud consent and account switch passed");
+ console.log("Chrome Model Manager cache, AUTO, Offline cancellation, Shared gate, Cloud consent, account switch, ONNX approval cleanup and encrypted Tamil Docs round trip passed");
 }finally{await browser.close();}

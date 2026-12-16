@@ -1,50 +1,80 @@
 "use client";
+import type {VaultSession} from "@/lib/desktop-vault/session";
+import {accountDocumentStorage} from "@/lib/tamil-docs/account-storage";
+import DocumentExcerpt from "./DocumentExcerpt";
 import TamilTextReview from "../TamilTextReview";
 import {useEffect,useRef,useState} from "react";
 import {CLOUD_BODY_LIMIT,readCloudAnswer} from "@/lib/ai-engine/cloud-inference";
 import {decideRoute,executeInference,type EngineMode,type LocalRunner,type RoutingContext} from "@/lib/ai-engine/route-policy";
 
-export default function InferencePanel({owner,language,mode,enabled,runners}:{
- owner:string;language:"ta"|"en";mode:EngineMode;enabled:boolean;runners:LocalRunner[];
+export type InferenceDocumentAccess={session:VaultSession;epoch:number;key:CryptoKey};
+export default function InferencePanel({owner,language,mode,enabled,runners,documentAccess}:{
+ owner:string;language:"ta"|"en";mode:EngineMode;enabled:boolean;runners:LocalRunner[];documentAccess?:InferenceDocumentAccess;
 }){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [choice,choose]=useState<LocalRunner|null>(null);
  const [input,setInput]=useState(""),[answer,setAnswer]=useState(""),[error,setError]=useState("");
  const [consent,setConsent]=useState(false),[busy,setBusy]=useState(false);
  const [register,setRegister]=useState<"pechu"|"senthamizh">("pechu");
+ const [picker,setPicker]=useState(false);
+ const [copy,setCopy]=useState<{answer:string;title:string}|null>(null);
+ const [saving,setSaving]=useState(false),[saved,setSaved]=useState(false);
+ const write=useRef<AbortController|null>(null);
  const active=useRef<AbortController|null>(null);
  const cloud=mode==="Cloud";
  const local=mode==="Offline"||mode==="AUTO";
  // A manually selected model disappearing must never silently redirect a draft to another runner.
  const runner=local?(choice?(runners.includes(choice)?choice:null):runners[0]??null):null;
+ const documentSession=documentAccess?.session;
+ const documentEpoch=documentAccess?.epoch;
+ const documentKey=documentAccess?.key;
+ const documentCurrent=()=>!!documentSession&&documentSession.ownerId===owner&&documentSession.documentKey===documentKey&&
+  documentEpoch!==undefined&&documentSession.isCurrentEpoch(documentEpoch)&&document.visibilityState==="visible";
  const limit=runner?.limit??4000;
  const policy:RoutingContext={mode,sensitivity:"private",offlineReady:!!runner,
   sharedApproved:false,cloudApproved:enabled,consentNetwork:cloud&&consent};
  const route=decideRoute(policy);
  const byteCount=runner?.byteLimit?new TextEncoder().encode(input).length:0;
  const oversized=!!runner?.byteLimit&&byteCount>runner.byteLimit;
- const valid=!!route.mode&&!!input.trim()&&input.length<=limit&&!oversized&&!busy;
+ const valid=!!route.mode&&!!input.trim()&&input.length<=limit&&!oversized&&!busy&&!picker&&!saving;
  function cancel(){
   active.current?.abort();active.current=null;
   setBusy(false);setAnswer("");setConsent(false);
  }
  useEffect(()=>{
-  const clear=()=>{cancel();setInput("");setError("");};
+  const clear=()=>{
+   cancel();write.current?.abort();write.current=null;setSaving(false);
+   setInput("");setError("");setPicker(false);setCopy(null);setSaved(false);
+  };
+  const detach=local?documentSession?.subscribeLock(clear):undefined;
   const hide=()=>{if(document.visibilityState!=="visible")clear();};
   clear();
   document.addEventListener("visibilitychange",hide);
   document.addEventListener("freeze",clear);
   window.addEventListener("pagehide",clear);
   return ()=>{
-   active.current?.abort();active.current=null;
+   detach?.();active.current?.abort();active.current=null;write.current?.abort();write.current=null;
    document.removeEventListener("visibilitychange",hide);
    document.removeEventListener("freeze",clear);
    window.removeEventListener("pagehide",clear);
   };
- },[runner,owner,mode,enabled]);
+ },[runner,owner,mode,enabled,documentSession,documentEpoch,documentKey]);
+ async function saveCopy(){
+  if(!copy||!documentKey||!local||!documentCurrent()||!copy.title.trim()||write.current)return;
+  const operation=new AbortController();
+  write.current=operation;setSaving(true);setError("");
+  const current=()=>write.current===operation&&!operation.signal.aborted&&documentCurrent();
+  try{
+   await accountDocumentStorage(owner,documentKey,current).saveDocument({
+    id:crypto.randomUUID(),title:copy.title.trim(),text:copy.answer,revision:0,updated:0
+   },null);
+   if(current()){setCopy(null);setSaved(true);}
+  }catch{if(current())setError(tr("நகலைச் சேமிக்க முடியவில்லை.","Unable to save the encrypted copy."));}
+  finally{if(write.current===operation){write.current=null;setSaving(false);}}
+ }
  async function run(){
   if(!valid||active.current||document.visibilityState!=="visible")return;
-  setError("");setAnswer("");setConsent(false);
+  setError("");setAnswer("");setConsent(false);setCopy(null);setSaved(false);
   if(cloud&&!window.confirm(tr("இந்தக் கேள்வியை எங்கள் சேவையகம் வழியாக வெளிப்புற AI நிறுவனத்திற்கு அனுப்பவா?",
    "Send this specific prompt through our server to a third-party AI provider?")))return;
   const job=new AbortController();
@@ -95,13 +125,21 @@ export default function InferencePanel({owner,language,mode,enabled,runners}:{
      <option value="senthamizh">{tr("செந்தமிழ்","Formal Tamil")}</option>
     </select>
    </label>}
+   {local&&runner&&documentSession&&documentCurrent()&&<>
+    <button type="button" disabled={!!input||busy||picker||saving} onClick={()=>setPicker(true)}>
+     {tr("தமிழ் ஆவணத்திலிருந்து தேர்ந்தெடு","Choose from Tamil Docs")}
+    </button>
+    {picker&&<DocumentExcerpt session={documentSession} active={documentCurrent} language={language}
+     limits={{characters:limit,bytes:runner.byteLimit}} close={()=>setPicker(false)}
+     stage={value=>{setInput(value);setAnswer("");setCopy(null);setSaved(false);setPicker(false);}}/>}
+   </>}
    <label className="block">{tr("கேள்வி","Prompt")}
-    <textarea className="block w-full rounded border p-2" rows={4} maxLength={limit} disabled={busy} value={input} aria-invalid={oversized}
-     onChange={e=>{setInput(e.target.value);setConsent(false);setAnswer("");setError("");}}/>
+    <textarea className="block w-full rounded border p-2" rows={4} maxLength={limit} disabled={busy||picker||saving} value={input} aria-invalid={oversized}
+     onChange={e=>{setInput(e.target.value);setConsent(false);setAnswer("");setError("");setCopy(null);setSaved(false);}}/>
    </label>
-   {!!input&&<TamilTextReview language={language} text={input} disabled={busy} apply={value=>{
+   {!!input&&<TamilTextReview language={language} text={input} disabled={busy||saving} apply={value=>{
     if(active.current||document.visibilityState!=="visible")return;
-    setConsent(false);setAnswer("");
+    setConsent(false);setAnswer("");setCopy(null);setSaved(false);
     if(value.length>limit){setError(tr("மாற்றிய உரை மாதிரி வரம்பை மீறுகிறது.","The transformed text exceeds the model limit."));return;}
     setInput(value);setError("");
    }}/>}
@@ -111,6 +149,21 @@ export default function InferencePanel({owner,language,mode,enabled,runners}:{
    <button className="rounded border p-2" disabled={!valid} onClick={()=>void run()}>{cloud?tr("ஒப்புதலுடன் அனுப்பு","Send with consent"):tr("உள்ளகமாக இயக்கு","Run locally")}</button>
    {busy&&<button className="rounded border p-2" onClick={cancel}>{tr("நிறுத்து","Cancel")}</button>}
    {answer&&<pre aria-live="polite" className="whitespace-pre-wrap break-words">{answer}</pre>}
+   {local&&!!answer&&!busy&&documentCurrent()&&(copy?<div className="space-y-2 rounded border p-2">
+    <label className="block">{tr("ஆவணத் தலைப்பு","Document title")}
+     <input value={copy.title} maxLength={200} disabled={saving} onChange={e=>setCopy({...copy,title:e.target.value})}/>
+    </label>
+    <TamilTextReview key="result" language={language} text={copy.answer} disabled={saving}
+     apply={value=>setCopy({...copy,answer:value})}/>
+    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words">{copy.answer}</pre>
+    <button type="button" disabled={saving||!copy.title.trim()} onClick={()=>void saveCopy()}>
+     {tr("மறையாக்கிய நகலைச் சேமி","Save encrypted copy")}
+    </button>{" "}
+    <button type="button" disabled={saving} onClick={()=>setCopy(null)}>{tr("நகலை ரத்து செய்","Discard copy")}</button>
+   </div>:<button type="button" disabled={saved} onClick={()=>setCopy({answer,title:""})}>
+    {tr("தமிழ் ஆவண நகலைச் சரிபார்","Review a Tamil Docs copy")}
+   </button>)}
+   {saved&&<p role="status">{tr("தமிழ் ஆவணத்தில் மறையாக்கிச் சேமிக்கப்பட்டது.","Encrypted copy saved in Tamil Docs.")}</p>}
   </>}
   {error&&<p role="alert">{error}</p>}
  </section>;

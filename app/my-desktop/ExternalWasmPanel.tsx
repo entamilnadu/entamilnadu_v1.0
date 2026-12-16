@@ -20,7 +20,9 @@ export default function ExternalWasmPanel({owner,language,manifest,mode,onReadyC
   live.current=true;
   const hide=()=>{if(document.visibilityState==="hidden"){dispose();setError(tr("மறைக்கப்பட்ட சாளரத்தில் இயக்கி மூடப்பட்டது.","Offline worker unloaded when tab became hidden."));}};
   document.addEventListener("visibilitychange",hide);
-  return()=>{live.current=false;generation.current++;document.removeEventListener("visibilitychange",hide);root.current?.abort();session.current?.close();session.current=null;onReadyChange(null);};
+  document.addEventListener("freeze",dispose);
+  window.addEventListener("pagehide",dispose);
+  return()=>{live.current=false;generation.current++;document.removeEventListener("visibilitychange",hide);document.removeEventListener("freeze",dispose);window.removeEventListener("pagehide",dispose);root.current?.abort();session.current?.close();session.current=null;onReadyChange(null);};
  },[owner,manifest.id,manifest.revision]);
  useEffect(()=>{if(mode==="Cloud"||mode==="Shared")dispose();},[mode]);
  async function currentApproval(signal:AbortSignal):Promise<ApprovedModel[]>{
@@ -32,28 +34,30 @@ export default function ExternalWasmPanel({owner,language,manifest,mode,onReadyC
   return current;
  }
  async function prepare(){
-  if(busy||ready)return;
+  if(root.current||busy||ready||document.visibilityState!=="visible"||mode==="Cloud"||mode==="Shared")return;
   setBusy(true);setError("");
   const control=new AbortController();root.current=control;
   const task=++generation.current;
+  let candidate:WasmOfflineSession|undefined;
   try{
    const approved=await currentApproval(control.signal);
    if(!live.current||control.signal.aborted||task!==generation.current)return;
-   const runner=await prepareApprovedWasm(owner,manifest,approved,control.signal);
+   const runner=candidate=await prepareApprovedWasm(owner,manifest,approved,control.signal);
    if(!live.current||control.signal.aborted||task!==generation.current){runner.close();return;}
    // A revoked artifact must never be activated after a slow WASM compile.
    await currentApproval(control.signal);
    if(!live.current||control.signal.aborted||task!==generation.current){runner.close();return;}
-   session.current=runner;setReady(true);onReadyChange({
+   session.current=runner;candidate=undefined;setReady(true);onReadyChange({
     label:manifest.label+(onnx?" (ONNX)":" (WASM)"),limit:onnx?512:2048,byteLimit:onnx?512:2048,
     async run(input,signal){
+     const execution=AbortSignal.any([signal,control.signal]);
      const check=async()=>{
-      await currentApproval(signal);
-      if(signal.aborted||session.current!==runner||!runner.isOpen())throw Error("Worker closed");
+      await currentApproval(execution);
+      if(execution.aborted||session.current!==runner||!runner.isOpen())throw Error("Worker closed");
      };
      try{
       await check();
-      const result=await runner.run(input,signal);
+      const result=await runner.run(input,execution);
       await check();
       return result;
      }catch(error){
@@ -69,7 +73,7 @@ export default function ExternalWasmPanel({owner,language,manifest,mode,onReadyC
    dispose();
    setError(tr("மாதிரியைத் தொடங்க முடியவில்லை. அனுமதி, கோப்பு மற்றும் உலாவி ஆதரவைச் சரிபார்க்கவும்.","Could not start the model. Check approval, file compatibility and browser support."));
   }}
-  finally{if(live.current&&task===generation.current)setBusy(false);}
+  finally{candidate?.close();if(live.current&&task===generation.current)setBusy(false);}
  }
  const onnx=manifest.format==="onnx-byte-v1";
  return <section className="space-y-3 rounded border p-3" aria-label={onnx?tr("ONNX இயக்கி","ONNX runner"):tr("WASM இயக்கி","WASM runner")}>

@@ -5,13 +5,16 @@ import {accountDocumentStorage} from "@/lib/tamil-docs/account-storage";
 import {validPeerText} from "@/lib/my-connect/peer-text";
 import TamilTextReview from "../TamilTextReview";
 
-export default function DocumentExcerpt({session,active,language,close,stage}:{
+export default function DocumentExcerpt({session,active,language,close,stage,limits}:{
  session:VaultSession;active:()=>boolean;language:"ta"|"en";close:()=>void;stage:(value:string)=>void;
+ limits?:{characters:number;bytes?:number};
 }){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [titles,setTitles]=useState<{id:string;title:string;revision:number}[]>([]);
  const [status,setStatus]=useState<"loading"|"ready"|"error">("loading");
  const [source,setSource]=useState(""),[excerpt,setExcerpt]=useState("");
+ const byteCount=new TextEncoder().encode(excerpt).length;
+ const canStage=limits?!!excerpt.trim()&&excerpt.length<=limits.characters&&byteCount<=(limits.bytes??Infinity):validPeerText(excerpt);
  const input=useRef<HTMLTextAreaElement>(null);
  const mounted=useRef(false);
  function storage(){
@@ -44,7 +47,7 @@ export default function DocumentExcerpt({session,active,language,close,stage}:{
   }catch{if(mounted.current&&active())setStatus("error");}
  }
  return <div className="space-y-2 rounded border p-2">
-  <p>{tr("உள்ளூர் ஆவணத்தில் உரையைத் தேர்ந்தெடுக்கவும். வரைவைச் சரிபார்த்த பிறகே அனுப்பவும்.","Select text in a local document. Review the draft before sending.")}</p>
+  <p>{tr("உள்ளூர் ஆவணத்தில் உரையைத் தேர்ந்தெடுக்கவும். பயன்படுத்துமுன் தேர்வைச் சரிபார்க்கவும்.","Select text in a local document. Review the selection before using it.")}</p>
   {status==="loading"&&<p role="status">{tr("படிக்கிறது…","Reading…")}</p>}
   {status==="error"&&<p role="alert">{tr("ஆவணத்தை மீண்டும் திறக்கவும்.","Document changed or unavailable. Reopen the picker.")}</p>}
   {status==="ready"&&!titles.length&&<p>{tr("ஆவணங்கள் இல்லை","No saved documents")}</p>}
@@ -61,9 +64,9 @@ export default function DocumentExcerpt({session,active,language,close,stage}:{
   </>}
   {excerpt&&<div key={excerpt}>
    <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words">{excerpt}</pre>
-   <p>{new TextEncoder().encode(excerpt).length}/8192 UTF-8</p>
+   <p>{limits?.bytes===undefined&&limits?excerpt.length+"/"+limits.characters:byteCount+"/"+(limits?.bytes??8192)+" UTF-8"}</p>
    <TamilTextReview language={language} text={excerpt} disabled={false} apply={setExcerpt}/>
-   <button disabled={!validPeerText(excerpt)} onClick={()=>{if(active())stage(excerpt);}}>{tr("வரைவில் இடு","Use as draft")}</button>
+   <button disabled={!canStage} onClick={()=>{if(active())stage(excerpt);}}>{tr("வரைவில் இடு","Use as draft")}</button>
   </div>}
   <button onClick={close}>{tr("மூடு","Close documents")}</button>
  </div>;
