@@ -1006,3 +1006,13 @@ W05 B03.05/B03.12 advanced. Cashiers can open a saved close with a nonzero varia
 The account write reloads and validates the latest encrypted Shop, retries compare-and-swap conflicts, and treats repetition of the same note ID and payload as idempotent. Local POS, account Shop, Chrome POS and Connect browser and TypeScript passed. The POS browser test exercised the actual offline Shop UI and verified encrypted note persistence, range status, immutable closes and unchanged CSV content. Physical device and multi-profile workflows remain open.
 
 CI for e8cc270 passed. Edge passed the offline POS follow-up workflow and the production build generated 576 pages.
+
+### 2026-12-16 · INR donations through PayU Hosted Checkout
+
+B05.05/B05.06 advanced. The default-off donations feature now exposes INR checkout only when server-side merchant configuration is present. The server validates amount and donor fields, signs the PayU request, authenticates the callback and queries Verify Payment before showing a captured donation. A failed, pending or unverifiable response never shows confirmation. The browser hands payment entry to PayU. No merchant key, salt or deployed configuration was changed by this batch.
+
+Sandbox configuration requires PAYU_DONATIONS_MODE=test, PAYU_DONATIONS_ORIGIN set to the exact test HTTPS origin, and the merchant's test PAYU_MERCHANT_KEY and PAYU_MERCHANT_SALT in server-side secrets. Enable donations only in the authorized test environment. The callback is /api/donations/callback on that origin. Exercise successful, cancelled, failed and pending test payments, and reconcile against the PayU dashboard before switching environments. See the [PayU Hosted Checkout go-live checklist](https://docs.payu.in/docs/payu-hosted-checkout-go-live-checklist) and [Verify Payment API](https://docs.payu.in/reference/verify_payment_api).
+
+The app displays callback verification and uses PayU as the transaction record. A local donation ledger, asynchronous webhook reconciliation, foreign currency and international card acceptance remain open. Live activation remains deferred. Local test:payu passed with mocked PayU responses and Chrome form submission. The first browser run exposed incorrect encoding for Tamil names. Explicit UTF-8 fixed the regression. Feature flag regressions and TypeScript passed.
+
+The local production build passed with 576 pages. No PayU sandbox or live transaction was attempted with merchant credentials. No Vercel deployment.
