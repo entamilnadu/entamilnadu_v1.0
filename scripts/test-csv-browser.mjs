@@ -8,7 +8,7 @@ const bundle=await build({
   import {createRoot} from "react-dom/client";
   import {CsvTool,ExcelTool} from "./app/LocalTools";
   const root=createRoot(document.body);
-  window.mountCsv=()=>root.render(<CsvTool id="csv-sort" language="en"/>);
+  window.mountCsv=(id)=>root.render(<CsvTool id={id} language="en"/>);
   window.mountCsvExcel=()=>root.render(<ExcelTool id="csv-excel" language="en"/>);
   window.mountExcelCsv=()=>root.render(<ExcelTool id="excel-csv" language="en"/>);
  `},bundle:true,write:false,jsx:"automatic",format:"esm",banner:{js:"globalThis.process ??= {env:{}};"},loader:{".css":"empty"},define:{"process.env.NODE_ENV":'"production"'}
@@ -26,7 +26,18 @@ try{
  await page.addScriptTag({type:"module",content:bundle.outputFiles[0].text});
 
  const source='name,value\r\nnormal,1\r\n"=1+1",2\r\n"\t@SUM(1,2)",3\r\n"+CMD!A0",4\r\n"தமிழ், உரை",5\r\n';
- await page.evaluate(()=>mountCsv());
+ async function exportCsvTool(id,files,configure=async()=>{}){
+  await page.evaluate(id=>mountCsv(id),id);
+  await page.getByLabel("Choose CSV file").setInputFiles(files);
+  await page.getByText(/^\d+ data rows · \d+ columns$/).waitFor();
+  await configure();
+  await page.getByRole("button",{name:"Create CSV",exact:true}).click();
+  const link=page.getByRole("link",{name:"Download CSV",exact:true});await link.waitFor();
+  const ready=page.waitForEvent("download");await link.click();const download=await ready;
+  const parts=[];for await(const chunk of await download.createReadStream())parts.push(chunk);
+  return Buffer.concat(parts).toString("utf8").replace(/^\uFEFF/,"");
+ }
+ await page.evaluate(()=>mountCsv("csv-sort"));
  await page.getByLabel("Choose CSV file").setInputFiles({name:"formula-check.csv",mimeType:"text/csv",buffer:Buffer.from(source,"utf8")});
  await page.getByText("5 data rows",{exact:false}).waitFor();
  await page.getByRole("button",{name:"Create CSV",exact:true}).click();
@@ -41,6 +52,23 @@ try{
  assert.match(csv,/"'\+CMD!A0"/);
  assert.match(csv,/"தமிழ், உரை"/);
  assert.deepEqual(requests,[]);
+
+ const filtered=await exportCsvTool("csv-filter",{name:"formula-check.csv",mimeType:"text/csv",buffer:Buffer.from(source,"utf8")},async()=>page.getByLabel("Filter text").fill("normal"));
+ assert.match(filtered,/"name","value"\r\n"normal","1"/);
+ assert.doesNotMatch(filtered,/"'=1\+1"/);
+ const duplicates='name,value\r\nnormal,1\r\nnormal,1\r\nதமிழ்,5\r\n';
+ const deduplicated=await exportCsvTool("csv-dedupe",{name:"duplicates.csv",mimeType:"text/csv",buffer:Buffer.from(duplicates,"utf8")});
+ assert.equal((deduplicated.match(/"normal","1"/g)||[]).length,1);
+ const selected=await exportCsvTool("csv-columns",{name:"formula-check.csv",mimeType:"text/csv",buffer:Buffer.from(source,"utf8")},async()=>page.getByLabel("name").uncheck());
+ assert.match(selected,/"value"\r\n"1"/);
+ assert.doesNotMatch(selected,/"name"/);
+ const transposed=await exportCsvTool("csv-transpose",{name:"formula-check.csv",mimeType:"text/csv",buffer:Buffer.from(source,"utf8")});
+ assert.match(transposed,/"name","normal","'=1\+1"/);
+ const merged=await exportCsvTool("csv-merge",[
+  {name:"part-a.csv",mimeType:"text/csv",buffer:Buffer.from("name,value\r\nnormal,1\r\n","utf8")},
+  {name:"part-b.csv",mimeType:"text/csv",buffer:Buffer.from("name,value\r\nதமிழ்,2\r\n","utf8")}
+ ]);
+ assert.match(merged,/"name","value"\r\n"normal","1"\r\n"தமிழ்","2"/);
 
  await page.evaluate(()=>mountCsvExcel());
  await page.getByLabel("Choose CSV").setInputFiles({name:"formula-check.csv",mimeType:"text/csv",buffer:Buffer.from(source,"utf8")});
@@ -74,5 +102,5 @@ try{
  assert.match(convertedCsv,/"'\t@SUM\(1,2\)"/);
  assert.match(convertedCsv,/"தமிழ், உரை"/);
  assert.deepEqual(requests,[]);
- console.log("Local CSV/XLSX browser workflow passed formula neutralization, text-cell conversion and offline privacy checks");
+ console.log("Six CSV browser workflows plus XLSX conversion passed formula neutralization, Tamil round trips and offline privacy checks");
 }finally{await browser.close();}

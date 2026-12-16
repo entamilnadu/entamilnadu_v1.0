@@ -591,3 +591,7 @@ Advanced W05 B03.05–09. Nonzero physical stocktake snapshots now accept privat
 ## 2026-12-17 — W04 spreadsheet formula-safe exports
 
 Advanced W04 B02.04. CSV export now quotes all cells and neutralizes formula-leading values across controls, whitespace and BOM in both CSV utility exports and Excel-to-CSV. CSV-to-XLSX import keeps formula-like source values as text. Unit and Chrome browser regression passed for CSV sorting/download, both Excel conversion directions, Tamil values, quote/comma escaping, formula-leading cells and offline privacy (no external requests). Standalone TypeScript and production build passed (576 pages); build logged remote-font DNS failures without failing. Broader tool audit and external device/format acceptance remain open.
+
+## 2026-12-17 — Six local CSV transformations
+
+Extended Chrome acceptance of W04 B02.04 to the six production CSV workflows for sorting, filtering, deduplication, selecting columns, transposition and merging matching-header files. Each uploaded fixture produced a downloaded output with expected transformations; formula-looking cells remain neutralized and Tamil text survives. The same suite retains CSV-to-XLSX and XLSX-to-CSV conversion coverage. Browser/unit tests and standalone typecheck passed. Parent commit CI passed; follow-up CI is pending.
