@@ -154,6 +154,29 @@ try{
   await first.getByLabel("Vault password",{exact:true}).fill(password);
   await first.getByRole("button",{name:"Unlock",exact:true}).click();
   await first.getByText("Request persistent storage").waitFor();
+  const inspectArchive=async()=>{
+    await first.getByLabel("Choose encrypted documents or complete backup").setInputFiles({
+      name:"complete.json",mimeType:"application/json",buffer:Buffer.from(backup)
+    });
+    await first.getByRole("button",{name:"Inspect encrypted document backup"}).click();
+    await first.getByText("Selected documents: 0/1").waitFor();
+  };
+  await inspectArchive();
+  const copyConsent=first.getByLabel("Allow separate copies of existing documents");
+  const existing=first.getByRole("checkbox",{name:/மறைவு/});
+  const restoreSelected=first.getByRole("button",{name:"Confirm encrypted document import"});
+  assert.ok(await existing.isDisabled());
+  assert.ok(await restoreSelected.isDisabled());
+  assert.doesNotMatch(await first.locator("body").innerText(),/private-document/);
+  await copyConsent.check();
+  await existing.check();
+  await copyConsent.uncheck();
+  assert.ok(await restoreSelected.isDisabled());
+  await copyConsent.check();
+  await existing.check();
+  await restoreSelected.click();
+  await first.getByText(/Encrypted documents restored/).waitFor();
+  await inspectArchive();
   await second.evaluate(()=>{
     window.remote=new VaultSession(a);
     bindVaultLock(remote,()=>{});
@@ -163,6 +186,8 @@ try{
   await second.evaluate(()=>unrelated.lock());
   await first.getByText("Request persistent storage").waitFor();
   await second.evaluate(()=>remote.lock());
+  await existing.waitFor({state:"detached"});
+  assert.equal(await copyConsent.count(),0);
   await first.getByRole("button",{name:"Unlock",exact:true}).waitFor();
   await first.evaluate(()=>{
     window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));

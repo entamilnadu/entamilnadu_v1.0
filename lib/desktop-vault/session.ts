@@ -1,3 +1,4 @@
+import {accountDocumentStorage} from "../tamil-docs/account-storage";
 import {exportVaultBackup,inspectVaultBackup} from "./backup";
 import {buildCompleteBackup,inspectCompleteBackup,extractDocumentBackup} from "./complete-backup";
 import {exportEncryptedAccountDocuments,inspectEncryptedAccountDocuments,importEncryptedAccountDocuments} from "../tamil-docs/account-backup";
@@ -94,10 +95,26 @@ export class VaultSession {
   const docs=await inspectEncryptedAccountDocuments(this.owner,key,()=>this.isCurrentEpoch(epoch),archive);
   if(!this.isCurrentEpoch(epoch))throw Error("Session locked during document inspection");
   let used=false;
-  return {count:docs.length,commit:async(confirmed:boolean)=>{
-   if(!confirmed||used||!this.isCurrentEpoch(epoch))throw Error("Document import cancelled or vault locked");
+  const existing=await accountDocumentStorage(this.owner,key,()=>this.isCurrentEpoch(epoch)).existingIds(docs.map(d=>d.id));
+  if(!this.isCurrentEpoch(epoch))throw Error("Session locked during document inspection");
+  const entries=docs.map(({id,title,revision})=>({id,title,revision,conflict:existing.has(id)}));
+  return {count:docs.length,entries,commit:async(confirmed:boolean,selection?:{ids:string[];copyConflicts:boolean})=>{
+   if(confirmed!==true||used||!this.isCurrentEpoch(epoch))throw Error("Document import cancelled or vault locked");
+   let chosen=docs;
+   if(selection!==undefined){
+    const {ids,copyConflicts}=selection;
+    if(!Array.isArray(ids)||!ids.length||ids.length>docs.length||typeof copyConflicts!=="boolean")throw Error("Invalid selection");
+    const wanted=new Set(ids);
+    chosen=docs.filter(d=>wanted.has(d.id));
+    if(chosen.length!==ids.length)throw Error("Unknown or duplicate document");
+    chosen=chosen.map(doc=>{
+     if(!existing.has(doc.id))return doc;
+     if(!copyConflicts)throw Error("Conflict requires copy consent");
+     return {...doc,id:crypto.randomUUID(),revision:0,updated:Date.now()};
+    });
+   }
    used=true;
-   const imported=await importEncryptedAccountDocuments(this.owner,key,()=>this.isCurrentEpoch(epoch),docs);
+   const imported=await importEncryptedAccountDocuments(this.owner,key,()=>this.isCurrentEpoch(epoch),chosen);
    if(!this.isCurrentEpoch(epoch))throw Error("Session locked during document import");
    this.touch();
    return imported;

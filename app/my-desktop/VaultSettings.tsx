@@ -15,6 +15,8 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  const [restoreBlocked,setRestoreBlocked]=useState(false);
  const [storageStatus,setStorageStatus]=useState<VaultStorageStatus|null>(null),[storageBusy,setStorageBusy]=useState(false),[storageMessage,setStorageMessage]=useState("");
  const [docFile,setDocFile]=useState<File|null>(null);
+ const [chosen,setChosen]=useState<string[]>([]);
+ const [copyConflicts,setCopyConflicts]=useState(false);
  const [docDraft,setDocDraft]=useState<Awaited<ReturnType<VaultSession["prepareDocumentImport"]>>|null>(null);
  const [docMessage,setDocMessage]=useState("");
  const [bundleImporting,setBundleImporting]=useState(false),[bundleFile,setBundleFile]=useState<File|null>(null);
@@ -23,7 +25,7 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  const live=useRef(false),generation=useRef(0);
  useEffect(()=>{
   live.current=true;
-  const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);setResetDone(false);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);setRestoreBlocked(false);setDocFile(null);setDocDraft(null);setDocMessage("");setBundleImporting(false);setBundleFile(null);setBundleDraft(null);});
+  const detach=bindVaultLock(session,()=>{onDocumentKey?.(null);setResetDone(false);generation.current++;setDraft(null);setAck(false);setUnlocked(false);setPassword("");setConfirm("");setNewPassword("");setRecover(false);setImporting(false);setFile(null);setRestore(null);setRestoreBlocked(false);setDocFile(null);setDocDraft(null);setChosen([]);setCopyConflicts(false);setDocMessage("");setBundleImporting(false);setBundleFile(null);setBundleDraft(null);});
   return ()=>{live.current=false;generation.current++;detach();onDocumentKey?.(null);};
  },[owner,session]);
  const [attempt,retry]=useState(0);
@@ -129,21 +131,21 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
   const g=generation.current;
   try{
    const next=await session.prepareDocumentImport(docFile);
-   if(live.current&&g===generation.current)setDocDraft(next);
+   if(live.current&&g===generation.current){setDocDraft(next);setCopyConflicts(false);setChosen(next.entries.filter(e=>!e.conflict).map(e=>e.id));}
   }catch{if(live.current&&g===generation.current)setError(true);}
   finally{if(live.current)setBusy(false);}
  }
  async function applyDocumentImport(){
-  if(busy||!docDraft)return;
+  if(busy||!docDraft||!chosen.length||hasUnsavedDocuments)return;
   setBusy(true);setError(false);
   const g=generation.current;
   try{
-   const imported=await docDraft.commit(true);
+   const imported=await docDraft.commit(true,{ids:chosen,copyConflicts});
    if(live.current&&g===generation.current){
     setDocMessage(tr("மறையாக்கப்பட்ட ஆவணங்கள் மீட்டமைக்கப்பட்டன. ஆவணங்கள் சாளரத்தை மீண்டும் திறக்கவும்.","Encrypted documents restored. Reopen the Documents window to refresh the list.")+" ("+imported+")");
-    setDocDraft(null);setDocFile(null);
+    setDocDraft(null);setChosen([]);setCopyConflicts(false);setDocFile(null);
    }
-  }catch{if(live.current&&g===generation.current)setError(true);}
+  }catch{if(live.current&&g===generation.current){setDocDraft(null);setChosen([]);setCopyConflicts(false);setError(true);}}
   finally{if(live.current)setBusy(false);}
  }
  async function inspect(){
@@ -212,12 +214,31 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
  {hasUnsavedDocuments&&<p role="status">{tr("சேமிக்காத ஆவணங்கள் உள்ளதால் ஆவணக் காப்பு நிறுத்தப்பட்டுள்ளது.","Document backups disabled until unsaved edits are saved.")}</p>}
  {docMessage&&<p role="status">{docMessage}</p>}
  {docDraft?<div className="space-y-2">
-  <p>{tr("ஆவணங்கள் எண்ணிக்கை","Documents inspected")}: {docDraft.count}. {tr("இருக்கும் ஆவணங்கள் மாற்றப்படாது; ஒரே ID இருந்தால் முழு இறக்குமதியும் நிராகரிக்கப்படும்.","Existing documents will never be overwritten; an ID conflict rejects the whole import.")}</p>
-  <button type="button" disabled={busy} onClick={()=>void applyDocumentImport()}>{tr("இறக்குமதியை உறுதிப்படுத்து","Confirm encrypted document import")}</button>{" "}
-  <button type="button" disabled={busy} onClick={()=>{setDocDraft(null);setDocFile(null);}}>{tr("ரத்து","Cancel")}</button>
+  <p>{tr("தேர்ந்த ஆவணங்கள்","Selected documents")}: {chosen.length}/{docDraft.count}</p>
+  <fieldset disabled={busy} className="space-y-2">
+   <legend>{tr("மீட்க வேண்டிய ஆவணங்கள்","Documents to restore")}</legend>
+   <p>{tr("இருக்கும் ஆவணங்கள் மாற்றப்படாது. புதிய முரண்பாடு ஏற்பட்டால் தேர்வு முழுவதும் ரத்தாகும்.","Existing documents stay unchanged. A new ID conflict cancels the entire selection.")}</p>
+   {docDraft.entries.some(e=>e.conflict)&&<label className="block">
+    <input type="checkbox" checked={copyConflicts} onChange={e=>{
+     setCopyConflicts(e.target.checked);
+     if(!e.target.checked)setChosen(docDraft.entries.filter(item=>!item.conflict&&chosen.includes(item.id)).map(item=>item.id));
+    }}/> {tr("ஏற்கனவே உள்ளவற்றைத் தனி நகல்களாக மீட்க அனுமதி","Allow separate copies of existing documents")}
+   </label>}
+   <button type="button" onClick={()=>setChosen(docDraft.entries.filter(e=>!e.conflict).map(e=>e.id))}>{tr("புதியவை மட்டும்","Select missing only")}</button>{" "}
+   <button type="button" onClick={()=>setChosen([])}>{tr("தேர்வை நீக்கு","Clear selection")}</button>
+   <div className="max-h-56 overflow-auto">
+    {docDraft.entries.map(item=><label key={item.id} className="block break-words">
+     <input type="checkbox" checked={chosen.includes(item.id)} disabled={item.conflict&&!copyConflicts}
+      onChange={e=>setChosen(e.target.checked?[...chosen,item.id]:chosen.filter(id=>id!==item.id))}/>
+     <bdi>{item.title}</bdi> · {tr("பதிப்பு","Revision")} {item.revision} · {item.id.slice(0,8)} · {item.conflict?tr("ஏற்கனவே உள்ளது","Existing"):tr("புதியது","Missing")}
+    </label>)}
+   </div>
+  </fieldset>
+  <button type="button" disabled={busy||hasUnsavedDocuments||!chosen.length} onClick={()=>void applyDocumentImport()}>{tr("இறக்குமதியை உறுதிப்படுத்து","Confirm encrypted document import")}</button>{" "}
+  <button type="button" disabled={busy} onClick={()=>{setDocDraft(null);setChosen([]);setCopyConflicts(false);setDocFile(null);}}>{tr("ரத்து","Cancel")}</button>
  </div>:<form className="space-y-2" onSubmit={e=>{e.preventDefault();void inspectDocuments();}}>
   <label className="block text-sm">{tr("ஆவணக் காப்பு அல்லது முழுக் காப்பைத் தேர்ந்தெடுக்கவும்","Choose encrypted documents or complete backup")}
-   <input type="file" accept=".json,application/json" required disabled={busy} className="block w-full" onChange={e=>{setDocFile(e.target.files?.[0]??null);setDocDraft(null);setDocMessage("");}}/>
+   <input type="file" accept=".json,application/json" required disabled={busy} className="block w-full" onChange={e=>{setDocFile(e.target.files?.[0]??null);setDocDraft(null);setChosen([]);setCopyConflicts(false);setDocMessage("");}}/>
   </label>
   <button type="submit" disabled={busy||!docFile}>{tr("காப்பைச் சரிபார்","Inspect encrypted document backup")}</button>
  </form>}

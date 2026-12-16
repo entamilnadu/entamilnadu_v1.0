@@ -72,5 +72,26 @@ export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>b
    });
   }finally{db.close();}
  }
- return {listDocuments,readDocuments,saveDocument,importDocuments};
+ // Inspect only the requested keys. Never decrypt unrelated local documents.
+ async function existingIds(ids:string[]){
+  requireActive();
+  const requested=z.array(z.string().uuid()).max(1000).parse(ids);
+  const db=await open();
+  try{
+   requireActive();
+   const found=new Set<string>();
+   await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction("documents","readonly"),store=tx.objectStore("documents");
+    tx.oncomplete=()=>resolve();
+    tx.onabort=tx.onerror=()=>reject(tx.error);
+    for(const id of requested){
+     const query=store.getKey(id);
+     query.onsuccess=()=>{if(query.result!==undefined)found.add(id);};
+    }
+   });
+   requireActive();
+   return found;
+  }finally{db.close();}
+ }
+ return {listDocuments,readDocuments,saveDocument,importDocuments,existingIds};
 }
