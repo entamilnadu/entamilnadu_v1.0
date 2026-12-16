@@ -1,4 +1,5 @@
 "use client";
+import {CONSORTIUM_NAME} from "@/tnacc/lib/branding";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -58,8 +59,8 @@ export default function AdminConsole() {
       setNodes(nodeResult.value.nodes || []);
       setSelectedNode((current) => current || nodeResult.value.nodes?.find((item: Node) => item.status === "approved")?.id || "");
     }
-    if (collegeResult.status === "rejected") setError(collegeResult.reason instanceof Error ? collegeResult.reason.message : "Could not load TNACC colleges.");
-    else if (nodeResult.status === "rejected") setError(nodeResult.reason instanceof Error ? nodeResult.reason.message : "Could not load TNACC nodes.");
+    if (collegeResult.status === "rejected") setError(collegeResult.reason instanceof Error ? collegeResult.reason.message : "Could not load consortium institutions.");
+    else if (nodeResult.status === "rejected") setError(nodeResult.reason instanceof Error ? nodeResult.reason.message : "Could not load consortium nodes.");
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -88,7 +89,7 @@ export default function AdminConsole() {
     setBusy(true); setToken(""); setNotice(""); setError("");
     try {
       const result = await api("/api/tnacc/admin/nodes/enrollment-tokens", {
-        method: "POST", body: JSON.stringify({ college_id: collegeId, label: "Issued from TNACC admin console", expires_in_hours: 24 })
+        method: "POST", body: JSON.stringify({ college_id: collegeId, label: "Issued from "+CONSORTIUM_NAME+" admin console", expires_in_hours: 24 })
       });
       setToken(result.token);
       setNotice("One-time enrollment token created. Copy it now; it will not be shown again.");

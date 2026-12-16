@@ -51,9 +51,9 @@ Prepared 16 December 2026. Give this file and the repository URL to the next AI.
 - [ ] Validate the public storefront projection, ownership and entitlement separately. Keep private inventory and ledgers out of public data.
 - [ ] B03.10, B05.05–06. Payments, paid slugs, prices and donations require the relevant approvals and verified merchant/provider setup. Keep activation deferred until then.
 
-### W06–W07 TNACC and release acceptance
+### W06–W07 BharatAICompute Consortium and release acceptance
 
-- [ ] B04.04–08. Validate TNACC signed configuration, enrollment, roles, runtime health, quotas and institution approvals before enabling Shared inference. Apply production migrations or configure secrets only with separate authorization.
+- [ ] B04.04–08. Validate BharatAICompute Consortium signed configuration, enrollment, roles, runtime health, quotas and institution approvals before enabling Shared inference. Apply production migrations or configure secrets only with separate authorization.
 - [ ] B05.07–08. Verify En Tamizhagam district coverage and feed provenance, deduplication, expiry and editorial review. Scheduling and live publication need approval.
 - [ ] B06.01–07. Complete browser/mobile, accessibility, performance, isolation and release acceptance. Record tested behavior, outstanding risks, rollback and actual coverage.
 

@@ -1,4 +1,5 @@
 "use client";
+import {CONSORTIUM_NAME} from "@/tnacc/lib/branding";
 
 import { FormEvent, useState } from "react";
 
@@ -29,7 +30,7 @@ export default function CollegeApplicationForm() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Application could not be submitted.");
-      setMessage({ type: "success", text: "Application received. TNACC will review the institution details and contact the nominated coordinator." });
+      setMessage({ type: "success", text: "Application received. "+CONSORTIUM_NAME+" will review the institution details and contact the nominated coordinator." });
       form.reset();
     } catch (error) {
       setMessage({ type: "error", text: error instanceof Error ? error.message : "Something went wrong. Please try again." });

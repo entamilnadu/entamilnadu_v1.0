@@ -1016,3 +1016,11 @@ Sandbox configuration requires PAYU_DONATIONS_MODE=test, PAYU_DONATIONS_ORIGIN s
 The app displays callback verification and uses PayU as the transaction record. A local donation ledger, asynchronous webhook reconciliation, foreign currency and international card acceptance remain open. Live activation remains deferred. Local test:payu passed with mocked PayU responses and Chrome form submission. The first browser run exposed incorrect encoding for Tamil names. Explicit UTF-8 fixed the regression. Feature flag regressions and TypeScript passed.
 
 The local production build passed with 576 pages. No PayU sandbox or live transaction was attempted with merchant credentials. No Vercel deployment.
+
+### 2026-12-16 · BharatAICompute Consortium naming
+
+The public consortium and pilot onboarding now use BharatAICompute Consortium, with an invitation for institutions across India. The administration and node registration surfaces use the same name. The consortium remains proposed. Existing /tnacc pages and /api/tnacc endpoints keep their paths. The tnacc database identifiers, signed agent contracts, signing configuration and role checks retain their identifiers for compatibility.
+
+National rollout remains separate from the UI name. W06 still needs institution onboarding criteria, governance, runtime acceptance and an approved pilot. Follow the existing gates before any migration, routing activation or Vercel deployment.
+
+Local TypeScript, the 576-page production build and all four agent signature tests passed. Build output verified the new name on onboarding, administration and node registration.
