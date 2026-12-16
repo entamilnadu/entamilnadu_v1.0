@@ -2,6 +2,8 @@ import {documentSchema,type TamilDocument} from "./storage";
 import {z} from "zod";
 import {encryptVaultRecord,decryptVaultRecord,type Sealed} from "../desktop-vault/crypto";
 type RecordRow={id:string;revision:number;data:Sealed};
+export const documentRevisionScopeSchema=z.array(z.object({id:z.string().uuid(),revision:z.number().int().nonnegative().safe()}).strict()).min(1).max(20);
+export type DocumentRevisionScope=z.infer<typeof documentRevisionScopeSchema>;
 export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>boolean){
  if(typeof isActive!=="function")throw new Error("Account document session required");
  const requireActive=()=>{if(!isActive())throw new Error("Document vault locked");};
@@ -17,7 +19,8 @@ export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>b
  async function listDocuments():Promise<TamilDocument[]>{
  requireActive();const db=await open();try{requireActive();const rows=await new Promise<RecordRow[]>((resolve,reject)=>{const tx=db.transaction("documents"),r=tx.objectStore("documents").getAll();tx.oncomplete=()=>resolve(r.result);tx.onabort=tx.onerror=()=>reject(tx.error);});requireActive();const docs=await Promise.all(rows.map(decode));requireActive();return docs.sort((a,b)=>b.updated-a.updated);}finally{db.close();}
  }
- async function readDocuments(ids:string[]):Promise<TamilDocument[]>{
+ // Fetch the requested rows using a single read-only transaction, without decrypting them.
+ async function readRows(ids:string[]):Promise<(RecordRow|null)[]>{
   requireActive();
   const requested=z.array(z.string().uuid()).max(100).parse(ids);
   if(new Set(requested).size!==requested.length)throw Error("Duplicate document scope");
@@ -33,10 +36,22 @@ export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>b
     tx.onabort=tx.onerror=()=>reject(tx.error??Error("Document read failed"));
    });
    requireActive();
-   const docs=await Promise.all(rows.filter((row):row is RecordRow=>row!==null).map(decode));
-   requireActive();
-   return docs;
+   return rows;
   }finally{db.close();}
+ }
+ async function readDocuments(ids:string[]):Promise<TamilDocument[]>{
+  const rows=await readRows(ids);
+  const docs=await Promise.all(rows.filter((row):row is RecordRow=>row!==null).map(decode));
+  requireActive();return docs;
+ }
+ // A scoped reader must never decrypt a replacement revision (or return a partial selection).
+ async function readRevisionScope(scope:DocumentRevisionScope):Promise<TamilDocument[]|null>{
+  const reviewed=documentRevisionScopeSchema.parse(scope);
+  const rows=await readRows(reviewed.map(item=>item.id));
+  requireActive();
+  if(rows.some((row,index)=>row===null||row.id!==reviewed[index].id||row.revision!==reviewed[index].revision))return null;
+  const docs=await Promise.all((rows as RecordRow[]).map(decode));
+  requireActive();return docs;
  }
  async function saveDocument(doc:TamilDocument,expected:number|null):Promise<TamilDocument>{
  requireActive();if(expected!==null&&(!Number.isSafeInteger(expected)||expected<0||expected===Number.MAX_SAFE_INTEGER))throw Error("Invalid expected revision");
@@ -93,5 +108,5 @@ export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>b
    return found;
   }finally{db.close();}
  }
- return {listDocuments,readDocuments,saveDocument,importDocuments,existingIds};
+ return {listDocuments,readDocuments,readRevisionScope,saveDocument,importDocuments,existingIds};
 }

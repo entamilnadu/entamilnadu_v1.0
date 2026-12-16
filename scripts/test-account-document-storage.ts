@@ -49,6 +49,9 @@ async function main(){
  assert.equal("text" in row,false);
  await new Promise<void>((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put({...row,data:{...row.data,iv:"000000000000000000000000"}});tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(tx.error);});
  db.close();
+ // A stale revision returns null without attempting to decrypt tampered replacement bytes.
+ assert.equal(await a.readRevisionScope([{id:doc.id,revision:0}]),null);
+ await assert.rejects(a.readRevisionScope([{id:doc.id,revision:updated.revision}]));
  await assert.rejects(a.listDocuments());
  assert.throws(()=>accountDocumentStorage("",key,()=>true));
  assert.throws(()=>accountDocumentStorage("a",key,undefined as unknown as ()=>boolean),/session/);
@@ -65,6 +68,7 @@ async function main(){
  await protectedStore.saveDocument(guardedDoc,null);
  active=false;
  await assert.rejects(protectedStore.listDocuments(),/locked/);
+ await assert.rejects(protectedStore.readRevisionScope([{id:guardedDoc.id,revision:0}]),/locked/);
  await assert.rejects(protectedStore.saveDocument({...guardedDoc,text:"no write"},0),/locked/);
  active=true;
  assert.equal((await protectedStore.listDocuments())[0].text,guardedDoc.text);
@@ -146,6 +150,13 @@ async function main(){
  assert.equal((await accountDocumentStorage("session-backup",secure.documentKey!,()=>secure.unlocked).listDocuments()).length,1);
  const current=accountDocumentStorage("session-backup",secure.documentKey!,()=>secure.unlocked);
  const changed=await current.saveDocument({...doc,id:sourceId,text:"newer"},0);
+ // Revision-scoped reads are all-or-nothing; an old or missing revision is
+ // rejected before decrypting any ciphertext from the requested snapshot.
+ assert.equal(await current.readRevisionScope([{id:sourceId,revision:0}]),null);
+ assert.equal(await current.readRevisionScope([{id:sourceId,revision:1},{id:missing,revision:0}]),null);
+ assert.deepEqual(await current.readRevisionScope([{id:sourceId,revision:1}]),[changed]);
+ await assert.rejects(current.readRevisionScope([{id:sourceId,revision:1},{id:sourceId,revision:1}]),/Duplicate/);
+ await assert.rejects(current.readRevisionScope([{id:sourceId,revision:-1}]));
  const stale=await secure.prepareDocumentImport(combined);
  assert.equal(stale.entries.filter(e=>e.conflict).length,1);
  await assert.rejects(stale.commit(true,{ids:[missing,missing],copyConflicts:false}),/duplicate/);

@@ -33,7 +33,11 @@ export function createPrivateMcpProtocol(session:PrivateMcpConsentSession){
   if(message.method==="tools/call"){
    const params=message.params;
    if(!record(params)||typeof params.name!=="string")return failure(rpcId,-32602,"Invalid tools/call parameters");
-   try{return response(rpcId,await session.callTool(params.name,params.arguments??{}));}
+   try{
+    const result=await session.callTool(params.name,params.arguments??{});
+    if(!session.isActive())return failure(rpcId,-32000,"Private MCP consent is inactive");
+    return response(rpcId,result);
+   }
    catch(error){return response(rpcId,{content:[{type:"text",text:error instanceof Error?error.message:"Private MCP tool failed"}],isError:true});}
   }
   return failure(rpcId,-32601,"Method not found");

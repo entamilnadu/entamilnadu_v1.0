@@ -38,7 +38,7 @@ const bundle=await build({
   }}],
   jsx:"automatic",bundle:true,write:false,define:{"process.env.NODE_ENV":'"production"'}
 });
-const browser=await chromium.launch({channel:"chrome",ignoreDefaultArgs:["--disable-back-forward-cache"]});
+const browser=await chromium.launch({...(process.env.DESKTOP_CHROMIUM_PATH?{executablePath:process.env.DESKTOP_CHROMIUM_PATH}:{channel:"chrome"}),ignoreDefaultArgs:["--disable-back-forward-cache"]});
 const a="123e4567-e89b-42d3-a456-426614174000", b=a.slice(0,-1)+"1";
 const password="browser-test-only-1234";
 let identity=a;
@@ -119,6 +119,7 @@ try{
   const local=await tab(context);
   const transmissions=[];
   local.on("request",req=>transmissions.push(req.url()));
+  await local.bringToFront();
   await local.evaluate(()=>mountConsent());
   const check=local.getByRole("checkbox",{name:/I consent/});
   const grant=local.getByRole("button",{name:"Grant 5-minute consent"});
@@ -132,8 +133,57 @@ try{
   await local.getByRole("button",{name:"Show counts"}).click();
   await local.getByText(/Words · 1/).waitFor();
   assert.doesNotMatch(await local.locator("body").innerText(),/private-document/);
+  // Change the selected record from a separate tab while the broker is active.
+  // The stale grant may not read or count a revision the owner did not select.
+  const editInOtherTab=async text=>second.evaluate(async text=>{
+    const session=new VaultSession(a);
+    await session.unlock(password);
+    const storage=accountDocumentStorage(a,session.documentKey,()=>session.unlocked);
+    const [doc]=await storage.readDocuments([b]);
+    const saved=await storage.saveDocument({...doc,text},doc.revision);
+    session.lock();
+    return saved.revision;
+  },text);
+  assert.equal(await editInOtherTab("new private text"),1);
+  await local.getByRole("button",{name:"Show counts"}).click();
+  await local.getByText(/Consent expired or the document changed/).waitFor();
+  await local.getByText(/Revision 1/).waitFor();
+  assert.ok(await grant.isDisabled());
+  assert.equal(await check.isChecked(),false);
+  assert.equal(await local.getByText(/Words · /).count(),0);
+  assert.doesNotMatch(await local.locator("body").innerText(),/new private text/);
+  await local.getByLabel("மறைவு").check();
+  await check.check();
+  await grant.click();
+  await local.getByRole("button",{name:"Show counts"}).click();
+  await local.getByText(/Words · 3/).waitFor();
   await local.getByRole("button",{name:"Revoke consent"}).click();
-  assert.equal(await local.getByText(/Words · 1/).count(),0);
+  assert.equal(await local.getByText(/Words · 3/).count(),0);
+  // Revision changes between selecting and granting also require fresh consent.
+  await check.check();
+  assert.equal(await editInOtherTab("private-document"),2);
+  await grant.click();
+  await local.getByRole("button",{name:"Show counts"}).click();
+  await local.getByText(/Consent expired or the document changed/).waitFor();
+  await local.getByText(/Revision 2/).waitFor();
+  assert.ok(await grant.isDisabled());
+  await local.getByLabel("மறைவு").check();
+  await check.check();
+  await local.getByRole("button",{name:"Refresh document list"}).click();
+  await local.getByText(/Revision 2/).waitFor();
+  assert.ok(await grant.isDisabled());
+  assert.equal(await check.isChecked(),false);
+  await local.getByLabel("மறைவு").check();
+  await check.check();
+  await grant.click();
+  // A page lifecycle transition must clear both decrypted metadata and capability.
+  await local.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true})));
+  await local.getByText("No documents available to select.").waitFor();
+  assert.equal(await local.getByText("மறைவு",{exact:false}).count(),0);
+  await local.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true})));
+  await local.getByText(/Revision 2/).waitFor();
+  assert.ok(await grant.isDisabled());
+  await local.getByLabel("மறைவு").check();
   await check.check();
   await grant.click();
   await local.evaluate(()=>lockPrivate());
@@ -141,6 +191,7 @@ try{
   assert.equal(await local.getByText("மறைவு").count(),0);
   assert.deepEqual(transmissions,[]);
   await local.close();
+  await first.bringToFront();
   await first.evaluate(()=>{
     window.openDB=indexedDB.open.bind(indexedDB);
     indexedDB.open=()=>{throw new DOMException("Denied","SecurityError")};

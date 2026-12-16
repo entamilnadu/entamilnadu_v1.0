@@ -16,8 +16,8 @@ async function main(){
  const docA2={id:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",title:"Second private note",text:"Not shared",updated:2,revision:0};
  const docB={id:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",title:"Other account document",text:"Never cross account",updated:3,revision:0};
  await docsA.saveDocument(docA,null);await docsA.saveDocument(docA2,null);await docsB.saveDocument(docB,null);
- assert.throws(()=>createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documentIds:[docA.id],access:"read",confirmed:false}));
- const broker=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documentIds:[docA.id],access:"read",confirmed:true});
+ assert.throws(()=>createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documents:[{id:docA.id,revision:0}],access:"read",confirmed:false}));
+ const broker=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documents:[{id:docA.id,revision:0}],access:"read",confirmed:true});
  assert.equal(broker.isActive(),true);
  assert.deepEqual(broker.listTools().map(tool=>tool.name),["documents.list","documents.read"]);
  const listedDocs=await broker.callTool("documents.list",{});
@@ -52,11 +52,11 @@ async function main(){
  assert.equal(missingMethod?.error?.code,-32601);
  const largeDoc={id:"dddddddd-dddd-4ddd-8ddd-dddddddddddd",title:"Large private document",text:"x".repeat(256*1024+1),updated:4,revision:0};
  await docsA.saveDocument(largeDoc,null);
- const largeBroker=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documentIds:[largeDoc.id],access:"read",confirmed:true});
+ const largeBroker=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documents:[{id:largeDoc.id,revision:0}],access:"read",confirmed:true});
  await assert.rejects(()=>largeBroker.callTool("documents.read",{documentId:largeDoc.id}),/exceeds local MCP response limit/);
  assert.equal(JSON.parse((await largeBroker.callTool("documents.list",{})).content[0].text)[0].id,largeDoc.id);
  largeBroker.revoke();
- const scope={owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,confirmed:true,access:"statistics" as const,documentIds:[docA.id,docA2.id]};
+ const scope={owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,confirmed:true,access:"statistics" as const,documents:[{id:docA.id,revision:0},{id:docA2.id,revision:0}]};
  assert.throws(()=>createPrivateMcpConsentSession({...scope,owner:ownerB}),/mismatch/);
  assert.throws(()=>createPrivateMcpConsentSession({...scope,vaultKey:keyB}),/mismatch/);
  const counts=createPrivateMcpConsentSession(scope);
@@ -72,28 +72,73 @@ async function main(){
  const pending=counts.callTool("documents.statistics",{});
  counts.revoke();
  await assert.rejects(pending);
- await assert.rejects(createPrivateMcpConsentSession({...scope,documentIds:[docA.id,largeDoc.id]}).callTool("documents.statistics",{}),/limit/);
- await assert.rejects(createPrivateMcpConsentSession({...scope,documentIds:[docA.id,docB.id]}).callTool("documents.statistics",{}),/unavailable/);
- const crossAccount=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documentIds:[docB.id],access:"read",confirmed:true});
- await assert.rejects(()=>crossAccount.callTool("documents.read",{documentId:docB.id}),/unavailable in this account/);
+ await assert.rejects(createPrivateMcpConsentSession({...scope,documents:[{id:docA.id,revision:0},{id:largeDoc.id,revision:0}]}).callTool("documents.statistics",{}),/limit/);
+ await assert.rejects(createPrivateMcpConsentSession({...scope,documents:[{id:docA.id,revision:0},{id:docB.id,revision:0}]}).callTool("documents.statistics",{}),/unavailable/);
+ const crossAccount=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documents:[{id:docB.id,revision:0}],access:"read",confirmed:true});
+ await assert.rejects(()=>crossAccount.callTool("documents.read",{documentId:docB.id}),/unavailable or revision changed/);
  crossAccount.revoke();
  let clock=1000;
- const expiring=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documentIds:[docA.id],access:"read",confirmed:true,ttlMs:1000,clock:()=>clock});
+ const expiring=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documents:[{id:docA.id,revision:0}],access:"read",confirmed:true,ttlMs:1000,clock:()=>clock});
  clock=2500;
  assert.equal(expiring.listTools().length,0);
  await assert.rejects(()=>expiring.callTool("documents.read",{documentId:docA.id}),/expired/);
- const locked=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documentIds:[docA.id],access:"read",confirmed:true});
+ const locked=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documents:[{id:docA.id,revision:0}],access:"read",confirmed:true});
  activeA=false;
  assert.equal(locked.listTools().length,0);
  await assert.rejects(()=>locked.callTool("documents.read",{documentId:docA.id}),/expired/);
  activeA=true;
- const revoked=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documentIds:[docA.id],access:"read",confirmed:true});
+ const revoked=createPrivateMcpConsentSession({owner:ownerA,vaultKey:keyA,session:sessionA,epoch:3,documents:[{id:docA.id,revision:0}],access:"read",confirmed:true});
  revoked.revoke();
  assert.equal(revoked.listTools().length,0);
  const revokedProtocol=createPrivateMcpProtocol(revoked);
  const revokedList=await revokedProtocol.handle({jsonrpc:"2.0",id:9,method:"tools/list"});
  assert.equal(revokedList?.error?.code,-32000);
  await assert.rejects(()=>revoked.callTool("documents.read",{documentId:docA.id}),/expired/);
+ // Consent is tied to the exact revision the user reviewed, even when another
+ // tab edits a selected document after the user has checked the consent box.
+ const staleRead=createPrivateMcpConsentSession({...scope,access:"read",documents:[{id:docA.id,revision:0}]});
+ const staleList=createPrivateMcpConsentSession({...scope,access:"read"});
+ const staleCounts=createPrivateMcpConsentSession(scope);
+ const revised=await docsA.saveDocument({...docA,text:"new private text never reviewed"},0);
+ await assert.rejects(staleRead.callTool("documents.read",{documentId:docA.id}),/revision changed/);
+ assert.equal(staleRead.isActive(),false);
+ assert.deepEqual(staleRead.listTools(),[]);
+ await assert.rejects(staleList.callTool("documents.list",{}),/revision changed/);
+ assert.equal(staleList.isActive(),false);
+ await assert.rejects(staleCounts.callTool("documents.statistics",{}),/revision changed/);
+ assert.equal(staleCounts.isActive(),false);
+ const staleRpc=await protocol.handle({jsonrpc:"2.0",id:11,method:"tools/call",params:{name:"documents.read",arguments:{documentId:docA.id}}});
+ assert.equal((staleRpc?.result as any)?.isError,true);
+ assert.doesNotMatch(JSON.stringify(staleRpc),/new private text/);
+ assert.equal(broker.isActive(),false);
+ const fresh=createPrivateMcpConsentSession({...scope,access:"read",documents:[{id:revised.id,revision:revised.revision}]});
+ assert.match((await fresh.callTool("documents.read",{documentId:revised.id})).content[0].text,/new private text never reviewed/);
+ // A selectively recovered copy has a fresh ID and cannot join an existing grant.
+ const recoveredCopy={...docA,id:crypto.randomUUID(),revision:0};
+ await docsA.importDocuments([recoveredCopy]);
+ await assert.rejects(fresh.callTool("documents.read",{documentId:recoveredCopy.id}),/outside the explicit consent scope/);
+ assert.deepEqual(JSON.parse((await fresh.callTool("documents.list",{})).content[0].text).map((doc:{id:string})=>doc.id),[revised.id]);
+ // The scope is copied, cannot be expanded by mutating the caller's input.
+ const mutable=[{id:revised.id,revision:revised.revision}];
+ const frozen=createPrivateMcpConsentSession({...scope,access:"read",documents:mutable});
+ mutable[0].revision=0;
+ mutable.push({id:docA2.id,revision:0});
+ await assert.rejects(frozen.callTool("documents.read",{documentId:docA2.id}),/outside the explicit consent scope/);
+ assert.match((await frozen.callTool("documents.read",{documentId:revised.id})).content[0].text,/never reviewed/);
+ assert.throws(()=>createPrivateMcpConsentSession({...scope,documents:[{id:docA.id,revision:-1}]}));
+ assert.throws(()=>createPrivateMcpConsentSession({...scope,documents:[{id:docA.id,revision:0},{id:docA.id,revision:1}]}),/Duplicate/);
+ // The protocol also rechecks the capability after awaiting a tool result,
+ // so a lock/revocation between the tool's completion and response cannot leak it.
+ const late=createPrivateMcpProtocol({...fresh,async callTool(name,args){
+  const result=await fresh.callTool(name,args);
+  fresh.revoke();
+  return result;
+ }});
+ await late.handle({jsonrpc:"2.0",id:20,method:"initialize",params:{protocolVersion:"2026-07-28",capabilities:{},clientInfo:{name:"test",version:"1"}}});
+ await late.handle({jsonrpc:"2.0",method:"notifications/initialized"});
+ const lateResult=await late.handle({jsonrpc:"2.0",id:21,method:"tools/call",params:{name:"documents.read",arguments:{documentId:revised.id}}});
+ assert.equal(lateResult?.error?.code,-32000);
+ assert.doesNotMatch(JSON.stringify(lateResult),/new private text/);
  assert.equal(activeB,true);
  console.log("Private MCP explicit consent, document scope, expiry, revocation, vault-lock and cross-account tests passed");
 }
