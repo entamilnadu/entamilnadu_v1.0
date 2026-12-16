@@ -7,7 +7,7 @@ import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
 import {setStorefrontInventoryMapping,storefrontInventoryStatus,validateStorefrontInventoryMappings} from "../lib/our-shop/storefront-inventory";
 import {reconcileFulfilledStorefrontOrder} from "../lib/our-shop/storefront-reconciliation";
 import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
-import {calculateCashReconciliation,parseRupeesToPaise,cashReconciliationText,recordCashClosure,validateCashClosures} from "../lib/our-shop/cash-reconciliation";
+import {calculateCashReconciliation,compareCashClosure,parseRupeesToPaise,cashReconciliationText,recordCashClosure,validateCashClosures} from "../lib/our-shop/cash-reconciliation";
 import {recordBill} from "../lib/our-shop/billing";
 import {createGstCreditNoteDraft,discardGstCreditNoteDraft,creditNoteDraftText,validateCreditNoteDrafts} from "../lib/our-shop/credit-notes";
 async function main(){
@@ -189,6 +189,9 @@ async function main(){
  assert.equal(closeout.variancePaise,0);
  assert.equal(closeout.cashTransactionCount,4);
  assert.equal(closeout.ledgerTransactionCount,6);
+ assert.equal(closeout.tenders?.cash.inPaise! - closeout.tenders?.cash.outPaise!, -66000);
+ assert.equal(closeout.tenders?.upi.inPaise! - closeout.tenders?.upi.outPaise!, summarize(returned.business,date,date).cashbook.upi);
+ assert.equal(closeout.tenders?.bank.inPaise! - closeout.tenders?.bank.outPaise!, summarize(returned.business,date,date).cashbook.bank);
  const shortage=calculateCashReconciliation(returned.business,{date,openingPaise:100000,countedPaise:30000});
  assert.equal(shortage.variancePaise,-4000);
  const nextDay=calculateCashReconciliation(returned.business,{date:"2026-12-15",openingPaise:100000,countedPaise:100000});
@@ -214,6 +217,19 @@ async function main(){
  assert.deepEqual(validateCashClosures(closedBusiness),closedBusiness);
  assert.throws(()=>recordCashClosure(closedBusiness,closeout,closeId,"2026-12-14T18:31:00.000Z"),/Duplicate/);
  assert.throws(()=>validateCashClosures({...closedBusiness,cashClosures:closedBusiness.cashClosures?.map(row=>({...row,variancePaise:1}))}),/totals/);
+ const row=closedBusiness.cashClosures![0];
+ const edited={...closedBusiness,transactions:closedBusiness.transactions.map(e=>
+  e.date===date&&e.method==="upi"&&e.paid>0?{...e,paid:e.paid-1}:e)};
+ const drift=compareCashClosure(edited,row);
+ assert.equal(drift.current.cashMovementPaise,row.cashMovementPaise);
+ assert.equal(drift.changed,true,"Noncash movement can invalidate reviewed totals without changing cash");
+ assert.throws(()=>recordCashClosure(edited,row,crypto.randomUUID(),"2026-12-14T18:31:00.000Z"),/totals changed/);
+ const next=recordCashClosure(edited,drift.current,crypto.randomUUID(),"2026-12-14T18:31:00.000Z");
+ assert.deepEqual(next.cashClosures?.[0],row,"A later review never rewrites the first close");
+ const {tenders:_,...legacy}=row;
+ assert.doesNotThrow(()=>validateCashClosures({...closedBusiness,cashClosures:[legacy]}));
+ assert.equal(compareCashClosure(edited,legacy).legacy,true);
+ assert.throws(()=>validateCashClosures({...closedBusiness,cashClosures:[{...row,tenders:{...row.tenders!,cash:{inPaise:1,outPaise:0}}}]}),/cash movement/);
  const closeStored=await accountA.saveShop(savedReturn,keys.key,closedBusiness);
  assert.deepEqual(await accountA.loadShop(closeStored,keys.key),JSON.parse(JSON.stringify(closedBusiness)),"Close history persists inside encrypted account storage");
  const closeBackup=accountA.exportBackup(closeStored);

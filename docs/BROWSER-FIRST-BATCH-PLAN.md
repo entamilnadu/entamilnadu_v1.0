@@ -520,3 +520,11 @@ W04 B02.10 and W01 B01.10 advanced. Encrypted documents require browser-confirme
 CI for 3abf561 passed. GitHub listed no open pull requests targeting main. Local Chrome to Chrome and Chrome to Edge passed with simulated speech APIs, including remote-only rejection, on-device recognition, final transcript delivery, read-aloud cancellation, and denial after vault lock. Desktop Chrome regression and TypeScript passed. Physical Tamil voice and microphone support remain unverified. The root AI handoff was refreshed and generated Next.js and TypeScript files are ignored. No Vercel deployment or feature activation.
 
 Final local production build passed with 576 pages.
+
+### 2026-12-16 · Private POS tender reconciliation and close history
+
+W05 B03.05/B03.12 advanced. The close-out groups paid movements by cash, UPI and bank with separate inflows and outflows. Cash alone determines expected drawer balance. Saving checks the reviewed numbers and counts against the current ledger. A changed review requires recalculation. Saved encrypted closes can be reopened, compared with the current ledger and followed by a new close without rewriting history. Legacy closes remain readable. These are ledger figures and establish no external payment settlement.
+
+556120f CI failed in the Connect browser suite because the speech regression read the editor before React committed a transcript. The assertion now waits for the rendered value. The other base CI jobs passed. Local POS, account Shop and storefront regressions and TypeScript passed. The Chrome browser validated stale close denial and immutable history through the normal reconciliation component, with a test persistence adapter. The POS storage suite verified encrypted persistence and backup. No deployment, feature activation, live payment or migration.
+
+Chrome to Edge passed the same browser regressions. The Windows storefront test passed after normalizing fixture line endings and targeting the outsider assertion. The production build passed with 576 pages.

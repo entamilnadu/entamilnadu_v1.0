@@ -6,6 +6,8 @@ import {chromium} from "playwright";
 
 const bundle=await build({
  stdin:{resolveDir:process.cwd(),loader:"jsx",contents:`
+  import {useState} from "react";
+  import OurShopCashReconciliation from "./app/OurShopCashReconciliation";
   import {createRoot} from "react-dom/client";
   import MyConnectSignalPanel from "./app/my-desktop/MyConnectSignalPanel";
   import TamilDocs from "./app/TamilDocs";
@@ -13,6 +15,15 @@ const bundle=await build({
   import {ensurePeerIdentity} from "./lib/my-connect/peer-identity";
   import {accountDocumentStorage} from "./lib/tamil-docs/account-storage";
   const root=createRoot(document.body);
+  function PosCloseFixture(){
+   const [business,update]=useState({name:"Private Shop",products:[],customers:[],transactions:[]});
+   async function save(next){update(next);window.savedPos=next.cashClosures;}
+   return <><OurShopCashReconciliation business={business} save={save} language="en"/>
+    <button onClick={()=>update(old=>({...old,transactions:[...old.transactions,{
+     id:crypto.randomUUID(),kind:"sale",date:"2026-12-14",method:"cash",amount:2500,paid:2500
+    }]}))}>Post later sale</button></>;
+  }
+  window.posClose=()=>root.render(<PosCloseFixture/>);
   window.start=async owner=>{
    const session=new VaultSession(owner);
    const password="private-test-only-123";
@@ -319,7 +330,7 @@ try{
  assert.deepEqual(await b.evaluate(()=>speechTest.starts[0]),{lang:"ta-IN",local:true});
  assert.deepEqual(await b.evaluate(()=>speechTest.checks.at(-1)),{langs:["ta-IN"],processLocally:true});
  await b.evaluate(()=>speechTest.emit({resultIndex:0,results:[{isFinal:false,0:{transcript:"interim"}},{isFinal:true,0:{transcript:"சரி"}}]}));
- assert.equal(await text.inputValue(),special+" சரி");
+ await b.waitForFunction(expected=>document.querySelector('textarea[aria-label="Text"]')?.value===expected,special+" சரி");
  await b.evaluate(()=>document.dispatchEvent(new Event("freeze")));
  await b.evaluate(()=>speechTest.emit({resultIndex:0,results:[{isFinal:true,0:{transcript:"late"}}]}));
  assert.equal(await text.inputValue(),special+" சரி");
@@ -337,6 +348,26 @@ try{
  // The test mounts the editor directly, so verify the handler also checks the vault.
  await button(b,"Download reviewed copy").click();
  assert.equal(await b.evaluate(()=>downloadAttempts),0);
+ await b.evaluate(()=>posClose());
+ await b.getByText("Cash drawer close-out",{exact:true}).click();
+ await b.getByLabel("Date",{exact:true}).fill("2026-12-14");
+ await b.getByLabel("Opening float ₹").fill("100");
+ await b.getByLabel("Counted cash ₹").fill("100");
+ await button(b,"Reconcile cash").click();
+ await button(b,"Post later sale").click();
+ await b.getByText(/Ledger totals changed/).waitFor();
+ assert.equal(await button(b,"Save encrypted close record").isDisabled(),true);
+ await button(b,"Reconcile cash").click();
+ await button(b,"Save encrypted close record").click();
+ await button(b,"Close saved").waitFor();
+ assert.equal(await b.evaluate(()=>savedPos[0].tenders.cash.inPaise),2500);
+ await button(b,"Post later sale").click();
+ await b.getByRole("button",{name:/View close · 2026-12-14/}).click();
+ await b.getByText(/Current expected/).waitFor();
+ await button(b,"Review current close").click();
+ await button(b,"Save encrypted close record").click();
+ await button(b,"Close saved").waitFor();
+ assert.deepEqual(await b.evaluate(()=>savedPos.map(row=>row.expectedPaise)),[12500,15000]);
  assert.deepEqual(errors,[]);
  console.log(other===browser?"Chrome to Chrome":"Chrome to Edge","passed signed signaling, direct Tamil text, encrypted copy, selected transcript, declined and accepted text files, excerpt draft, lock teardown and Tamil Docs DOCX selection, discard, encrypted autosave, JSON copy reviewed export round trips and local voice privacy");
 }catch(error){

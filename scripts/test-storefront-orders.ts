@@ -50,6 +50,6 @@ console.log("W05 tenant-scoped storefront, catalog, staff management, order inta
 
 
 // Guard the executable PostgreSQL CI fixture against malformed dollar quoting.
-const postgresFixture=read("scripts/test-storefront-postgres.sql");
-assert.ok(postgresFixture.includes("\nDO $$ BEGIN\n"),"outsider assertion must use a valid double-dollar DO opener");
+const postgresFixture=read("scripts/test-storefront-postgres.sql").replaceAll("\r\n","\n");
+assert.ok(/\nDO \$\$ BEGIN\n[^\n]*Outsider can see another tenant organization/.test(postgresFixture),"outsider assertion must use a valid double-dollar DO opener");
 assert.ok(!postgresFixture.includes("\nDO $ BEGIN\n"),"single-dollar DO opener is invalid PostgreSQL syntax");

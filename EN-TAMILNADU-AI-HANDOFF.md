@@ -63,3 +63,7 @@ Prepared 16 December 2026. Give this file and the repository URL to the next AI.
 2. Test with the relevant scripts from package.json and .github/workflows/ci.yml. Common targets are npm run test:ai-onnx, test:ai-browser, test:desktop-browser, test:connect-browser, test:private-mcp, test:account-documents, typecheck and build. On Windows use npm.cmd when appropriate. Run the standalone typecheck separately from Next build because generated types can change during a build.
 3. Update the existing backlog and handover with actual results. Close an ID only when the acceptance criteria are met. Mark simulated, fixture and live results distinctly.
 4. When authorized to ship a batch, make exactly one non-force commit to main, use the established [skip vercel] marker, and verify the remote SHA. Do not deploy through Vercel, activate unfinished features, change credentials, run production migrations or enable payments without separate authorization.
+
+### Latest W05 continuation note
+
+Private close-out now records cash, UPI and bank inflows and outflows in encrypted history. A later movement requires recalculating the review and saving a separate close. Continue with offline multi-cashier acceptance and operational reconciliation. The previous voice browser test timing failure is fixed in this batch. See the latest development handover for test evidence.

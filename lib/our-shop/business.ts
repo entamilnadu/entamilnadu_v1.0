@@ -6,16 +6,21 @@ export type Product={id:string;name:string;price:number;cost:number};
 export type CreditNoteDraft={id:string;number:string;date:string;sourceTransactionId:string;originalInvoiceNumber:string;originalInvoiceDate:string;sellerName:string;sellerAddress:string;sellerGstin:string;buyerName:string;buyerAddress:string;buyerGstin?:string;placeOfSupply:string;description:string;hsn:string;unit:string;quantity:number;taxable:number;rateBasisPoints:number;interState:boolean;cgst:number;sgst:number;igst:number;total:number;reason:string;status:"draft"};
 export type Entry={id:string;date:string;kind:"sale"|"purchase"|"expense"|"receipt"|"payment"|"return";amount:number;paid:number;method:"cash"|"upi"|"bank";partyId?:string;productId?:string;quantity?:number;returnOf?:string;note?:string;gst?:EntryGst;invoice?:InvoiceParticulars;invoiceLineIndex?:number};
 export type StorefrontInventoryMapping={storefrontItemId:string;productId:string};
-export type CashClosure={id:string;date:string;createdAt:string;openingPaise:number;cashMovementPaise:number;expectedPaise:number;countedPaise:number;variancePaise:number;cashTransactionCount:number;ledgerTransactionCount:number};
+export type TenderMovement={inPaise:number;outPaise:number};
+export type CloseTenderTotals=Record<Entry["method"],TenderMovement>;
+export type CashClosure={id:string;date:string;createdAt:string;openingPaise:number;cashMovementPaise:number;expectedPaise:number;countedPaise:number;variancePaise:number;cashTransactionCount:number;ledgerTransactionCount:number;tenders?:CloseTenderTotals};
 export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[];cashClosures?:CashClosure[];storefrontMappings?:StorefrontInventoryMapping[]};
 const money=(n:number)=>Number.isSafeInteger(n)&&n>=0;
+export function signedPaidMovement(entry:Entry){
+ return entry.kind==="sale"||entry.kind==="receipt"?entry.paid:-entry.paid;
+}
 export function summarize(b:Business,from="",to="9999-12-31"){
  const stock:Record<string,number>=Object.create(null),dues:Record<string,number>=Object.create(null),cashbook={cash:0,upi:0,bank:0};let sales=0,returns=0,purchases=0,expenses=0;
- for(const e of b.transactions){const sign=e.kind==="sale"||e.kind==="receipt"?1:-1;
+ for(const e of b.transactions){
  if(e.productId)stock[e.productId]=(stock[e.productId]??0)+(e.kind==="purchase"||e.kind==="return"?1:-1)*(e.quantity??0);
  if(e.partyId){const delta=e.kind==="sale"?e.amount-e.paid:e.kind==="purchase"?-(e.amount-e.paid):e.kind==="receipt"?-e.paid:e.kind==="payment"?e.paid:0;dues[e.partyId]=(dues[e.partyId]??0)+delta;}
  if(e.date<from||e.date>to)continue;
- cashbook[e.method]+=sign*e.paid;
+ cashbook[e.method]+=signedPaidMovement(e);
  if(e.kind==="sale")sales+=e.amount;if(e.kind==="return"){sales-=e.amount;returns+=e.amount;}if(e.kind==="purchase")purchases+=e.amount;if(e.kind==="expense")expenses+=e.amount;
  }
  return {stock,dues,cashbook,sales,returns,purchases,expenses,receivable:Object.values(dues).reduce((s,n)=>s+Math.max(n,0),0),payable:Object.values(dues).reduce((s,n)=>s+Math.max(-n,0),0)};
