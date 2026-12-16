@@ -1,0 +1,65 @@
+# EnTamilNadu continuation handoff
+
+Prepared 16 December 2026. Give this file and the repository URL to the next AI. This is a prioritized continuation checklist. The repository plans remain the source for the complete backlog.
+
+## Starting point
+
+- Repository https://github.com/1topstarai/entamilnadu
+- Branch main. Last verified SHA 8f208491938aa40a23e5ff050702c99f5312d7fb.
+- GitHub Actions for that SHA completed successfully. [Run 49725776457](https://github.com/1topstarai/entamilnadu/actions/runs/49725776457).
+- Last local build generated 576 pages. The latest batch passed TypeScript, encrypted account document and My Connect regressions, Chrome-to-Chrome and Chrome-to-Edge browser tests. Browser signaling and the print dialog handoff were simulated. DOCX download and re-import used the actual browser.
+- Read the most recent entries in docs/DEVELOPMENT-HANDOVER.md and docs/BROWSER-FIRST-BATCH-PLAN.md, then consult docs/MASTER-DEVELOPMENT-PLAN.md for acceptance criteria. Older progress entries describe historical states.
+- The previous overnight automation was deleted at its cutoff. Start work only from the next user's instruction.
+
+## First actions
+
+- [ ] Check git status, fetch main once and check CI for the starting SHA. Preserve unrelated edits. In the Windows checkout, next-env.d.ts and tsconfig.tsbuildinfo may appear as generated untracked files.
+- [ ] Fix any current CI failure in the same batch. Reuse the existing test harness and relevant project archives.
+- [ ] Try approved production model acceptance only when a reachable execution catalogue, an authorized test session, and an approved model ID and revision are available. The documented entamilnadu.ai execution catalogue returned HTTP 404 on the last two checks. Avoid repeatedly polling it without new environment information.
+- [ ] If live acceptance remains blocked, take the next independent workflow below. A concrete starting batch is W04 browser acceptance for exported Word and PDF documents plus the existing Tamil Docs voice/privacy controls, or W05 private POS reconciliation if the W04 work depends on unavailable devices.
+
+## Remaining work by milestone
+
+### W01 Desktop, identity and vault
+
+- [ ] B01.07, B01.10 and B03.01–02. Verify real two-account Supabase sign-in, account switching, browser suspension and logout, including mobile and keyboard use. Existing local tests cover simulated identity, encrypted IndexedDB, rollback, cross-tab lock and idle expiry.
+- [ ] B03.02. Verify encrypted complete and selective recovery across physical devices and under actual storage pressure. Check same-account binding, passphrase recovery, duplicate handling and atomic restoration. Current selective recovery supports explicit copies with fresh IDs.
+- [ ] B03.03–04. Finish authorized workspace migration and evaluate encrypted Drive backup separately when the provider setup and consent are available.
+
+### W02 Unified AI Engine and approved models
+
+- [ ] B04.10–14. Run the live acceptance mode in scripts/test-ai-onnx.mjs using the documented settings in the handover entry “Read-only production model acceptance.” Keep Playwright authentication state outside the repository. Use a synthetic known-answer prompt.
+- [ ] Verify live catalogue approval and immutable artifact/hash, reviewed excerpt selection from encrypted Tamil Docs, local generation, reviewed encrypted result, lock and recovery. The real Chrome ONNX runtime already passes this round trip with a trained test fixture. The approved production model run is still open.
+- [ ] Validate trained-model quality, device resource limits, and any intended disconnected execution policy. The current external runner checks online catalogue approval during execution. Verify actual Cloud providers and complete migration of remaining AI callers through the shared engine. Shared compute depends on signed TNACC approval under W06.
+
+### W03 My Connect, tools and MCP
+
+- [ ] B07.01–04. Run live two-account signaling across browsers and networks. Chrome and Edge tests already exercise signed signaling through a simulated relay, direct Tamil text, a 12 KiB UTF-8 file mode, explicit recipient consent, opt-in encrypted transcript copies and vault-lock teardown.
+- [ ] Finish approved TURN fallback, consented voice/video and screen sharing, and any wider file handling. Preserve feature gates and review consent and lifecycle before expanding the payload or media surface.
+- [ ] B03.11 and B05.03–04. Verify external MCP interoperability. Keep public tools separate from private encrypted documents. The private broker already binds grants to selected revisions, expires and revokes grants, and supports separate general-count, Tamil category-count and read permissions.
+
+### W04 Tamil applications and document workflows
+
+- [ ] B02.10. Verify real print/PDF output and external Word compatibility. The browser tests confirm text-only print handoff with a mock, escaped HTML, selection JSON and actual DOCX re-import. Tamil text, tabs and blank lines survive a DOCX round trip within the 30,000 UTF-16 unit limit.
+- [ ] B02.10. Test Tamil dictation/read-aloud on supported physical devices, keyboard and fonts, and artifact interoperability. Validate privacy and feature controls. Existing editor work includes reviewed TXT/JSON/DOCX import, selective export, encrypted autosave, text review and letter analysis, and offline model input/output.
+- [ ] B02.01–04, B02.11. Reconcile the actual tools inventory with backlog coverage and identify genuinely missing implementations. Keep the same execution core for UI and MCP.
+- [ ] B02.05–09. Verify Calendar/Jathagam/compatibility conventions and source data, then verify Tamil Library editions, licensing and coverage before claiming acceptance. Continue reader, search, audio and citation-aware workflows on verified content.
+
+### W05 Commerce, POS and One2
+
+- [ ] B03.05–09, B03.12. Reuse the existing encrypted Our Shop, POS, inventory and reconciliation foundations. Validate stock, receipts, accounting, reversals and repeat/concurrent actions in an offline account workflow before expanding business integrations.
+- [ ] Validate the public storefront projection, ownership and entitlement separately. Keep private inventory and ledgers out of public data.
+- [ ] B03.10, B05.05–06. Payments, paid slugs, prices and donations require the relevant approvals and verified merchant/provider setup. Keep activation deferred until then.
+
+### W06–W07 TNACC and release acceptance
+
+- [ ] B04.04–08. Validate TNACC signed configuration, enrollment, roles, runtime health, quotas and institution approvals before enabling Shared inference. Apply production migrations or configure secrets only with separate authorization.
+- [ ] B05.07–08. Verify En Tamizhagam district coverage and feed provenance, deduplication, expiry and editorial review. Scheduling and live publication need approval.
+- [ ] B06.01–07. Complete browser/mobile, accessibility, performance, isolation and release acceptance. Record tested behavior, outstanding risks, rollback and actual coverage.
+
+## Delivery contract for each authorized batch
+
+1. Work on one substantial, coherent workflow. Preserve existing Tamil-first UI, encrypted account storage, Super Admin controls and the browser-first architecture.
+2. Test with the relevant scripts from package.json and .github/workflows/ci.yml. Common targets are npm run test:ai-onnx, test:ai-browser, test:desktop-browser, test:connect-browser, test:private-mcp, test:account-documents, typecheck and build. On Windows use npm.cmd when appropriate. Run the standalone typecheck separately from Next build because generated types can change during a build.
+3. Update the existing backlog and handover with actual results. Close an ID only when the acceptance criteria are met. Mark simulated, fixture and live results distinctly.
+4. When authorized to ship a batch, make exactly one non-force commit to main, use the established [skip vercel] marker, and verify the remote SHA. Do not deploy through Vercel, activate unfinished features, change credentials, run production migrations or enable payments without separate authorization.
