@@ -13,6 +13,16 @@ async function main(){
  const saved=await a.saveDocument(doc,null);
  assert.deepEqual(await a.listDocuments(),[saved]);
  assert.deepEqual(await b.listDocuments(),[]);
+ const add=IDBObjectStore.prototype.add;
+ let queued=0;
+ IDBObjectStore.prototype.add=function(...args:Parameters<typeof add>){
+  if(this.name==="documents"&&++queued===2)throw new DOMException("Full","QuotaExceededError");
+  return add.apply(this,args);
+ };
+ try{
+  await assert.rejects(b.importDocuments([doc,{...doc,id:crypto.randomUUID()}]),/storage unavailable/);
+  assert.deepEqual(await b.listDocuments(),[],"Synchronous write failure rolls back requests already queued");
+ }finally{IDBObjectStore.prototype.add=add;}
  await assert.rejects(a.saveDocument(doc,null));
  const updated=await a.saveDocument({...saved,text:"காப்பு"},saved.revision);
  assert.equal((await a.listDocuments())[0].text,"காப்பு");

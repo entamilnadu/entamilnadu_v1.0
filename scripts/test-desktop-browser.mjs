@@ -10,6 +10,7 @@ const bundle=await build({
     import VaultSettings from "./app/my-desktop/VaultSettings";
     import PrivateMcpConsentPanel from "./app/my-desktop/PrivateMcpConsentPanel";
     import {useDesktopAccount} from "./app/my-desktop/desktop-account";
+    import {readVault} from "./lib/desktop-vault/storage";
     import {VaultSession,bindVaultLock} from "./lib/desktop-vault/session";
     import {accountDocumentStorage} from "./lib/tamil-docs/account-storage";
     function Screen(){
@@ -17,7 +18,7 @@ const bundle=await build({
       return account?<VaultSettings key={account.id} owner={account.id} language="en"/>:
         <span>{ready?"Guest":"Checking account"}</span>;
     }
-    Object.assign(window,{VaultSession,bindVaultLock,accountDocumentStorage,
+    Object.assign(window,{readVault,VaultSession,bindVaultLock,accountDocumentStorage,
       mountConsent:async()=>{
         const session=new VaultSession(window.a);
         await session.unlock(window.password);
@@ -302,8 +303,35 @@ try{
     const rejected=await other.prepareCompleteRestore(file,password,()=>{}).then(()=>false,()=>true);
     const session=new VaultSession(a,500);
     const plan=await session.prepareCompleteRestore(file,password,()=>{});
-    const count=await plan.commit(true);
+    const add=IDBObjectStore.prototype.add;
+    IDBObjectStore.prototype.add=function(...args){
+      if(this.name==="documents")throw new DOMException("Full","QuotaExceededError");
+      return add.apply(this,args);
+    };
+    try{
+      const blocked=await plan.commit(true).then(()=>false,e=>e.message.includes("recovery is pending"));
+      if(!blocked||session.unlocked)throw Error("Interrupted import exposed an unlocked session");
+    }finally{IDBObjectStore.prototype.add=add;}
+    const staged=await readVault(a);
+    const journal=await staged.pendingDocumentBackup.text();
+    if(/private-note|private-document|மறைவு/.test(journal))throw Error("Recovery journal contains plaintext");
+    const replacement=new VaultSession(a);
+    const replaceBlocked=await replacement.prepareCompleteRestore(file,password,()=>{}).then(()=>false,e=>e.message.includes("pending document recovery"));
+    if(!replaceBlocked)throw Error("Pending recovery could be replaced");
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(value,...args){
+      if(this.name==="vault"&&!value.pendingDocumentBackup)throw new DOMException("Full","QuotaExceededError");
+      return put.call(this,value,...args);
+    };
+    try{
+      const interrupted=new VaultSession(a);
+      const blocked=await interrupted.unlock(password).then(()=>false,e=>e.message.includes("recovery is pending"));
+      if(!blocked||interrupted.documentKey)throw Error("Interrupted finalization exposed a key");
+    }finally{IDBObjectStore.prototype.put=put;}
+    if(!(await readVault(a)).pendingDocumentBackup)throw Error("Recovery journal was cleared early");
     const {note}=await session.unlock(password);
+    if((await readVault(a)).pendingDocumentBackup)throw Error("Recovery journal was not cleared");
+    const count=(await accountDocumentStorage(a,session.documentKey,()=>session.unlocked).listDocuments()).length;
     const [doc]=await accountDocumentStorage(a,session.documentKey,()=>session.unlocked).listDocuments();
     window.restored=session;
     bindVaultLock(session,()=>{window.expired=true});
@@ -334,5 +362,5 @@ try{
     assert.ok(elapsed>=299950 && elapsed<320000);
     console.log("Default idle expiry in ms",elapsed);
   }
-  console.log("Chrome Desktop storage retry, rollback, cross-tab lock, account lifecycle, isolated restore and idle lock passed");
+  console.log("Chrome Desktop storage retry, rollback, cross-tab lock, account lifecycle, resumable encrypted restore and idle lock passed");
 }finally{await browser.close();}

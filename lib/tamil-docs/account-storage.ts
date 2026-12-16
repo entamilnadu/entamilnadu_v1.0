@@ -80,10 +80,12 @@ export function accountDocumentStorage(owner:string,key:CryptoKey,isActive:()=>b
     tx.oncomplete=()=>{try{requireActive();resolve(rows.length);}catch(error){reject(error);}};
     tx.onabort=()=>reject(Error("Document import conflict or storage unavailable"));
     tx.onerror=()=>reject(Error("Document import conflict or storage unavailable"));
-    for(const row of rows){
-     const request=store.add(row);
-     request.onsuccess=()=>{if(!isActive())tx.abort();};
-    }
+    try{
+     for(const row of rows){
+      const request=store.add(row);
+      request.onsuccess=()=>{if(!isActive())tx.abort();};
+     }
+    }catch{tx.abort();}
    });
   }finally{db.close();}
  }

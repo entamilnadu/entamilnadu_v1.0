@@ -49,5 +49,5 @@ export async function inspectCompleteBackup(owner:string,file:Blob,password:stri
  throw Error("Encrypted backup component too large");
  const inspected=await inspectVaultBackup(owner,vaultFile,password);
  const documents=await inspectEncryptedAccountDocuments(owner,inspected.key,()=>true,docsFile);
- return {...inspected,documents};
+ return {...inspected,documents,documentArchive:docsFile};
 }

@@ -2,6 +2,7 @@ import {unlockVault} from "./crypto";
 import {loadVault,type VaultSnapshot} from "./storage";
 export const MAX_BACKUP_BYTES=20*1024*1024;
 export function exportVaultBackup(snapshot:VaultSnapshot){
+ if(snapshot.pendingDocumentBackup)throw Error("Unlock to finish pending document recovery before exporting");
  const blob=new Blob([JSON.stringify(snapshot)],{type:"application/json"});
  if(blob.size>MAX_BACKUP_BYTES)throw new Error("Backup too large");
  return blob;

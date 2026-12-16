@@ -59,16 +59,17 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
   }finally{if(live.current)setStorageBusy(false);}
  }
  function formatStorageBytes(value:number|null){if(value===null)return tr("தெரியவில்லை","Unavailable");if(value<1024*1024)return Math.round(value/1024)+" KB";return (value/(1024*1024)).toFixed(1)+" MB";}
+ const pendingRecovery=()=>tr("ஆவண மீட்பு நிலுவையில் உள்ளது. இந்தத் தளத்தின் தரவை அழிக்காமல் இடம் விடுவித்து மீண்டும் திறக்கவும்.","Encrypted document recovery is pending. Free space without clearing this site's data, then unlock again.");
  async function submit(){
   if(busy||exists===null)return;
   const secret=password;
   if(!exists&&(secret.length<12||secret!==confirm)){setError(true);return;}
-  setBusy(true);setError(false);setPassword("");setConfirm("");
+  setBusy(true);setError(false);setBundleMessage("");setPassword("");setConfirm("");
   try{
    // Session methods synchronously lock before starting; capture generation afterwards.
    if(exists){const pending=session.unlock(secret),g=generation.current;await pending;if(live.current&&g===generation.current&&session.unlocked){setUnlocked(true);onDocumentKey?.(session.documentKey,session);}}
    else{const pending=session.prepareInitialization(secret,{version:1}),g=generation.current;const next=await pending;if(live.current&&g===generation.current)setDraft(next);}
-  }catch(e){if(live.current){if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);else setError(true);}}
+  }catch(e){if(live.current){if(e instanceof Error&&e.message.includes("recovery is pending"))setBundleMessage(pendingRecovery());else if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);else setError(true);}}
   finally{if(live.current)setBusy(false);}
  }
  async function download(){
@@ -109,7 +110,7 @@ export default function VaultSettings({owner,language,onDocumentKey,hasUnsavedDo
    if(live.current)setBundleMessage(tr("முழுக் காப்பு மீட்கப்பட்டது. ஆவணங்கள்: ","Complete encrypted backup restored. Documents: ")+imported);
   }catch(e){if(live.current){
    if(e instanceof Error&&e.message.includes("documents exist"))setRestoreBlocked(true);
-   else if(e instanceof Error&&(e.message.includes("document import failed")||e.message.includes("Vault restored but session locked")))setBundleMessage(tr("பெட்டகம் மீட்கப்பட்டது; ஆவணங்கள் இறக்குமதி தோல்வி. மீண்டும் திறந்து இதே முழுக் காப்பை ஆவண இறக்குமதியில் தேர்ந்தெடுக்கவும்.","Vault restored but document import failed. Unlock and use this same complete backup in the encrypted document import form."));
+   else if(e instanceof Error&&e.message.includes("recovery is pending"))setBundleMessage(pendingRecovery());
    else setError(true);
   }}finally{if(live.current){session.lock();try{const current=await readVault(owner);if(live.current)setExists(!!current);}catch{if(live.current)setError(true);}if(live.current)setBundleDraft(null);if(live.current)setBusy(false);}}
  }

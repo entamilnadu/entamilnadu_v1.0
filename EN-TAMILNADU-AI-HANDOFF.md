@@ -79,3 +79,7 @@ The encrypted close history now supports an inclusive business-date variance rev
 ### Latest POS variance follow-up
 
 Cashiers can append encrypted investigation or review notes to a saved nonzero close. The range report shows the latest status for its selected close. Private notes stay in the Shop vault and encrypted backups. Continue with physical cashier-device acceptance or the next independent reconciliation gap.
+
+### Latest W01 recovery continuation
+
+Complete encrypted recovery now resumes automatically from a local encrypted journal on unlock. During pending recovery, preserve this site's data and keep the original backup. Chrome acceptance covers injected import and cleanup failures. Physical-device recovery and natural quota pressure remain open.

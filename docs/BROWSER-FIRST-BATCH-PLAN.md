@@ -560,3 +560,11 @@ W05 B03.05/B03.12 advanced. Cashiers can open a saved close with a nonzero varia
 The account write reloads and validates the latest encrypted Shop, retries compare-and-swap conflicts, and treats repetition of the same note ID and payload as idempotent. Local POS, account Shop, Chrome POS and Connect browser and TypeScript passed. The POS browser test exercised the actual offline Shop UI and verified encrypted note persistence, range status, immutable closes and unchanged CSV content. Physical device and multi-profile workflows remain open.
 
 CI for e8cc270 passed. Edge passed the offline POS follow-up workflow and the production build generated 576 pages.
+
+### 2026-12-16 · Resumable encrypted Desktop recovery
+
+W01 B01.10/B03.02 advanced. Complete restore stages the encrypted document archive with the vault snapshot in one IndexedDB write. It keeps the vault locked until the document import and journal cleanup succeed. After interruption, unlocking with the recovery backup password retries the import from the staged archive. Matching rows from a prior committed import are accepted. Conflicting rows are preserved and block automatic recovery. Manual backup export and replacement are blocked while recovery is pending. A synchronously rejected document write aborts the whole document batch.
+
+CI for e434150 passed. Local Desktop vault, storage, account documents, Chrome Desktop browser and TypeScript regressions passed. The Chrome suite used real IndexedDB with injected quota errors during document import and journal cleanup, recovering without the source file in a new session and without duplicate rows. Physical-device recovery and natural quota pressure are still open. Vault and document writes still use separate stores, with the encrypted journal covering interruption between them.
+
+The production build passed with 576 pages. TypeScript passed again after clarifying the recovery message to preserve site data.

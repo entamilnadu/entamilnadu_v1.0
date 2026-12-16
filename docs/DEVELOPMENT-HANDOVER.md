@@ -1024,3 +1024,11 @@ The public consortium and pilot onboarding now use BharatAICompute Consortium, w
 National rollout remains separate from the UI name. W06 still needs institution onboarding criteria, governance, runtime acceptance and an approved pilot. Follow the existing gates before any migration, routing activation or Vercel deployment.
 
 Local TypeScript, the 576-page production build and all four agent signature tests passed. Build output verified the new name on onboarding, administration and node registration.
+
+### 2026-12-16 · Resumable encrypted Desktop recovery
+
+W01 B01.10/B03.02 advanced. Complete restore stages the encrypted document archive with the vault snapshot in one IndexedDB write. It keeps the vault locked until the document import and journal cleanup succeed. After interruption, unlocking with the recovery backup password retries the import from the staged archive. Matching rows from a prior committed import are accepted. Conflicting rows are preserved and block automatic recovery. Manual backup export and replacement are blocked while recovery is pending. A synchronously rejected document write aborts the whole document batch.
+
+CI for e434150 passed. Local Desktop vault, storage, account documents, Chrome Desktop browser and TypeScript regressions passed. The Chrome suite used real IndexedDB with injected quota errors during document import and journal cleanup, recovering without the source file in a new session and without duplicate rows. Physical-device recovery and natural quota pressure are still open. Vault and document writes still use separate stores, with the encrypted journal covering interruption between them.
+
+The production build passed with 576 pages. TypeScript passed again after clarifying the recovery message to preserve site data.

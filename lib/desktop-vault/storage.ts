@@ -1,5 +1,5 @@
 import {encryptVaultRecord,decryptVaultRecord,type VaultEnvelope,type Sealed} from "./crypto";
-export type VaultSnapshot={version:1;owner:string;revision:number;envelope:VaultEnvelope;data:Sealed};
+export type VaultSnapshot={version:1;owner:string;revision:number;envelope:VaultEnvelope;data:Sealed;pendingDocumentBackup?:Blob};
 const STORE="vault";
 function connect():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const r=indexedDB.open("entamilnadu-desktop-vault",1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error("Close other desktop tabs"));r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();resolve(r.result);};});}
 function ownerKey(owner:string){if(!owner||owner.length>128)throw new Error("Invalid account");return owner;}
@@ -53,15 +53,27 @@ export async function replaceVaultEnvelope(
  return next;
 }
 /** Restore only after explicit user confirmation and successful authenticated decryption. */
-export async function restoreVault(owner:string,snapshot:VaultSnapshot,key:CryptoKey,expectedRevision:number|null,validate:(value:unknown)=>void,isCurrent:()=>boolean=()=>true){
+export async function restoreVault(owner:string,snapshot:VaultSnapshot,key:CryptoKey,expectedRevision:number|null,validate:(value:unknown)=>void,isCurrent:()=>boolean=()=>true,pendingDocumentBackup?:Blob){
  const value=await loadVault(owner,snapshot,key);
  validate(value);
  const revision=Math.max(snapshot.revision,expectedRevision??0)+1;
- if(!Number.isSafeInteger(revision))throw new Error("Invalid backup revision");
- const next:VaultSnapshot={version:1,owner:ownerKey(owner),revision,envelope:snapshot.envelope,data:await encryptVaultRecord(key,context(owner,revision),value)};
+ if(!Number.isSafeInteger(revision)||pendingDocumentBackup&&revision===Number.MAX_SAFE_INTEGER)throw new Error("Invalid backup revision");
+ const next:VaultSnapshot={version:1,owner:ownerKey(owner),revision,envelope:snapshot.envelope,data:await encryptVaultRecord(key,context(owner,revision),value),...(pendingDocumentBackup?{pendingDocumentBackup}:{})};
  await write(next,expectedRevision,isCurrent);
  return next;
 }
+/** Clear the encrypted recovery journal only after its documents have committed. */
+export async function finishDocumentRestore(current:VaultSnapshot,key:CryptoKey,isCurrent:()=>boolean){
+ if(!current.pendingDocumentBackup)throw Error("No pending document recovery");
+ const value=await loadVault(current.owner,current,key);
+ const revision=current.revision+1;
+ if(!Number.isSafeInteger(revision))throw Error("Invalid backup revision");
+ const next:VaultSnapshot={version:1,owner:current.owner,revision,envelope:current.envelope,
+  data:await encryptVaultRecord(key,context(current.owner,revision),value)};
+ await write(next,current.revision,isCurrent);
+ return next;
+}
+
 /** Account-scoped encrypted document records are stored in a separate database.
  * Restoring a vault with a different data key would permanently orphan them.
  * Check without decrypting private documents; fail closed on blocked/unavailable storage.
