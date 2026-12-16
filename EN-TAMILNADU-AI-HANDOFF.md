@@ -83,3 +83,7 @@ Cashiers can append encrypted investigation or review notes to a saved nonzero c
 ### Latest W01 recovery continuation
 
 Complete encrypted recovery now resumes automatically from a local encrypted journal on unlock. During pending recovery, preserve this site's data and keep the original backup. Chrome acceptance covers injected import and cleanup failures. Physical-device recovery and natural quota pressure remain open.
+
+### Latest W01 keyboard continuation
+
+The native Applications launcher manages focus, and inactive windows stay out of keyboard navigation at mobile widths. Run npm run test:desktop-keyboard for the real component regression. Next acceptance gaps include physical mobile and assistive technology, live account switching, and device recovery under natural storage pressure.

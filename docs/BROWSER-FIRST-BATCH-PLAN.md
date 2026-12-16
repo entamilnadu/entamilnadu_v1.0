@@ -568,3 +568,11 @@ W01 B01.10/B03.02 advanced. Complete restore stages the encrypted document archi
 CI for e434150 passed. Local Desktop vault, storage, account documents, Chrome Desktop browser and TypeScript regressions passed. The Chrome suite used real IndexedDB with injected quota errors during document import and journal cleanup, recovering without the source file in a new session and without duplicate rows. Physical-device recovery and natural quota pressure are still open. Vault and document writes still use separate stores, with the encrypted journal covering interruption between them.
 
 The production build passed with 576 pages. TypeScript passed again after clarifying the recovery message to preserve site data.
+
+### 2026-12-16 · Desktop launcher and mobile keyboard focus
+
+W01 B01.07/B01.10 advanced. The workspace uses a native modal Applications launcher. Focus enters search, Escape and Close restore the invoking header or dock button, and opening an app focuses its window even when it is already open. Focusing a control within a window preserves that control. At narrow widths only the foreground window participates in keyboard navigation. The existing window-switching shortcut remains available outside text and selection controls.
+
+CI for 0f4bc77 passed. The new Desktop keyboard suite ran the production Desktop component in Chrome and Edge with simulated feature policy. It verified modal focus containment, app deduplication, focus restoration, mobile stacking, minimizing and dock reopen. The test is wired into GitHub CI. The first browser fixture required a process shim for standalone esbuild. The Chrome Desktop vault browser regression also passed. Physical mobile and screen-reader acceptance and live two-account Supabase remain open.
+
+TypeScript and the local production build passed. The build generated 576 pages.
