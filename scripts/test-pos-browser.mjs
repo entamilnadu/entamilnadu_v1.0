@@ -140,8 +140,8 @@ try{
  const csvChunks=[];
  for await(const chunk of await csv.createReadStream())csvChunks.push(chunk);
  assert.deepEqual(Buffer.concat(csvChunks).toString("utf8").trim().split(/\r?\n/),[
-  "business_date,expected_paise,counted_paise,variance_paise,saved_closes",
-  date+",12500,12000,-500,2",prior+",10000,11000,1000,1"
+  "business_date,expected_paise,counted_paise,variance_paise,saved_closes,follow_up_status",
+  date+",12500,12000,-500,2,unreviewed",prior+",10000,11000,1000,1,unreviewed"
  ]);
  await button(variancePanel,date).click();
  await cashierA.getByText(/Saved close ·/).waitFor();
@@ -169,7 +169,11 @@ try{
  await button(variancePanel,"Download variance CSV").click();
  const privateCsv=[];
  for await(const chunk of await (await privateCsvReady).createReadStream())privateCsv.push(chunk);
- assert.deepEqual(Buffer.concat(privateCsv),Buffer.concat(csvChunks));
+ assert.deepEqual(Buffer.concat(privateCsv).toString("utf8").trim().split(/\r?\n/),[
+  "business_date,expected_paise,counted_paise,variance_paise,saved_closes,follow_up_status",
+  date+",12500,12000,-500,2,reviewed",prior+",10000,11000,1000,1,unreviewed"
+ ]);
+ assert.doesNotMatch(Buffer.concat(privateCsv).toString("utf8"),/Check offline till receipt|Receipt reviewed at close/);
  await variancePanel.getByLabel("From business date",{exact:true}).fill(date);
  await variancePanel.getByLabel("To business date",{exact:true}).fill(prior);
  await variancePanel.getByText("Choose valid dates in chronological order.").waitFor();

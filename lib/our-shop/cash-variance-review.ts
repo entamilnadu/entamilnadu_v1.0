@@ -1,4 +1,5 @@
 import type {CashClosure} from "./business";
+import type {CashVarianceFollowUp} from "./cash-variance-follow-up";
 
 const dayMs=86400000;
 function businessDay(date:string){
@@ -31,15 +32,33 @@ export function reviewCashVariance(history:readonly CashClosure[],from:string,to
  };
 }
 
+export type CashVarianceReportRow=ReturnType<typeof reviewCashVariance>["rows"][number]&{
+ followUpStatus:"balanced"|"unreviewed"|"investigate"|"reviewed";
+};
+
+/** Attach only the latest status for each selected immutable close; private note text stays out of reports. */
+export function cashVarianceReportRows(rows:ReturnType<typeof reviewCashVariance>["rows"],followUps:readonly CashVarianceFollowUp[]=[]):CashVarianceReportRow[]{
+ const latest=new Map<string,CashVarianceFollowUp>();
+ for(const row of followUps){
+  const previous=latest.get(row.closeId);
+  if(!previous||row.createdAt>=previous.createdAt)latest.set(row.closeId,row);
+ }
+ return rows.map(row=>({
+  ...row,
+  followUpStatus:row.close.variancePaise===0?"balanced":latest.get(row.close.id)?.status??"unreviewed"
+ }));
+}
+
 export function firstVarianceDate(today:string){
  return new Date(businessDay(today)-6*dayMs).toISOString().slice(0,10);
 }
 
 /** Include only ISO dates and numeric amounts from validated private close records. */
-export function cashVarianceCsv(rows:ReturnType<typeof reviewCashVariance>["rows"]){
+export function cashVarianceCsv(rows:ReturnType<typeof reviewCashVariance>["rows"],followUps:readonly CashVarianceFollowUp[]=[]){
+ const reportRows=cashVarianceReportRows(rows,followUps);
  return [
-  "business_date,expected_paise,counted_paise,variance_paise,saved_closes",
-  ...rows.map(({close,closeCount})=>[close.date,close.expectedPaise,close.countedPaise,close.variancePaise,closeCount].join(","))
+  "business_date,expected_paise,counted_paise,variance_paise,saved_closes,follow_up_status",
+  ...reportRows.map(({close,closeCount,followUpStatus})=>[close.date,close.expectedPaise,close.countedPaise,close.variancePaise,closeCount,followUpStatus].join(","))
  ].join("\r\n")+"\r\n";
 }
 

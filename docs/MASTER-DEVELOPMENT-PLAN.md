@@ -480,3 +480,6 @@ The legacy `/mcp` handler has been reduced to a centrally gated, Redis-limited c
 - Corrected the source contract to check the actual redirect API. GET/OPTIONS use 308; POST uses 307 so MCP request bodies and methods are preserved when clients follow the alias. The alias remains gated, rate-limited and non-executing.
 - CI #479: catalog, artifacts, CSV, Desktop, vault, identity, My Connect, private MCP, AI Engine, feature, storefront PostgreSQL, My Connect PostgreSQL and TNACC checks passed. The public-tools assertion failed before account tests, TypeScript and Next production build; those steps are not accepted for #479.
 - New tests assert both redirect classes and absence of a duplicate protocol/registry implementation. No local environment test is claimed; fresh CI is required. No feature gate, migration or deployment changed.
+## 2026-12-16 — W05 date-range follow-up status reporting
+
+Advanced W05 B03.05/B03.12: private POS date-range variance review and confirmed CSV include the latest follow-up status for each saved close. Status uses the newest ISO timestamp; private investigation/review note text remains encrypted and is not exported. Balanced dates remain distinct. POS unit and Chrome real-IndexedDB regressions plus TypeScript passed. Physical cashier-device and cross-profile acceptance remain open. No payment, feature or deployment activation.

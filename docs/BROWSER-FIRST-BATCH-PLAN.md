@@ -576,3 +576,6 @@ W01 B01.07/B01.10 advanced. The workspace uses a native modal Applications launc
 CI for 0f4bc77 passed. The new Desktop keyboard suite ran the production Desktop component in Chrome and Edge with simulated feature policy. It verified modal focus containment, app deduplication, focus restoration, mobile stacking, minimizing and dock reopen. The test is wired into GitHub CI. The first browser fixture required a process shim for standalone esbuild. The Chrome Desktop vault browser regression also passed. Physical mobile and screen-reader acceptance and live two-account Supabase remain open.
 
 TypeScript and the local production build passed. The build generated 576 pages.
+## 2026-12-16 — W05 variance follow-up status in operational reporting
+
+Advanced W05 B03.05/B03.12. Date-range reports now resolve the most recent investigation status per immutable close by timestamp and include only the status enum in the explicitly confirmed CSV. Private notes and vault identifiers remain excluded. Balanced closes are identified separately from unresolved nonzero variances. POS unit tests and the Chrome real-IndexedDB workflow passed, covering timestamp selection, exported status and private-note exclusion. TypeScript passed. Physical-device and cross-profile acceptance remain open. No feature activation or deployment.

@@ -10,7 +10,7 @@ import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
 import {setStorefrontInventoryMapping,storefrontInventoryStatus,validateStorefrontInventoryMappings} from "../lib/our-shop/storefront-inventory";
 import {reconcileFulfilledStorefrontOrder} from "../lib/our-shop/storefront-reconciliation";
 import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
-import {cashVarianceCsv,firstVarianceDate,formatCashVariance,reviewCashVariance} from "../lib/our-shop/cash-variance-review";
+import {cashVarianceCsv,cashVarianceReportRows,firstVarianceDate,formatCashVariance,reviewCashVariance} from "../lib/our-shop/cash-variance-review";
 import {countCashDenominations} from "../lib/our-shop/cash-denominations";
 import {calculateCashReconciliation,findMatchingCashClosure,compareCashClosure,parseRupeesToPaise,cashReconciliationText,recordCashClosure,validateCashClosures} from "../lib/our-shop/cash-reconciliation";
 import {recordBill} from "../lib/our-shop/billing";
@@ -281,11 +281,11 @@ async function main(){
  assert.deepEqual(await tallyStore.loadShop(storedTally,keys.key),JSON.parse(JSON.stringify(talliedBusiness)));
  const varianceSeed=closedBusiness.cashClosures![0];
  const varianceRows=[
-  {...varianceSeed,date:"2026-12-12",countedPaise:34030,variancePaise:30},
-  {...varianceSeed,date:"2026-12-13",countedPaise:34020,variancePaise:20},
-  {...varianceSeed,date:"2026-12-14",countedPaise:34000,variancePaise:0},
-  {...varianceSeed,date:"2026-12-12",createdAt:"2026-12-12T00:00:00.000Z",countedPaise:33950,variancePaise:-50},
-  {...varianceSeed,date:"2026-12-16",countedPaise:34090,variancePaise:90}
+  {...varianceSeed,id:"123e4567-e89b-42d3-a456-426614174101",date:"2026-12-12",countedPaise:34030,variancePaise:30},
+  {...varianceSeed,id:"123e4567-e89b-42d3-a456-426614174102",date:"2026-12-13",countedPaise:34020,variancePaise:20},
+  {...varianceSeed,id:"123e4567-e89b-42d3-a456-426614174103",date:"2026-12-14",countedPaise:34000,variancePaise:0},
+  {...varianceSeed,id:"123e4567-e89b-42d3-a456-426614174104",date:"2026-12-12",createdAt:"2026-12-12T00:00:00.000Z",countedPaise:33950,variancePaise:-50},
+  {...varianceSeed,id:"123e4567-e89b-42d3-a456-426614174105",date:"2026-12-16",countedPaise:34090,variancePaise:90}
  ];
  const varianceReview=reviewCashVariance(varianceRows,"2026-12-12","2026-12-15");
  assert.deepEqual(varianceReview.rows.map(row=>[row.close.date,row.close.variancePaise,row.closeCount]),[
@@ -299,8 +299,16 @@ async function main(){
  assert.equal(reviewCashVariance([],"2024-02-28","2024-03-01").missingDays,3);
  assert.throws(()=>reviewCashVariance(varianceRows,"2026-02-30","2026-12-16"),/Invalid business date/);
  assert.throws(()=>reviewCashVariance(varianceRows,"2026-12-16","2026-12-15"),/after end/);
- assert.match(cashVarianceCsv(varianceReview.rows),/2026-12-12,34000,33950,-50,2/);
- assert.doesNotMatch(cashVarianceCsv(varianceReview.rows),/2026-12-16|cashCount|buyer/);
+ const varianceFollowUps=[
+  {id:crypto.randomUUID(),closeId:varianceReview.rows[2].close.id,status:"investigate" as const,note:"Private first note",createdAt:"2026-12-15T00:00:00.000Z"},
+  {id:crypto.randomUUID(),closeId:varianceReview.rows[2].close.id,status:"reviewed" as const,note:"Private latest note",createdAt:"2026-12-16T00:00:00.000Z"}
+ ];
+ const reportRows=cashVarianceReportRows(varianceReview.rows,varianceFollowUps);
+ assert.deepEqual(reportRows.map(row=>row.followUpStatus),["balanced","unreviewed","reviewed"]);
+ const varianceCsv=cashVarianceCsv(varianceReview.rows,varianceFollowUps);
+ assert.match(varianceCsv,/business_date,expected_paise,counted_paise,variance_paise,saved_closes,follow_up_status/);
+ assert.match(varianceCsv,/2026-12-12,34000,33950,-50,2,reviewed/);
+ assert.doesNotMatch(varianceCsv,/Private first note|Private latest note|2026-12-16|cashCount|buyer/);
  const auditClose=talliedBusiness.cashClosures!.at(-1)!;
  const followUp={id:crypto.randomUUID(),closeId:auditClose.id,status:"investigate" as const,note:"Check late receipt",createdAt:"2026-12-14T18:37:00.000Z"};
  const direct=recordVarianceFollowUp(talliedBusiness,followUp);

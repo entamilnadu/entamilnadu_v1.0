@@ -1040,3 +1040,9 @@ W01 B01.07/B01.10 advanced. The workspace uses a native modal Applications launc
 CI for 0f4bc77 passed. The new Desktop keyboard suite ran the production Desktop component in Chrome and Edge with simulated feature policy. It verified modal focus containment, app deduplication, focus restoration, mobile stacking, minimizing and dock reopen. The test is wired into GitHub CI. The first browser fixture required a process shim for standalone esbuild. The Chrome Desktop vault browser regression also passed. Physical mobile and screen-reader acceptance and live two-account Supabase remain open.
 
 TypeScript and the local production build passed. The build generated 576 pages.
+
+### 2026-12-16 · W05 variance follow-up status in date-range reports
+
+The private POS variance report and explicitly confirmed CSV now show the latest follow-up status for each selected immutable close. Status ordering uses the follow-up timestamp, not array insertion order. Balanced closes are labeled separately; nonzero closes are marked unreviewed, investigate, or reviewed. CSV contains no note text, close IDs, cash tallies or customer data. The Tamil-first UI explains the plaintext fields before download.
+
+CI for baseline 16328f1 passed (run 49851883579). The focused POS unit suite passed, including status timestamp ordering and private-note exclusion. The Chrome POS regression passed with actual encrypted IndexedDB and verified pre/post-follow-up CSV status while confirming both private notes remain excluded. TypeScript and production build passed; 576 pages generated. External font fetches logged DNS failures in this network-restricted environment, but did not fail the build. New-commit CI remains pending. Physical cashier device and cross-profile acceptance remain open. No deployment or activation.

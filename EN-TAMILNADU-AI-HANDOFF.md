@@ -5,9 +5,9 @@ Prepared 16 December 2026. Give this file and the repository URL to the next AI.
 ## Starting point
 
 - Repository https://github.com/1topstarai/entamilnadu
-- Branch main. Verified baseline before the voice privacy batch is 3abf5619ed8f20561a3183be9d2085e418a696fe. Fetch main for the latest SHA.
-- GitHub Actions for that SHA completed successfully. [Run 49729928299](https://github.com/1topstarai/entamilnadu/actions/runs/49729928299).
-- Last local build generated 576 pages. The latest batch passed TypeScript, encrypted account document and My Connect regressions, Chrome-to-Chrome and Chrome-to-Edge browser tests. Browser signaling, speech APIs and the print dialog handoff were simulated. DOCX download and re-import used the actual browser.
+- Branch main. Baseline before this batch: 16328f17fc5c3e72c9568f6cdb7e228240d32b26. Fetch main for the latest SHA.
+- GitHub Actions for that baseline completed successfully. [Run 49851883579](https://github.com/1topstarai/entamilnadu/actions/runs/49851883579).
+- Latest local evidence: POS and account-Shop regressions, Chrome real-IndexedDB POS workflow, TypeScript, and production build passed after adding follow-up statuses to date-range variance reports. The browser test verified the exported CSV contains status but not private note text. Build generated 576 pages; network-isolated font fetches logged DNS failures, but the build completed successfully.
 - Read the most recent entries in docs/DEVELOPMENT-HANDOVER.md and docs/BROWSER-FIRST-BATCH-PLAN.md, then consult docs/MASTER-DEVELOPMENT-PLAN.md for acceptance criteria. Older progress entries describe historical states.
 - The previous overnight automation was deleted at its cutoff. Start work only from the next user's instruction.
 
@@ -87,3 +87,7 @@ Complete encrypted recovery now resumes automatically from a local encrypted jou
 ### Latest W01 keyboard continuation
 
 The native Applications launcher manages focus, and inactive windows stay out of keyboard navigation at mobile widths. Run npm run test:desktop-keyboard for the real component regression. Next acceptance gaps include physical mobile and assistive technology, live account switching, and device recovery under natural storage pressure.
+
+### Latest W05 POS variance-report continuation
+
+The inclusive business-date variance CSV now includes the latest follow-up status for each selected close (`balanced`, `unreviewed`, `investigate`, or `reviewed`). It never exports encrypted follow-up note text. The UI and confirmation state disclose that status is included and that the export is plaintext. Unit and Chrome real-IndexedDB POS regressions cover timestamp ordering, status-only export, and private-note exclusion. Physical cashier-device testing and cross-profile workflows remain open.

@@ -3,7 +3,7 @@
 import {useMemo,useState} from "react";
 import type {CashVarianceFollowUp} from "@/lib/our-shop/cash-variance-follow-up";
 import type {CashClosure} from "@/lib/our-shop/business";
-import {cashVarianceCsv,firstVarianceDate,formatCashVariance,reviewCashVariance} from "@/lib/our-shop/cash-variance-review";
+import {cashVarianceCsv,cashVarianceReportRows,firstVarianceDate,formatCashVariance,reviewCashVariance} from "@/lib/our-shop/cash-variance-review";
 
 export default function OurShopCashVariance({history,followUps,today,language,disabled,openClose}:{
  history:readonly CashClosure[];followUps:readonly CashVarianceFollowUp[];today:string;language:"ta"|"en";disabled:boolean;openClose:(id:string)=>void;
@@ -16,13 +16,13 @@ export default function OurShopCashVariance({history,followUps,today,language,di
   try{return reviewCashVariance(history,from,to);}catch{return null;}
  },[history,from,to]);
 
- const latestStatus=new Map(followUps.map(row=>[row.closeId,row.status]));
+ const reportRows=review?cashVarianceReportRows(review.rows,followUps):[];
  function download(){
   if(!review?.rows.length||disabled||!window.confirm(tr(
-   "இந்த வேறுபாட்டு அறிக்கை மறையாக்கம் செய்யப்படாது. பதிவிறக்கவா?",
-   "This variance report is unencrypted. Download?"
+   "இந்த அறிக்கையில் குறிப்பு உரை இல்லாத வேறுபாடு மற்றும் தொடர் நிலைகள் உள்ளன. கோப்பு மறையாக்கம் செய்யப்படாது. பதிவிறக்கவா?",
+   "This unencrypted report includes variance and follow-up status, but no private note text. Download?"
   )))return;
-  const blob=new Blob([cashVarianceCsv(review.rows)],{type:"text/csv;charset=utf-8"});
+  const blob=new Blob([cashVarianceCsv(review.rows,followUps)],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
   link.href=url;
@@ -33,8 +33,8 @@ export default function OurShopCashVariance({history,followUps,today,language,di
  return <details className="space-y-3 rounded-lg border p-3">
   <summary className="cursor-pointer font-semibold">{tr("தேதி வரம்பின் ரொக்க வேறுபாடு","Cash variance by business date")}</summary>
   <p className="text-xs">{tr(
-   "ஒவ்வொரு வணிகத் தேதிக்கும் கடைசியாகச் சேமித்த முடிப்பு பயன்படுத்தப்படுகிறது.",
-   "Each business date uses its most recently saved close."
+   "ஒவ்வொரு வணிகத் தேதிக்கும் கடைசியாகச் சேமித்த முடிப்பு பயன்படுத்தப்படுகிறது. CSV-யில் தொடர் நிலை மட்டும் இருக்கும்; தனிப்பட்ட குறிப்புகள் இடம்பெறாது.",
+   "Each business date uses its most recently saved close. CSV includes follow-up status, never private note text."
   )}</p>
   <div className="flex flex-wrap gap-3">
    <label>{tr("முதல் வணிகத் தேதி","From business date")}{" "}
@@ -60,7 +60,7 @@ export default function OurShopCashVariance({history,followUps,today,language,di
        <th>{tr("எண்ணியது","Counted")}</th><th>{tr("வேறுபாடு","Variance")}</th>
        <th>{tr("சேமித்த முடிப்புகள்","Saved closes")}</th><th>{tr("தொடர் நடவடிக்கை","Follow-up")}</th>
       </tr></thead>
-      <tbody>{review.rows.map(({close,closeCount})=><tr key={close.id} className="border-t">
+      <tbody>{reportRows.map(({close,closeCount,followUpStatus})=><tr key={close.id} className="border-t">
        <th scope="row"><button type="button" disabled={disabled} className="underline" onClick={()=>openClose(close.id)}>
         {close.date}
        </button></th>
@@ -68,8 +68,8 @@ export default function OurShopCashVariance({history,followUps,today,language,di
        <td>{formatCashVariance(BigInt(close.countedPaise))}</td>
        <td>{formatCashVariance(BigInt(close.variancePaise))}</td>
        <td>{closeCount}</td>
-       <td>{close.variancePaise===0?"—":latestStatus.get(close.id)==="reviewed"?tr("மதிப்பாய்வு முடிந்தது","Reviewed"):
-        latestStatus.has(close.id)?tr("விசாரணை தேவை","Needs investigation"):tr("மதிப்பாய்வு செய்யப்படவில்லை","Unreviewed")}</td>
+       <td>{followUpStatus==="balanced"?"—":followUpStatus==="reviewed"?tr("மதிப்பாய்வு முடிந்தது","Reviewed"):
+        followUpStatus==="investigate"?tr("விசாரணை தேவை","Needs investigation"):tr("மதிப்பாய்வு செய்யப்படவில்லை","Unreviewed")}</td>
       </tr>)}</tbody>
      </table>
     </div>
