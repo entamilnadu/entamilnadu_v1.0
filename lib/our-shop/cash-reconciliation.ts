@@ -1,9 +1,10 @@
-import {signedPaidMovement,type Business,type CashClosure,type CloseTenderTotals} from "./business";
+import {signedPaidMovement,type Business,type CashClosure,type CloseTenderTotals,type CashDenominationCount} from "./business";
+import {countCashDenominations} from "./cash-denominations";
 
-export type CashReconciliationInput={date:string;openingPaise:number;countedPaise:number};
+export type CashReconciliationInput={date:string;openingPaise:number;countedPaise:number;cashCount?:CashDenominationCount[]};
 export type CashReconciliation={
  date:string;openingPaise:number;cashMovementPaise:number;expectedPaise:number;
- countedPaise:number;variancePaise:number;cashTransactionCount:number;ledgerTransactionCount:number;tenders?:CloseTenderTotals;
+ countedPaise:number;variancePaise:number;cashTransactionCount:number;ledgerTransactionCount:number;tenders?:CloseTenderTotals;cashCount?:CashDenominationCount[];
 };
 const validDate=(date:string)=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date;
 const validAmount=(value:number)=>Number.isSafeInteger(value)&&value>=0;
@@ -21,6 +22,8 @@ export function parseRupeesToPaise(value:string):number{
 export function calculateCashReconciliation(business:Business,input:CashReconciliationInput):CashReconciliation{
  if(!validDate(input.date))throw Error("Invalid reconciliation date");
  if(!validAmount(input.openingPaise)||!validAmount(input.countedPaise))throw Error("Invalid opening or counted cash amount");
+ const tally=input.cashCount===undefined?undefined:countCashDenominations(input.cashCount);
+ if(tally&&tally.countedPaise!==input.countedPaise)throw Error("Cash tally does not match counted cash");
  const tenders:CloseTenderTotals={cash:{inPaise:0,outPaise:0},upi:{inPaise:0,outPaise:0},bank:{inPaise:0,outPaise:0}};
  const dayTransactions=business.transactions.filter(entry=>entry.date===input.date);
  for(const entry of dayTransactions){
@@ -35,7 +38,7 @@ export function calculateCashReconciliation(business:Business,input:CashReconcil
  const variancePaise=input.countedPaise-expectedPaise;
  if(!Number.isSafeInteger(cashMovementPaise)||!Number.isSafeInteger(expectedPaise)||!Number.isSafeInteger(variancePaise))throw Error("Cash reconciliation exceeds safe range");
  const cashTransactionCount=dayTransactions.filter(e=>e.method==="cash").length;
- return {date:input.date,openingPaise:input.openingPaise,cashMovementPaise,expectedPaise,countedPaise:input.countedPaise,variancePaise,cashTransactionCount,ledgerTransactionCount:dayTransactions.length,tenders};
+ return {date:input.date,openingPaise:input.openingPaise,cashMovementPaise,expectedPaise,countedPaise:input.countedPaise,variancePaise,cashTransactionCount,ledgerTransactionCount:dayTransactions.length,tenders,...(tally?{cashCount:tally.cashCount}:{})};
 }
 
 /** Compare a saved or reviewed snapshot with the current business-date ledger. */
@@ -55,7 +58,10 @@ function sameCloseTotals(review:CashReconciliation,current:CashReconciliation){
 
 export function findMatchingCashClosure(business:Business,review:CashReconciliation){
  const last=business.cashClosures?.findLast(row=>row.date===review.date);
- return last?.tenders&&sameCloseTotals(last,review)?last:undefined;
+ if(!last?.tenders||!sameCloseTotals(last,review))return undefined;
+ const previous=last.cashCount===undefined?null:countCashDenominations(last.cashCount).cashCount;
+ const current=review.cashCount===undefined?null:countCashDenominations(review.cashCount).cashCount;
+ return JSON.stringify(previous)===JSON.stringify(current)?last:undefined;
 }
 
 const closureId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -67,6 +73,8 @@ export function validateCashClosures(business:Business):Business{
  for(const row of rows){
   if(!row||!closureId.test(row.id)||ids.has(row.id)||!validDate(row.date)||!Number.isFinite(Date.parse(row.createdAt))||new Date(row.createdAt).toISOString()!==row.createdAt)throw Error("Invalid cash close record identity");
   ids.add(row.id);
+  if(row.cashCount!==undefined&&countCashDenominations(row.cashCount).countedPaise!==row.countedPaise)
+   throw Error("Saved cash tally does not match counted cash");
   if(row.tenders!==undefined){
    if(!row.tenders||Object.keys(row.tenders).length!==3)throw Error("Invalid close tender totals");
    for(const method of ["cash","upi","bank"] as const){
@@ -105,6 +113,10 @@ export function cashReconciliationText(result:CashReconciliation,language:"ta"|"
   (ta?"எதிர்பார்க்கப்படும் ரொக்கம்":"Expected cash")+": "+format(result.expectedPaise),
   (ta?"எண்ணிய ரொக்கம்":"Counted cash")+": "+format(result.countedPaise),
   (ta?"வேறுபாடு (எண்ணியது − எதிர்பார்ப்பு)":"Variance (counted − expected)")+": "+format(result.variancePaise),
+  ...(result.cashCount===undefined?[]:[
+   ta?"நாணயம் மற்றும் நோட்டு எண்ணிக்கை":"Denomination tally",
+   ...(result.cashCount.length?result.cashCount.map(row=>format(row.denominationPaise)+" × "+row.quantity+" = "+format(row.denominationPaise*row.quantity)):["0"])
+  ]),
   ...(!result.tenders?[]:(["cash","upi","bank"] as const).map((method,index)=>{
    const {inPaise,outPaise}=result.tenders![method];
    const label=(ta?["ரொக்கம்","UPI","வங்கி"]:["Cash","UPI","Bank"])[index];

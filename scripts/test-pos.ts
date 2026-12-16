@@ -8,7 +8,8 @@ import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
 import {setStorefrontInventoryMapping,storefrontInventoryStatus,validateStorefrontInventoryMappings} from "../lib/our-shop/storefront-inventory";
 import {reconcileFulfilledStorefrontOrder} from "../lib/our-shop/storefront-reconciliation";
 import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
-import {calculateCashReconciliation,compareCashClosure,parseRupeesToPaise,cashReconciliationText,recordCashClosure,validateCashClosures} from "../lib/our-shop/cash-reconciliation";
+import {countCashDenominations} from "../lib/our-shop/cash-denominations";
+import {calculateCashReconciliation,findMatchingCashClosure,compareCashClosure,parseRupeesToPaise,cashReconciliationText,recordCashClosure,validateCashClosures} from "../lib/our-shop/cash-reconciliation";
 import {recordBill} from "../lib/our-shop/billing";
 import {createGstCreditNoteDraft,discardGstCreditNoteDraft,creditNoteDraftText,validateCreditNoteDrafts} from "../lib/our-shop/credit-notes";
 async function main(){
@@ -253,6 +254,28 @@ async function main(){
  assert.equal(changedClose.status,"changed");
  assert.equal((await shared.readShop())?.revision,adjusted.revision);
  await assert.rejects(saveAccountCashClosure({...closeOptions,id:crypto.randomUUID(),active:()=>false}),/locked/);
+ const tally=countCashDenominations([{denominationPaise:50,quantity:2},{denominationPaise:10000,quantity:1}]);
+ assert.deepEqual(tally,{countedPaise:10100,cashCount:[{denominationPaise:10000,quantity:1},{denominationPaise:50,quantity:2}]});
+ assert.deepEqual(countCashDenominations([]),{cashCount:[],countedPaise:0});
+ for(const invalid of [
+  [{denominationPaise:50,quantity:1},{denominationPaise:50,quantity:1}],
+  [{denominationPaise:300,quantity:1}],
+  [{denominationPaise:50,quantity:0}],
+  [{denominationPaise:50,quantity:0.5}],
+  [{denominationPaise:50,quantity:1000000}]
+ ])assert.throws(()=>countCashDenominations(invalid),/Invalid/);
+ assert.throws(()=>calculateCashReconciliation(returned.business,{...closeout,...tally,countedPaise:1}),/does not match/);
+ const talliedClose=calculateCashReconciliation(returned.business,{...closeout,...tally});
+ const talliedBusiness=recordCashClosure(closedBusiness,talliedClose,crypto.randomUUID(),"2026-12-14T18:32:00.000Z");
+ assert.deepEqual(talliedBusiness.cashClosures?.at(-1)?.cashCount,tally.cashCount);
+ assert.equal(findMatchingCashClosure(talliedBusiness,{...talliedClose,cashCount:[...tally.cashCount].reverse()})?.id,talliedBusiness.cashClosures?.at(-1)?.id);
+ assert.equal(findMatchingCashClosure(talliedBusiness,{...talliedClose,cashCount:[{denominationPaise:100,quantity:101}]}),undefined);
+ assert.match(cashReconciliationText(talliedClose,"en"),/₹0\.50 × 2 = ₹1\.00/);
+ assert.throws(()=>validateCashClosures({...talliedBusiness,cashClosures:[{...talliedBusiness.cashClosures!.at(-1)!,cashCount:[]}]}),/does not match/);
+ const tallyStore=accountShopStorage("pos-tally-drawer");
+ const storedTally=await tallyStore.createShop(keys.envelope,keys.key,talliedBusiness);
+ assert.equal((await tallyStore.exportBackup(storedTally).text()).includes("denominationPaise"),false);
+ assert.deepEqual(await tallyStore.loadShop(storedTally,keys.key),JSON.parse(JSON.stringify(talliedBusiness)));
  const closeStored=await accountA.saveShop(savedReturn,keys.key,closedBusiness);
  assert.deepEqual(await accountA.loadShop(closeStored,keys.key),JSON.parse(JSON.stringify(closedBusiness)),"Close history persists inside encrypted account storage");
  const closeBackup=accountA.exportBackup(closeStored);

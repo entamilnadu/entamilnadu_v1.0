@@ -536,3 +536,11 @@ W05 B03.05/B03.12 advanced. POS reads the latest encrypted account ledger before
 All four CI jobs for 1d5f683 passed. Local POS, account Shop, Connect browser and TypeScript passed. The new test:pos-browser suite passed with Chrome and Edge using two tabs in one isolated profile and real encrypted IndexedDB. Network access was disabled after loading the test app. It verified an offline sale, rejection of a stale close, one close after concurrent submissions, and isolation from a different account. Selector ambiguity was fixed in the test harness. Cross-device synchronization and live payment validation remain outside this acceptance. CI now runs the new browser test.
 
 The local Next.js production build passed with 576 pages.
+
+### 2026-12-16 · Private POS denomination tally
+
+W05 B03.05/B03.12 advanced. Cashiers can enter individual note and coin counts or a single manual cash total. The tally is validated and summed in paise. It remains attached to reviewed figures when late ledger activity requires a second review, then travels with the encrypted close history and backup. Saved tally details also appear in the explicit plaintext close report. A repeated close with the same totals and tally can reuse the previous record. A different mix of denominations at the same total remains distinct. Older manual closes stay readable. No ledger posting or payment activation is involved.
+
+CI for d096f33 passed. Local POS, account Shop, Connect browser and TypeScript passed. Chrome and Edge passed the offline two-tab POS workflow with real IndexedDB, including invalid tally rejection, late sale review, one identical concurrent close, vault re-unlock, reopened denominations and report download. Physical cashier-device acceptance remains open.
+
+The local production build passed with 576 pages.

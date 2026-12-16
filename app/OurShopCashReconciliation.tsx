@@ -1,5 +1,6 @@
 "use client";
 import {useRef,useState} from "react";
+import {CASH_DENOMINATIONS,MAX_NOTES_PER_DENOMINATION,countCashDenominations} from "@/lib/our-shop/cash-denominations";
 import type {Business} from "@/lib/our-shop/business";
 import {calculateCashReconciliation,cashReconciliationText,compareCashClosure,type CashReconciliation,parseRupeesToPaise} from "@/lib/our-shop/cash-reconciliation";
 
@@ -11,6 +12,15 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const [date,setDate]=useState(today),[opening,setOpening]=useState(""),[counted,setCounted]=useState(""),[error,setError]=useState("");
  const [result,setResult]=useState<ReturnType<typeof calculateCashReconciliation>|null>(null),[saving,setSaving]=useState(false),[saveError,setSaveError]=useState(""),[savedId,setSavedId]=useState("");
+ const [countMode,setCountMode]=useState<"manual"|"tally">("manual");
+ const [quantities,setQuantities]=useState<Record<number,string>>({});
+ const tallyEntries=CASH_DENOMINATIONS.flatMap(denominationPaise=>{
+  const quantity=quantities[denominationPaise];
+  return quantity? [{denominationPaise,quantity}]:[];
+ });
+ const tallyInvalid=tallyEntries.some(({quantity})=>!/^\d{1,6}$/.test(quantity)||Number(quantity)>MAX_NOTES_PER_DENOMINATION);
+ const tally=countMode==="tally"&&!tallyInvalid&&tallyEntries.length?countCashDenominations(
+  tallyEntries.filter(row=>Number(row.quantity)>0).map(row=>({...row,quantity:Number(row.quantity)}))):null;
  const saveInFlight=useRef(false);
  const [historyId,setHistoryId]=useState("");
  const archived=(business.cashClosures??[]).find(row=>row.id===historyId);
@@ -20,10 +30,13 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
  const stale=!!shown&&(!comparison||comparison.changed);
  const field="w-full rounded-lg border border-line bg-transparent p-2";
  const fmt=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(n/100);
- const canCalculate=opening.trim()!==""&&counted.trim()!=="";
+ const canCalculate=opening.trim()!==""&&(countMode==="manual"?counted.trim()!=="":!!tally);
+ function invalidate(){
+  setResult(null);setSavedId("");setHistoryId("");setError("");setSaveError("");
+ }
  function calculate(){
   setHistoryId("");setSaveError("");
-  try{const next=calculateCashReconciliation(business,{date,openingPaise:parseRupeesToPaise(opening),countedPaise:parseRupeesToPaise(counted)});setResult(next);setSavedId("");setError("");}
+  try{const next=calculateCashReconciliation(business,{date,openingPaise:parseRupeesToPaise(opening),countedPaise:tally?.countedPaise??parseRupeesToPaise(counted),cashCount:tally?.cashCount});setResult(next);setSavedId("");setError("");}
   catch{setResult(null);setError(tr("தேதி மற்றும் தொகைகளைச் சரிபார்க்கவும். அதிகபட்சம் இரண்டு தசம இடங்கள் மட்டுமே.","Check the date and amounts. Use at most two decimal places."));}
  }
  async function saveClose(){
@@ -51,10 +64,33 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
   <summary className="cursor-pointer font-semibold">{tr("ரொக்கப் பெட்டி நாள் முடிப்பு","Cash drawer close-out")}</summary>
   <p className="text-xs">{tr("தொடக்க ரொக்கம் மற்றும் கையால் எண்ணிய முடிவு ரொக்கத்தை உள்ளிடவும். பதிவேட்டின் அன்றைய ரொக்க இயக்கத்துடன் ஒப்பிடப்படும்; எந்தப் பதிவும் மாற்றப்படாது.","Enter opening float and physically counted closing cash. The result compares them with that day's ledger cash movement; no ledger entries are changed.")}</p>
   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-   <label className="text-sm">{tr("தேதி","Date")}<input className={field} disabled={saving} type="date" value={date} onChange={e=>{setDate(e.target.value);setResult(null);setSavedId("");setHistoryId("");}}/></label>
-   <label className="text-sm">{tr("தொடக்க ரொக்கம் ₹","Opening float ₹")}<input className={field} disabled={saving} inputMode="decimal" value={opening} onChange={e=>{setOpening(e.target.value);setResult(null);setSavedId("");setHistoryId("");}} placeholder="0.00"/></label>
-   <label className="text-sm">{tr("எண்ணிய ரொக்கம் ₹","Counted cash ₹")}<input className={field} disabled={saving} inputMode="decimal" value={counted} onChange={e=>{setCounted(e.target.value);setResult(null);setSavedId("");setHistoryId("");}} placeholder="0.00"/></label>
+   <label className="text-sm">{tr("தேதி","Date")}<input className={field} disabled={saving} type="date" value={date} onChange={e=>{setDate(e.target.value);setCounted("");setQuantities({});invalidate();}}/></label>
+   <label className="text-sm">{tr("தொடக்க ரொக்கம் ₹","Opening float ₹")}<input className={field} disabled={saving} inputMode="decimal" value={opening} onChange={e=>{setOpening(e.target.value);invalidate();}} placeholder="0.00"/></label>
+   {countMode==="manual"&&<label className="text-sm">{tr("எண்ணிய ரொக்கம் ₹","Counted cash ₹")}<input className={field} disabled={saving} inputMode="decimal" value={counted} onChange={e=>{setCounted(e.target.value);invalidate();}} placeholder="0.00"/></label>}
   </div>
+  <label className="block text-sm">{tr("ரொக்கம் எண்ணும் முறை","Cash count method")}
+   <select className={field} value={countMode} disabled={saving} onChange={e=>{
+    setCountMode(e.target.value==="tally"?"tally":"manual");setCounted("");setQuantities({});invalidate();
+   }}>
+    <option value="manual">{tr("மொத்தத் தொகை","Manual total")}</option>
+    <option value="tally">{tr("நாணயங்கள் மற்றும் நோட்டுகள்","Denomination tally")}</option>
+   </select>
+  </label>
+  {countMode==="tally"&&<fieldset disabled={saving} className="space-y-2">
+   <legend>{tr("நாணயம் மற்றும் நோட்டு எண்ணிக்கை","Denomination counts")}</legend>
+   <p className="text-xs">{tr("இல்லாத மதிப்புகளை வெறுமையாக விடவும். பெட்டி காலியாக இருந்தால் ஒரு புலத்தில் 0 இடவும்.","Leave unused denominations blank. Enter 0 in one field for an empty drawer.")}</p>
+   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    {CASH_DENOMINATIONS.map(value=><label key={value} className="text-sm">
+     {fmt(value)}
+     <input className={field} inputMode="numeric" maxLength={6} aria-label={tr("எண்ணிக்கை","Quantity")+" "+fmt(value)}
+      value={quantities[value]??""} onChange={e=>{
+       setQuantities({...quantities,[value]:e.target.value});invalidate();
+      }}/>
+    </label>)}
+   </div>
+   {tallyInvalid&&<p role="alert">{tr("எண்ணிக்கை 0 முதல் 999,999 வரை முழு எண்ணாக இருக்க வேண்டும்.","Enter whole counts from 0 to 999,999.")}</p>}
+   {tally&&<p role="status">{tr("எண்ணிய மொத்தம்","Tallied cash")} · {fmt(tally.countedPaise)}</p>}
+  </fieldset>}
   <button type="button" className="rounded border px-3 py-2 text-sm" disabled={!canCalculate||saving} onClick={calculate}>{tr("ரொக்கத்தை ஒப்பிடு","Reconcile cash")}</button>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {shown&&<div className="space-y-2 rounded border p-3 text-sm" aria-live="polite">
@@ -67,6 +103,12 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
    <p>{tr("வேறுபாடு (எண்ணியது − எதிர்பார்ப்பு)","Variance (counted − expected)")}: <strong>{fmt(shown.variancePaise)}</strong></p>
    <p className="text-xs">{shown.cashTransactionCount} {tr("ரொக்கப் பதிவுகள்","cash ledger entries")}</p>
    <p className="text-xs">{tr("இது வங்கி/UPI உறுதிப்படுத்தல் அல்ல; முடிப்பு அறிக்கை மறையாக்கம் செய்யப்படாது.","Not bank/UPI verification; the exported close-out report is unencrypted.")}</p>
+   {shown.cashCount!==undefined&&<div>
+    <p>{tr("நாணயம் மற்றும் நோட்டு எண்ணிக்கை","Denomination tally")}</p>
+    {shown.cashCount.length?<ul>{shown.cashCount.map(({denominationPaise,quantity})=>
+     <li key={denominationPaise}>{fmt(denominationPaise)} × {quantity} = {fmt(denominationPaise*quantity)}</li>
+    )}</ul>:<p>{tr("பெட்டி காலி","Empty drawer")}</p>}
+   </div>}
    {shown.tenders&&<table className="w-full text-left">
     <thead><tr><th>{tr("முறை","Method")}</th><th>{tr("வரவு","In")}</th><th>{tr("செலவு","Out")}</th></tr></thead>
     <tbody>{(["cash","upi","bank"] as const).map((method,index)=>{
@@ -81,7 +123,10 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
    {stale&&comparison&&<p>{tr("தற்போதைய எதிர்பார்ப்பு","Current expected")}: {fmt(comparison.current.expectedPaise)} · {tr("தற்போதைய வேறுபாடு","Current variance")}: {fmt(comparison.current.variancePaise)}</p>}
    {archived&&comparison&&<button type="button" className="rounded border px-3 py-2" onClick={()=>{
     setDate(archived.date);setOpening((archived.openingPaise/100).toFixed(2));setCounted((archived.countedPaise/100).toFixed(2));
-    setResult(comparison.current);setHistoryId("");setSavedId("");
+    setCountMode(archived.cashCount===undefined?"manual":"tally");
+    setQuantities(archived.cashCount?.length?Object.fromEntries(archived.cashCount.map(row=>[row.denominationPaise,String(row.quantity)])):
+     archived.cashCount?{100:"0"}:{});
+    setResult(comparison.current);setHistoryId("");setSavedId("");setSaveError("");
    }}>{tr("தற்போதைய முடிப்பைச் சரிபார்","Review current close")}</button>}
    {!archived&&<button type="button" className="rounded border px-3 py-2" disabled={saving||stale||!!savedId} onClick={()=>void saveClose()}>{saving?tr("சேமிக்கிறது…","Saving…"):savedId?tr("முடிப்பு சேமிக்கப்பட்டது","Close saved"):tr("மறையாக்கப்பட்ட வரலாற்றில் சேமி","Save encrypted close record")}</button>}
    {saveError&&<p role="alert" className="text-sm text-red-700">{saveError}</p>}

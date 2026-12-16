@@ -65,7 +65,15 @@ try{
  async function review(tab){
   await tab.getByText("Cash drawer close-out",{exact:true}).click();
   await tab.getByLabel("Opening float ₹").fill("100");
-  await tab.getByLabel("Counted cash ₹").fill("125");
+  await tab.getByLabel("Cash count method").selectOption("tally");
+  assert.equal(await button(tab,"Reconcile cash").isDisabled(),true);
+  await tab.getByLabel("Quantity ₹100.00",{exact:true}).fill("1.5");
+  await tab.getByText("Enter whole counts from 0 to 999,999.").waitFor();
+  assert.equal(await button(tab,"Reconcile cash").isDisabled(),true);
+  await tab.getByLabel("Quantity ₹100.00",{exact:true}).fill("1");
+  await tab.getByLabel("Quantity ₹20.00",{exact:true}).fill("1");
+  await tab.getByLabel("Quantity ₹5.00",{exact:true}).fill("1");
+  await tab.getByText("Tallied cash · ₹125.00",{exact:true}).waitFor();
   await button(tab,"Reconcile cash").click();
  }
  await review(cashierA);
@@ -92,8 +100,21 @@ try{
  assert.equal(business.cashClosures[0].expectedPaise,12500);
  assert.equal(business.cashClosures[0].variancePaise,0);
  assert.equal(business.cashClosures[0].tenders.cash.inPaise,2500);
+ assert.deepEqual(business.cashClosures[0].cashCount,[10000,2000,500].map(denominationPaise=>({denominationPaise,quantity:1})));
+ await button(cashierA,"Lock").click();
+ await unlock(cashierA);
+ await cashierA.getByText("Cash drawer close-out",{exact:true}).click();
+ await cashierA.getByRole("button",{name:/View close ·/}).click();
+ await cashierA.getByText("₹20.00 × 1 = ₹20.00",{exact:true}).waitFor();
+ cashierA.once("dialog",dialog=>dialog.accept());
+ const pendingDownload=cashierA.waitForEvent("download");
+ await button(cashierA,"Download close-out report").click();
+ const stream=await (await pendingDownload).createReadStream();
+ const chunks=[];
+ for await(const chunk of stream)chunks.push(chunk);
+ assert.match(Buffer.concat(chunks).toString("utf8"),/Denomination tally\r?\n₹100\.00 × 1 = ₹100\.00/);
  assert.doesNotMatch(JSON.stringify(snapshot),/Offline POS fixture|expectedPaise|initial-stock/);
  assert.deepEqual(unexpected,[]);
  assert.deepEqual(errors,[]);
- console.log("Offline POS: real IndexedDB cross-tab sale, stale review, concurrent close deduplication and account isolation passed");
+ console.log("Offline POS: real IndexedDB denomination tally, report download, cross-tab sale, stale review, concurrent close deduplication and account isolation passed");
 }finally{await browser.close();}

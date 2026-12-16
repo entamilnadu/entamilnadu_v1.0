@@ -67,3 +67,7 @@ Prepared 16 December 2026. Give this file and the repository URL to the next AI.
 ### Latest W05 continuation note
 
 Private close-out now records cash, UPI and bank inflows and outflows in encrypted history. A later movement requires recalculating the review and saving a separate close. Two-tab offline reconciliation now passes against real encrypted browser storage. Continue with operational reconciliation and validate the local workflow on physical cashier devices. Different browser profiles and devices have separate ledgers. See npm run test:pos-browser for the two-tab regression. See the latest development handover for test evidence.
+
+### Latest POS operational continuation
+
+Private POS now has encrypted denomination tally evidence and reopens it in close history and export. The same-browser offline regression covers tally entry, stale ledger refresh, concurrent submission and report download. The next operational work is physical cashier-device acceptance and reviewing recurring variance over a business-date range.
