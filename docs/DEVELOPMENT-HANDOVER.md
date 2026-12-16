@@ -974,3 +974,11 @@ W05 B03.05/B03.12 advanced. The close-out groups paid movements by cash, UPI and
 556120f CI failed in the Connect browser suite because the speech regression read the editor before React committed a transcript. The assertion now waits for the rendered value. The other base CI jobs passed. Local POS, account Shop and storefront regressions and TypeScript passed. The Chrome browser validated stale close denial and immutable history through the normal reconciliation component, with a test persistence adapter. The POS storage suite verified encrypted persistence and backup. No deployment, feature activation, live payment or migration.
 
 Chrome to Edge passed the same browser regressions. The Windows storefront test passed after normalizing fixture line endings and targeting the outsider assertion. The production build passed with 576 pages.
+
+### 2026-12-16 · Concurrent offline POS close-out
+
+W05 B03.05/B03.12 advanced. POS reads the latest encrypted account ledger before recording a close. If ledger totals or counts changed for that date, it refreshes the ledger and asks for explicit review and a second save. If a compare-and-swap conflicts, it retries against the newest snapshot up to three attempts. An identical latest close for the same date reuses its saved ID. Other ledger records and the original close remain intact.
+
+All four CI jobs for 1d5f683 passed. Local POS, account Shop, Connect browser and TypeScript passed. The new test:pos-browser suite passed with Chrome and Edge using two tabs in one isolated profile and real encrypted IndexedDB. Network access was disabled after loading the test app. It verified an offline sale, rejection of a stale close, one close after concurrent submissions, and isolation from a different account. Selector ambiguity was fixed in the test harness. Cross-device synchronization and live payment validation remain outside this acceptance. CI now runs the new browser test.
+
+The local Next.js production build passed with 576 pages.

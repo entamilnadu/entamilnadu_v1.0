@@ -7,6 +7,7 @@ import {chromium} from "playwright";
 const bundle=await build({
  stdin:{resolveDir:process.cwd(),loader:"jsx",contents:`
   import {useState} from "react";
+  import {recordCashClosure} from "./lib/our-shop/cash-reconciliation";
   import OurShopCashReconciliation from "./app/OurShopCashReconciliation";
   import {createRoot} from "react-dom/client";
   import MyConnectSignalPanel from "./app/my-desktop/MyConnectSignalPanel";
@@ -17,8 +18,8 @@ const bundle=await build({
   const root=createRoot(document.body);
   function PosCloseFixture(){
    const [business,update]=useState({name:"Private Shop",products:[],customers:[],transactions:[]});
-   async function save(next){update(next);window.savedPos=next.cashClosures;}
-   return <><OurShopCashReconciliation business={business} save={save} language="en"/>
+   async function save(review,id,createdAt){const next=recordCashClosure(business,review,id,createdAt);update(next);window.savedPos=next.cashClosures;return {status:"saved",id,reused:false};}
+   return <><OurShopCashReconciliation business={business} saveCashClose={save} language="en"/>
     <button onClick={()=>update(old=>({...old,transactions:[...old.transactions,{
      id:crypto.randomUUID(),kind:"sale",date:"2026-12-14",method:"cash",amount:2500,paid:2500
     }]}))}>Post later sale</button></>;

@@ -97,6 +97,7 @@ jobs:
       - run: pnpm test:account-documents
       - run: pnpm test:account-shop
       - run: pnpm test:pos
+      - run: pnpm test:pos-browser
       - run: pnpm test:storefront
       - run: pnpm test:tamizhagam
       - run: pnpm exec tsc --noEmit

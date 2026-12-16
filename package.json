@@ -25,6 +25,7 @@
     "test:ai-wasm": "tsx scripts/test-ai-wasm.ts",
     "test:public-tools": "tsx scripts/test-public-tools.ts",
     "test:pos": "tsx scripts/test-pos.ts",
+    "test:pos-browser": "node scripts/test-pos-browser.mjs",
     "test:storefront": "tsx scripts/test-storefront-orders.ts",
     "test:desktop-identity": "tsx scripts/test-desktop-identity.ts && pnpm test:chat-account-isolation",
     "test:chat-account-isolation": "tsx scripts/test-chat-account-isolation.ts",

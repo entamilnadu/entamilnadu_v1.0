@@ -4,7 +4,7 @@ import {summarize,type Business,type Entry} from "@/lib/our-shop/business";
 import {createPosCheckout,posReceiptText,type CartLine,type PosReceipt} from "@/lib/our-shop/pos";
 import OurShopRefunds from "./OurShopRefunds";
 import OurShopGstCreditNotes from "./OurShopGstCreditNotes";
-import OurShopCashReconciliation from "./OurShopCashReconciliation";
+import OurShopCashReconciliation,{type SaveCashClose} from "./OurShopCashReconciliation";
 
 function toPaise(s:string):number{
  if(!/^\d{1,12}(\.\d{1,2})?$/.test(s))throw Error("Invalid payment amount");
@@ -17,7 +17,7 @@ const format=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currenc
 /** Uses the SAME encrypted account Shop snapshot and CAS save as purchasing and billing.
  * No payment SDK or provider confirmation exists: all tender is manually observed.
  */
-export default function OurShopPOS({business,save,language,onPendingChanges}:{business:Business;save:(next:Business)=>Promise<void>;language:"ta"|"en";onPendingChanges?:(pending:boolean)=>void}){
+export default function OurShopPOS({business,save,saveCashClose,language,onPendingChanges}:{business:Business;save:(next:Business)=>Promise<void>;saveCashClose:SaveCashClose;language:"ta"|"en";onPendingChanges?:(pending:boolean)=>void}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [product,setProduct]=useState("");
  const [quantity,setQuantity]=useState("1");
@@ -118,7 +118,7 @@ export default function OurShopPOS({business,save,language,onPendingChanges}:{bu
    <pre className="whitespace-pre-wrap break-all text-sm">{posReceiptText(receipt,language)}</pre>
    <button type="button" className="rounded border px-3 py-2" onClick={exportReceipt}>{tr("ரசீதைக் பதிவிறக்கு","Download receipt")}</button>
   </section>}
-  <OurShopCashReconciliation business={business} save={save} language={language}/>
+  <OurShopCashReconciliation business={business} saveCashClose={saveCashClose} language={language}/>
   <OurShopRefunds business={business} save={save} language={language} onPendingChanges={setRefundPending}/>
   <OurShopGstCreditNotes business={business} save={save} language={language} onPendingChanges={setCreditNotePending}/>
  </section>;

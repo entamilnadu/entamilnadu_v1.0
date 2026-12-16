@@ -1,9 +1,12 @@
 "use client";
 import {useRef,useState} from "react";
 import type {Business} from "@/lib/our-shop/business";
-import {calculateCashReconciliation,cashReconciliationText,compareCashClosure,type CashReconciliation,parseRupeesToPaise,recordCashClosure} from "@/lib/our-shop/cash-reconciliation";
+import {calculateCashReconciliation,cashReconciliationText,compareCashClosure,type CashReconciliation,parseRupeesToPaise} from "@/lib/our-shop/cash-reconciliation";
 
-export default function OurShopCashReconciliation({business,save,language}:{business:Business;save:(next:Business)=>Promise<void>;language:"ta"|"en"}){
+import type {CashCloseSaveResult} from "@/lib/our-shop/account-cash-close";
+
+export type SaveCashClose=(review:CashReconciliation,id:string,createdAt:string)=>Promise<CashCloseSaveResult>;
+export default function OurShopCashReconciliation({business,saveCashClose,language}:{business:Business;saveCashClose:SaveCashClose;language:"ta"|"en"}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const [date,setDate]=useState(today),[opening,setOpening]=useState(""),[counted,setCounted]=useState(""),[error,setError]=useState("");
@@ -26,7 +29,16 @@ export default function OurShopCashReconciliation({business,save,language}:{busi
  async function saveClose(){
   if(!result||archived||savedId||stale||saveInFlight.current)return;
   saveInFlight.current=true;setSaving(true);setSaveError("");
-  try{const next=recordCashClosure(business,result,crypto.randomUUID(),new Date().toISOString());await save(next);setSavedId(next.cashClosures?.at(-1)?.id??"");}
+  try{
+   const saved=await saveCashClose(result,crypto.randomUUID(),new Date().toISOString());
+   if(saved.status==="changed"){
+    setResult(saved.current);
+    setSaveError(tr("வேறு தாவலில் பதிவேடு மாறியது. புதுப்பித்த தொகைகளைச் சரிபார்த்து மீண்டும் சேமிக்கவும்.","The ledger changed in another tab. Review the updated amounts and save again."));
+   }else{
+    setSavedId(saved.id);
+    if(saved.reused)setSaveError(tr("இந்த முடிப்பு ஏற்கனவே சேமிக்கப்பட்டுள்ளது.","This close was already saved."));
+   }
+  }
   catch{setSaveError(tr("முடிப்பு வரலாற்றைச் சேமிக்க முடியவில்லை. கடையை மீண்டும் திறந்து முயற்சிக்கவும்.","Could not save close history. Reopen the Shop and retry."));}
   finally{saveInFlight.current=false;setSaving(false);}
  }

@@ -41,12 +41,21 @@ export function calculateCashReconciliation(business:Business,input:CashReconcil
 /** Compare a saved or reviewed snapshot with the current business-date ledger. */
 export function compareCashClosure(business:Business,review:CashReconciliation){
  const current=calculateCashReconciliation(business,review);
- const changed=review.cashMovementPaise!==current.cashMovementPaise||
+ return {current,changed:!sameCloseTotals(review,current),legacy:review.tenders===undefined};
+}
+
+function sameCloseTotals(review:CashReconciliation,current:CashReconciliation){
+ return !(review.date!==current.date||review.openingPaise!==current.openingPaise||review.countedPaise!==current.countedPaise||
+  review.cashMovementPaise!==current.cashMovementPaise||
   review.cashTransactionCount!==current.cashTransactionCount||review.ledgerTransactionCount!==current.ledgerTransactionCount||
   (review.tenders!==undefined&&(["cash","upi","bank"] as const).some(method=>
    review.tenders![method].inPaise!==current.tenders![method].inPaise||
-   review.tenders![method].outPaise!==current.tenders![method].outPaise));
- return {current,changed,legacy:review.tenders===undefined};
+   review.tenders![method].outPaise!==current.tenders![method].outPaise)));
+}
+
+export function findMatchingCashClosure(business:Business,review:CashReconciliation){
+ const last=business.cashClosures?.findLast(row=>row.date===review.date);
+ return last?.tenders&&sameCloseTotals(last,review)?last:undefined;
 }
 
 const closureId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
