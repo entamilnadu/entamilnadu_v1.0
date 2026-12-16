@@ -498,3 +498,9 @@ W02 B04.10, B04.12 and B04.13, W03 B03.11 and B07.04, and W04 B02.10 advanced. N
 WASM and ONNX startup now closes the candidate worker when post-compile approval fails. Active approval and execution share cancellation with the worker lifetime. Page hide and freeze tear down workers. Existing catalogue approval and byte verification still apply.
 
 All four CI jobs for 69bde77 passed. Local TypeScript, production build (576 pages), AI Engine, WASM, real Chrome ONNX Runtime Web, AI browser, My Connect browser and private MCP tests passed. The Model Manager browser harness uses a mock worker and simulated approvals to test a revoked startup, encrypted save and explicit MCP selection. The initial MCP browser assertion miscounted one Tamil category and passed after correcting the expected totals. Live providers, models and accounts remain outside the test evidence. No Vercel deployment or feature activation.
+
+### 2026-12-16 · Real runtime and encrypted Tamil Docs acceptance
+
+W02 B04.12/B04.13 and W04 B02.10 advanced. Production model acceptance remains open. The documented production origin returned HTTP 404 for the execution catalogue, and this checkout had no authorized production session or pinned approved revision. No approval, credentials or feature settings were changed.
+
+CI for d8d8aab passed. Local test:ai-onnx and test:ai-browser passed. The real ONNX Chrome suite now verifies reviewed excerpt staging, generation, explicit encrypted save, ciphertext inspection and document recovery after unlocking. A first test run attempted to fill a prompt after model revocation had removed it. The corrected test passed. Next production build passed with type checks and 576 pages.

@@ -926,3 +926,27 @@ W02 B04.10, B04.12 and B04.13, W03 B03.11 and B07.04, and W04 B02.10 advanced. N
 WASM and ONNX startup now closes the candidate worker when post-compile approval fails. Active approval and execution share cancellation with the worker lifetime. Page hide and freeze tear down workers. Existing catalogue approval and byte verification still apply.
 
 All four CI jobs for 69bde77 passed. Local TypeScript, production build (576 pages), AI Engine, WASM, real Chrome ONNX Runtime Web, AI browser, My Connect browser and private MCP tests passed. The Model Manager browser harness uses a mock worker and simulated approvals to test a revoked startup, encrypted save and explicit MCP selection. The initial MCP browser assertion miscounted one Tamil category and passed after correcting the expected totals. Live providers, models and accounts remain outside the test evidence. No Vercel deployment or feature activation.
+
+### Read-only production model acceptance
+
+Run `npm run test:ai-onnx` without configuration to exercise the trained ONNX fixture through Model Manager and encrypted Tamil Docs. Chrome runs the actual ONNX Runtime Web worker. The test inspects the stored ciphertext and then unlocks the vault to verify the documents.
+
+For production acceptance, supply all of the following to the same command.
+
+| Environment variable | Value |
+| --- | --- |
+| ENTAMILNADU_ACCEPTANCE_ORIGIN | Exact HTTPS origin serving the deployed catalogue |
+| ENTAMILNADU_ACCEPTANCE_SESSION | Path to Playwright storage state for an authorized test account. Keep the file outside the repository. |
+| ENTAMILNADU_ACCEPTANCE_ACCOUNT | UUID of that account |
+| ENTAMILNADU_ACCEPTANCE_MODEL | ID approved for execution |
+| ENTAMILNADU_ACCEPTANCE_REVISION | Exact approved revision |
+| ENTAMILNADU_ACCEPTANCE_PROMPT | Optional synthetic test prompt. Defaults to digit 0. |
+| ENTAMILNADU_ACCEPTANCE_EXPECTED | Expected literal fragment in the decoded output |
+
+The live path reads the execution catalogue with the supplied session. The model must match both identifiers and use a supported ONNX, GGUF or WASM ABI format. Model Manager rechecks approval while downloading, loading and executing. The isolated browser profile receives only the matching public artifact manifest and creates a disposable encrypted document vault. Session cookies stay in the API request context. Use synthetic prompts and keep the authentication state out of logs and Git. No production record is written.
+
+### 2026-12-16 · Real runtime and encrypted Tamil Docs acceptance
+
+W02 B04.12/B04.13 and W04 B02.10 advanced. Production model acceptance remains open. The documented production origin returned HTTP 404 for the execution catalogue, and this checkout had no authorized production session or pinned approved revision. No approval, credentials or feature settings were changed.
+
+CI for d8d8aab passed. Local test:ai-onnx and test:ai-browser passed. The real ONNX Chrome suite now verifies reviewed excerpt staging, generation, explicit encrypted save, ciphertext inspection and document recovery after unlocking. A first test run attempted to fill a prompt after model revocation had removed it. The corrected test passed. Next production build passed with type checks and 576 pages.
