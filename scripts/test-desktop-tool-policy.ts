@@ -53,5 +53,6 @@ assert.doesNotMatch(connectInit,/method:"POST"/,"Opening My Connect must not pub
 assert.match(connectPanel,/if\(!identity\|\|!consent\|\|!session\.isCurrentEpoch\(epoch\)\)return/);
 assert.match(registry,/id:\"shop\".*enabled:\(f:FeatureFlags\)=>f\.login&&f\.instantApps&&f\.ourShop/);
 assert.match(desktop,/<DesktopTool desktopSafeOnly/);
+assert.ok(desktop.includes('w.min&&(w.id==="shop"||w.id==="settings"'),"Minimized account Shop must unmount decrypted UI");
 assert.match(local,/if\(desktopSafeOnly&&!desktopToolEligible\(id\)\)/);
 console.log("Desktop transient-tool privacy policy checks passed");

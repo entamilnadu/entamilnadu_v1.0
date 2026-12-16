@@ -19,6 +19,23 @@ async function main(){
  const inspected=await a.inspectBackup(backup,"test-password-123");
  const restored=await a.restoreShop(inspected.snapshot,inspected.key,2,()=>{});
  assert.deepEqual(await a.loadShop(restored,key),{products:[]});
+ const before=await a.readShop();
+ let active=true;
+ const put=IDBObjectStore.prototype.put;
+ IDBObjectStore.prototype.put=function(...args:Parameters<IDBObjectStore["put"]>){
+  const request=put.apply(this,args);
+  request.addEventListener("success",()=>{active=false;});
+  return request;
+ };
+ try{await assert.rejects(a.saveShop(restored,key,{products:[3]},()=>active),/locked/);}
+ finally{IDBObjectStore.prototype.put=put;}
+ assert.deepEqual(await a.readShop(),before);
+ await assert.rejects(a.saveShop(restored,key,{products:[4]},()=>false),/locked/);
+ await assert.rejects(a.replaceEnvelope(restored,envelope,key,()=>false),/locked/);
+ await assert.rejects(a.restoreShop(restored,key,restored.revision,()=>{},()=>false),/locked/);
+ await assert.rejects(accountShopStorage("revoked-create").createShop(envelope,key,{},()=>false),/locked/);
+ assert.equal(await accountShopStorage("revoked-create").readShop(),null);
+ assert.deepEqual(await a.readShop(),before);
  assert.throws(()=>accountShopStorage(""));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
