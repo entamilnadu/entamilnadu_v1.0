@@ -1,4 +1,5 @@
 "use client";
+import OurShopVarianceFollowUp,{type SaveVarianceFollowUp} from "./OurShopVarianceFollowUp";
 import OurShopCashVariance from "./OurShopCashVariance";
 import {useRef,useState} from "react";
 import {CASH_DENOMINATIONS,MAX_NOTES_PER_DENOMINATION,countCashDenominations} from "@/lib/our-shop/cash-denominations";
@@ -8,7 +9,7 @@ import {calculateCashReconciliation,cashReconciliationText,compareCashClosure,ty
 import type {CashCloseSaveResult} from "@/lib/our-shop/account-cash-close";
 
 export type SaveCashClose=(review:CashReconciliation,id:string,createdAt:string)=>Promise<CashCloseSaveResult>;
-export default function OurShopCashReconciliation({business,saveCashClose,language}:{business:Business;saveCashClose:SaveCashClose;language:"ta"|"en"}){
+export default function OurShopCashReconciliation({business,saveCashClose,saveVarianceFollowUp,language}:{business:Business;saveCashClose:SaveCashClose;saveVarianceFollowUp?:SaveVarianceFollowUp;language:"ta"|"en"}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const [date,setDate]=useState(today),[opening,setOpening]=useState(""),[counted,setCounted]=useState(""),[error,setError]=useState("");
@@ -137,8 +138,10 @@ export default function OurShopCashReconciliation({business,saveCashClose,langua
    {!archived&&<button type="button" className="rounded border px-3 py-2" disabled={saving||stale||!!savedId} onClick={()=>void saveClose()}>{saving?tr("சேமிக்கிறது…","Saving…"):savedId?tr("முடிப்பு சேமிக்கப்பட்டது","Close saved"):tr("மறையாக்கப்பட்ட வரலாற்றில் சேமி","Save encrypted close record")}</button>}
    {saveError&&<p role="alert" className="text-sm text-red-700">{saveError}</p>}
    <button type="button" className="rounded border px-3 py-2" disabled={!archived&&stale} onClick={()=>exportResult(shown)}>{tr("முடிப்பு அறிக்கையைப் பதிவிறக்கு","Download close-out report")}</button>
+   {archived&&archived.variancePaise!==0&&saveVarianceFollowUp&&<OurShopVarianceFollowUp key={archived.id}
+    closeId={archived.id} entries={business.cashVarianceFollowUps??[]} language={language} save={saveVarianceFollowUp}/>}
   </div>}
   {(business.cashClosures??[]).length>0&&<section className="space-y-2 border-t pt-3"><h5 className="text-sm font-semibold">{tr("சேமித்த முடிப்பு வரலாறு","Saved close history")}</h5><ul className="space-y-2 text-xs">{[...(business.cashClosures??[])].slice(-10).reverse().map(row=><li key={row.id} className="flex flex-wrap justify-between gap-2"><button type="button" disabled={saving} onClick={()=>openClose(row.id)}>{tr("முடிப்பைப் பார்","View close")} · {row.date} · {tr("எண்ணிய ரொக்கம்","Counted")}: {fmt(row.countedPaise)}</button><strong>{tr("வேறுபாடு","Variance")}: {fmt(row.variancePaise)}</strong></li>)}</ul><p className="text-xs">{tr("இந்த வரலாறு கடையின் மறையாக்கப்பட்ட காப்புநகலுடன் சேர்க்கப்படும்.","History is included in the encrypted Shop backup.")}</p></section>}
-  <OurShopCashVariance history={business.cashClosures??[]} today={today} language={language} disabled={saving} openClose={openClose}/>
+  <OurShopCashVariance history={business.cashClosures??[]} followUps={business.cashVarianceFollowUps??[]} today={today} language={language} disabled={saving} openClose={openClose}/>
  </details>;
 }

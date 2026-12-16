@@ -1,11 +1,12 @@
 "use client";
 
 import {useMemo,useState} from "react";
+import type {CashVarianceFollowUp} from "@/lib/our-shop/cash-variance-follow-up";
 import type {CashClosure} from "@/lib/our-shop/business";
 import {cashVarianceCsv,firstVarianceDate,formatCashVariance,reviewCashVariance} from "@/lib/our-shop/cash-variance-review";
 
-export default function OurShopCashVariance({history,today,language,disabled,openClose}:{
- history:readonly CashClosure[];today:string;language:"ta"|"en";disabled:boolean;openClose:(id:string)=>void;
+export default function OurShopCashVariance({history,followUps,today,language,disabled,openClose}:{
+ history:readonly CashClosure[];followUps:readonly CashVarianceFollowUp[];today:string;language:"ta"|"en";disabled:boolean;openClose:(id:string)=>void;
 }){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const dayCount=(days:number)=>days+" "+tr("நாட்கள்",days===1?"day":"days");
@@ -15,6 +16,7 @@ export default function OurShopCashVariance({history,today,language,disabled,ope
   try{return reviewCashVariance(history,from,to);}catch{return null;}
  },[history,from,to]);
 
+ const latestStatus=new Map(followUps.map(row=>[row.closeId,row.status]));
  function download(){
   if(!review?.rows.length||disabled||!window.confirm(tr(
    "இந்த வேறுபாட்டு அறிக்கை மறையாக்கம் செய்யப்படாது. பதிவிறக்கவா?",
@@ -56,7 +58,7 @@ export default function OurShopCashVariance({history,today,language,disabled,ope
       <thead><tr>
        <th>{tr("வணிகத் தேதி","Business date")}</th><th>{tr("எதிர்பார்ப்பு","Expected")}</th>
        <th>{tr("எண்ணியது","Counted")}</th><th>{tr("வேறுபாடு","Variance")}</th>
-       <th>{tr("சேமித்த முடிப்புகள்","Saved closes")}</th>
+       <th>{tr("சேமித்த முடிப்புகள்","Saved closes")}</th><th>{tr("தொடர் நடவடிக்கை","Follow-up")}</th>
       </tr></thead>
       <tbody>{review.rows.map(({close,closeCount})=><tr key={close.id} className="border-t">
        <th scope="row"><button type="button" disabled={disabled} className="underline" onClick={()=>openClose(close.id)}>
@@ -66,6 +68,8 @@ export default function OurShopCashVariance({history,today,language,disabled,ope
        <td>{formatCashVariance(BigInt(close.countedPaise))}</td>
        <td>{formatCashVariance(BigInt(close.variancePaise))}</td>
        <td>{closeCount}</td>
+       <td>{close.variancePaise===0?"—":latestStatus.get(close.id)==="reviewed"?tr("மதிப்பாய்வு முடிந்தது","Reviewed"):
+        latestStatus.has(close.id)?tr("விசாரணை தேவை","Needs investigation"):tr("மதிப்பாய்வு செய்யப்படவில்லை","Unreviewed")}</td>
       </tr>)}</tbody>
      </table>
     </div>

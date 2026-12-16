@@ -1,3 +1,4 @@
+import type {CashVarianceFollowUp} from "./cash-variance-follow-up";
 import {invoiceParticularsSchema,type InvoiceParticulars} from "./invoice-particulars";
 import {calculateGst} from "./gst";
 export type EntryGst={taxable:number;rateBasisPoints:number;interState:boolean;cgst:number;sgst:number;igst:number};
@@ -10,7 +11,7 @@ export type TenderMovement={inPaise:number;outPaise:number};
 export type CloseTenderTotals=Record<Entry["method"],TenderMovement>;
 export type CashDenominationCount={denominationPaise:number;quantity:number};
 export type CashClosure={id:string;date:string;createdAt:string;openingPaise:number;cashMovementPaise:number;expectedPaise:number;countedPaise:number;variancePaise:number;cashTransactionCount:number;ledgerTransactionCount:number;tenders?:CloseTenderTotals;cashCount?:CashDenominationCount[]};
-export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[];cashClosures?:CashClosure[];storefrontMappings?:StorefrontInventoryMapping[]};
+export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[];cashClosures?:CashClosure[];cashVarianceFollowUps?:CashVarianceFollowUp[];storefrontMappings?:StorefrontInventoryMapping[]};
 const money=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 export function signedPaidMovement(entry:Entry){
  return entry.kind==="sale"||entry.kind==="receipt"?entry.paid:-entry.paid;

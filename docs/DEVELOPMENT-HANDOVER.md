@@ -998,3 +998,11 @@ W05 B03.05/B03.12 advanced. An inclusive business-date range defaults to seven d
 CI for f2ce4fd passed. Local POS and TypeScript passed. Chrome and Edge passed the real IndexedDB POS regression for date filters, corrected dates, gaps, reopen and downloaded CSV. The first Chrome attempt hit an ambiguous selector for the missing-date count. The scoped selector passed on both browsers. The Connect browser regression also passed. Physical device acceptance remains open.
 
 The local production build passed with 576 pages.
+
+### 2026-12-16 · Private POS variance follow-up
+
+W05 B03.05/B03.12 advanced. Cashiers can open a saved close with a nonzero variance and append a private note marked Needs investigation or Reviewed. Follow-ups refer to the exact close ID. The range view shows the latest status for the close it reports. New corrections keep their own review history. Notes stay in encrypted account storage and backups. The daily CSV contains the same numerical columns as before. Follow-ups do not change ledger, tender or close records.
+
+The account write reloads and validates the latest encrypted Shop, retries compare-and-swap conflicts, and treats repetition of the same note ID and payload as idempotent. Local POS, account Shop, Chrome POS and Connect browser and TypeScript passed. The POS browser test exercised the actual offline Shop UI and verified encrypted note persistence, range status, immutable closes and unchanged CSV content. Physical device and multi-profile workflows remain open.
+
+CI for e8cc270 passed. Edge passed the offline POS follow-up workflow and the production build generated 576 pages.

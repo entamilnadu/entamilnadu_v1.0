@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
 import {webcrypto} from "node:crypto";
 import {createShopKeys} from "../lib/our-shop/crypto";
+import {saveAccountVarianceFollowUp} from "../lib/our-shop/account-variance-follow-up";
+import {recordVarianceFollowUp,validateVarianceFollowUps} from "../lib/our-shop/cash-variance-follow-up";
 import {saveAccountCashClosure} from "../lib/our-shop/account-cash-close";
 import {accountShopStorage} from "../lib/our-shop/account-storage";
 import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
@@ -299,6 +301,27 @@ async function main(){
  assert.throws(()=>reviewCashVariance(varianceRows,"2026-12-16","2026-12-15"),/after end/);
  assert.match(cashVarianceCsv(varianceReview.rows),/2026-12-12,34000,33950,-50,2/);
  assert.doesNotMatch(cashVarianceCsv(varianceReview.rows),/2026-12-16|cashCount|buyer/);
+ const auditClose=talliedBusiness.cashClosures!.at(-1)!;
+ const followUp={id:crypto.randomUUID(),closeId:auditClose.id,status:"investigate" as const,note:"Check late receipt",createdAt:"2026-12-14T18:37:00.000Z"};
+ const direct=recordVarianceFollowUp(talliedBusiness,followUp);
+ assert.strictEqual(direct.transactions,talliedBusiness.transactions);
+ assert.strictEqual(direct.cashClosures,talliedBusiness.cashClosures);
+ assert.strictEqual(recordVarianceFollowUp(direct,followUp),direct);
+ assert.throws(()=>recordVarianceFollowUp(direct,{...followUp,note:"Edited"}),/already in use/);
+ assert.throws(()=>recordVarianceFollowUp(direct,{...followUp,id:crypto.randomUUID(),closeId:closeId}),/reference/);
+ assert.throws(()=>recordVarianceFollowUp(direct,{...followUp,id:crypto.randomUUID(),note:" "}),/small|length/);
+ const update=(input:typeof followUp|{id:string;closeId:string;status:"reviewed";note:string;createdAt:string})=>saveAccountVarianceFollowUp({
+  storage:tallyStore,key:keys.key,input,active:()=>true,validate:value=>validateVarianceFollowUps(value as Business)
+ });
+ const reviewed={...followUp,id:crypto.randomUUID(),status:"reviewed" as const,note:"Receipt checked"};
+ await Promise.all([update(followUp),update(reviewed)]);
+ const followUpSnapshot=(await tallyStore.readShop())!;
+ await update(followUp);
+ assert.equal((await tallyStore.readShop())?.revision,followUpSnapshot.revision);
+ const audited=await tallyStore.loadShop(followUpSnapshot,keys.key) as Business;
+ assert.deepEqual(new Set(audited.cashVarianceFollowUps?.map(item=>item.id)),new Set([followUp.id,reviewed.id]));
+ assert.deepEqual(audited.cashClosures,talliedBusiness.cashClosures);
+ assert.doesNotMatch(await tallyStore.exportBackup(followUpSnapshot).text(),/Check late receipt|Receipt checked/);
  const closeStored=await accountA.saveShop(savedReturn,keys.key,closedBusiness);
  assert.deepEqual(await accountA.loadShop(closeStored,keys.key),JSON.parse(JSON.stringify(closedBusiness)),"Close history persists inside encrypted account storage");
  const closeBackup=accountA.exportBackup(closeStored);

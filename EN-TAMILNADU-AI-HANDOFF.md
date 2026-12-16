@@ -75,3 +75,7 @@ Private POS now has encrypted denomination tally evidence and reopens it in clos
 ### Latest POS variance continuation
 
 The encrypted close history now supports an inclusive business-date variance review and an explicitly confirmed CSV. It uses the latest saved close per date and keeps missing dates separate from balanced dates. Continue with physical cashier-device acceptance and operational reporting gaps from W05. See the latest handover and npm run test:pos-browser for evidence.
+
+### Latest POS variance follow-up
+
+Cashiers can append encrypted investigation or review notes to a saved nonzero close. The range report shows the latest status for its selected close. Private notes stay in the Shop vault and encrypted backups. Continue with physical cashier-device acceptance or the next independent reconciliation gap.
