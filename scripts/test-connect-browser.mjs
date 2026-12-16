@@ -226,8 +226,71 @@ try{
  const restored=(await b.evaluate(()=>docs())).filter(d=>d.title==="குறிப்பு");
  assert.equal(new Set(restored.map(d=>d.id)).size,2);
  assert.ok(restored.every(d=>d.text===message));
+ const download=async format=>{
+  await b.getByLabel("Export format").selectOption(format);
+  const ready=b.waitForEvent("download");
+  await button(b,"Download reviewed copy").click();
+  const file=await ready,stream=await file.createReadStream(),chunks=[];
+  for await(const chunk of stream)chunks.push(chunk);
+  return {name:file.suggestedFilename(),buffer:Buffer.concat(chunks)};
+ };
+ await b.getByLabel("Autosave").uncheck();
+ const special="தமிழ்\tபதிவு\n\n<script>alert(1)</script>\n";
+ await text.fill(special);
+ await button(b,"Review document export").click();
+ await text.fill(special+"end");
+ assert.equal(await b.getByLabel("Export format").count(),0);
+ await text.fill(special);
+ await text.evaluate(el=>el.setSelectionRange(0,"தமிழ்\tபதிவு".length));
+ await button(b,"Review selected text export").click();
+ const selectedBackup=await download("json");
+ const selectedDocument=JSON.parse(selectedBackup.buffer.toString()).document;
+ assert.equal(selectedDocument.title,"Selected text");
+ assert.equal(selectedDocument.text,"தமிழ்\tபதிவு");
+ assert.ok(!restored.some(d=>d.id===selectedDocument.id));
+ await button(b,"Review document export").click();
+ await b.getByLabel("Export title").fill("CON");
+ const html=await download("html");
+ assert.equal(html.name,"_CON.html");
+ assert.match(html.buffer.toString(),/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+ assert.doesNotMatch(html.buffer.toString(),/<script>/);
+ await button(b,"Review document export").click();
+ const word=await download("docx");
+ await local.setInputFiles({...word,mimeType:wordFile.mimeType});
+ assert.equal(await b.getByLabel("Import preview").inputValue(),special);
+ await button(b,"Discard import").click();
+ await button(b,"Review document export").click();
+ await button(b,"Discard export").click();
+ await b.evaluate(()=>{
+  const original=window.open;
+  window.open=()=>{
+   window.open=original;
+   const doc=document.implementation.createHTMLDocument();
+   const popup=new EventTarget();
+   return Object.assign(popup,{document:doc,focus(){},close(){window.closedPrint=true;},print(){
+    window.printed={text:doc.body.textContent,script:!!doc.querySelector("script")};
+    popup.dispatchEvent(new Event("afterprint"));
+   }});
+  };
+ });
+ await button(b,"Review document export").click();
+ await b.getByLabel("Export format").selectOption("print");
+ await button(b,"Print reviewed copy").click();
+ assert.deepEqual(await b.evaluate(()=>({printed,closedPrint})),{printed:{text:special,script:false},closedPrint:true});
+ assert.equal(await b.getByLabel("Export format").count(),0);
+ assert.equal((await b.evaluate(()=>docs())).length,4);
+ await button(b,"Review document export").click();
+ await b.getByLabel("Export format").selectOption("txt");
+ await b.evaluate(()=>{
+  window.downloadAttempts=0;
+  HTMLAnchorElement.prototype.click=function(){window.downloadAttempts++;};
+  lockVault();
+ });
+ // The test mounts the editor directly, so verify the handler also checks the vault.
+ await button(b,"Download reviewed copy").click();
+ assert.equal(await b.evaluate(()=>downloadAttempts),0);
  assert.deepEqual(errors,[]);
- console.log(other===browser?"Chrome to Chrome":"Chrome to Edge","passed signed signaling, direct Tamil text, encrypted copy, selected transcript, declined and accepted text files, excerpt draft, lock teardown and Tamil Docs DOCX selection, discard, encrypted autosave and JSON copy");
+ console.log(other===browser?"Chrome to Chrome":"Chrome to Edge","passed signed signaling, direct Tamil text, encrypted copy, selected transcript, declined and accepted text files, excerpt draft, lock teardown and Tamil Docs DOCX selection, discard, encrypted autosave, JSON copy and reviewed export round trips");
 }catch(error){
  console.error("Signal types:",posts.map(p=>p.envelope.payload.body.type),errors);
  throw error;

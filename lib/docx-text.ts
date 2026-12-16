@@ -1,3 +1,5 @@
+export const MAX_DOCX_TEXT_LENGTH=30000;
+
 export async function extractDocxText(file:File):Promise<string>{
  const bytes=new Uint8Array(await file.arrayBuffer());
  if(bytes.length>5*1024*1024||bytes[0]!==80||bytes[1]!==75||bytes[2]!==3||bytes[3]!==4)throw new Error("செல்லுபடியாகும் DOCX கோப்பு தேவை.");
@@ -28,7 +30,7 @@ export async function extractDocxText(file:File):Promise<string>{
  const parts:string[]=[];let length=0,paragraphs=0;
  function append(value:string){
   length+=value.length;
-  if(length>30000)throw Error("DOCX உரை 30,000 எழுத்துகளை மீறுகிறது.");
+  if(length>MAX_DOCX_TEXT_LENGTH)throw Error("DOCX உரை 30,000 எழுத்துகளை மீறுகிறது.");
   parts.push(value);
  }
  const walker=doc.createTreeWalker(body,NodeFilter.SHOW_ELEMENT,{acceptNode(node){

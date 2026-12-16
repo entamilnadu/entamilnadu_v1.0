@@ -504,3 +504,11 @@ All four CI jobs for 69bde77 passed. Local TypeScript, production build (576 pag
 W02 B04.12/B04.13 and W04 B02.10 advanced. Production model acceptance remains open. The documented production origin returned HTTP 404 for the execution catalogue, and this checkout had no authorized production session or pinned approved revision. No approval, credentials or feature settings were changed.
 
 CI for d8d8aab passed. Local test:ai-onnx and test:ai-browser passed. The real ONNX Chrome suite now verifies reviewed excerpt staging, generation, explicit encrypted save, ciphertext inspection and document recovery after unlocking. A first test run attempted to fill a prompt after model revocation had removed it. The corrected test passed. Next production build passed with type checks and 576 pages.
+
+### 2026-12-16 · Reviewed Tamil Docs export and Word round trip
+
+W04 B02.10 advanced. The editor stages either the entire draft or a selected excerpt before TXT, HTML, JSON, DOCX or Print / PDF. A separate confirmation releases the unencrypted copy. Edits invalidate the preview and the account vault is checked again before download. Selection JSON uses a fresh ID and a generic title by default. HTML and print treat the content as text. DOCX preserves Tamil text, tabs, and leading, trailing, or repeated line breaks within the 30,000 UTF-16 unit import limit.
+
+CI for 9c0107c passed. The documented live model execution catalogue again returned HTTP 404, so approved production model acceptance is still blocked. Chrome to Chrome and Chrome to Edge browser suites passed with mocked signaling and print handoff. The regressions exercised selected JSON, escaped HTML, actual DOCX download and re-import, preview invalidation, discard and vault-lock export denial. Account documents, My Connect and TypeScript tests also passed. Physical printer and PDF output were outside the test evidence.
+
+The local production build passed with 576 pages.
