@@ -22,6 +22,9 @@ assert.equal(await verifyModelBytes(m,new Uint8Array(content.length).buffer),fal
 assert.equal(readApprovedModels([m]).length,1);
 const route=(mode:"AUTO"|"Offline"|"Shared"|"Cloud",override:Record<string,unknown>={})=>decideRoute({mode,sensitivity:"private",offlineReady:false,sharedApproved:false,cloudApproved:false,consentNetwork:false,...override});
 assert.equal(route("AUTO").mode,null);
+for(const override of [{mode:"unknown"},{sensitivity:null},{consentNetwork:"false"},{cloudApproved:1},{offlineReady:"true"}]){
+ assert.equal(route("AUTO",{sensitivity:"public",cloudApproved:true,consentNetwork:true,...override}).mode,null);
+}
 assert.equal(route("AUTO",{offlineReady:true}).mode,"Offline");
 assert.equal(route("AUTO",{sensitivity:"private",sharedApproved:true,cloudApproved:true,consentNetwork:true}).mode,null);
 assert.equal(route("AUTO",{sensitivity:"public",sharedApproved:true,consentNetwork:true}).mode,"Shared");

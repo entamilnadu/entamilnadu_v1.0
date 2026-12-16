@@ -9,6 +9,10 @@ export type RoutingContext={
  sharedApproved:boolean; cloudApproved:boolean; consentNetwork:boolean;
 };
 export function decideRoute(ctx:RoutingContext):RouteDecision{
+ if(!ctx||!["AUTO","Offline","Shared","Cloud"].includes(ctx.mode)||
+    !["public","private"].includes(ctx.sensitivity)||
+    [ctx.offlineReady,ctx.sharedApproved,ctx.cloudApproved,ctx.consentNetwork].some(value=>typeof value!=="boolean"))
+  return {mode:null,reason:"Invalid routing policy"};
  const local=ctx.offlineReady;
  const shared=ctx.sharedApproved&&ctx.consentNetwork&&ctx.sensitivity==="public";
  const cloud=ctx.cloudApproved&&ctx.consentNetwork;

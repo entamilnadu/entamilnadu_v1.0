@@ -194,12 +194,18 @@ try{
  const text=b.getByLabel("Text",{exact:true});
  assert.equal(await text.inputValue(),"வணக்கம் ௨௦௨௬");
  await b.getByText("Review text",{exact:true}).click();
+ await button(b,"Analyze Tamil letters").click();
+ await b.getByLabel("Letter category").selectOption("uyirmei");
+ await b.getByText("வ் + அ",{exact:true}).waitFor();
+ await b.getByLabel("Letter category").selectOption("aytham");
+ await b.getByText("No matching letters").waitFor();
  await b.getByLabel("Transformation").selectOption({label:"Western digits"});
  await button(b,"Preview changes").click();
  await button(b,"Discard preview").click();
  assert.equal(await text.inputValue(),"வணக்கம் ௨௦௨௬");
  await button(b,"Preview changes").click();
  await button(b,"Apply changes").click();
+ assert.equal(await b.getByLabel("Letter category").count(),0);
  await button(b,"Save").click();
  await waitForDocuments(rows=>rows.some(doc=>doc.title==="குறிப்பு"&&doc.text===message));
  const local=b.getByLabel("Import file",{exact:true});

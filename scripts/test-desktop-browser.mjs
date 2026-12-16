@@ -144,14 +144,14 @@ try{
     session.lock();
     return saved.revision;
   },text);
-  assert.equal(await editInOtherTab("new private text"),1);
+  assert.equal(await editInOtherTab("அஃக் private text"),1);
   await local.getByRole("button",{name:"Show counts"}).click();
   await local.getByText(/Consent expired or the document changed/).waitFor();
   await local.getByText(/Revision 1/).waitFor();
   assert.ok(await grant.isDisabled());
   assert.equal(await check.isChecked(),false);
   assert.equal(await local.getByText(/Words · /).count(),0);
-  assert.doesNotMatch(await local.locator("body").innerText(),/new private text/);
+  assert.doesNotMatch(await local.locator("body").innerText(),/அஃக் private text/);
   await local.getByLabel("மறைவு").check();
   await check.check();
   await grant.click();
@@ -159,6 +159,18 @@ try{
   await local.getByText(/Words · 3/).waitFor();
   await local.getByRole("button",{name:"Revoke consent"}).click();
   assert.equal(await local.getByText(/Words · 3/).count(),0);
+  const permission=local.getByRole("combobox",{name:"Permission"});
+  await check.check();
+  await permission.selectOption("tamil");
+  assert.equal(await check.isChecked(),false);
+  await check.check();
+  await grant.click();
+  await local.getByRole("button",{name:"Show Tamil totals"}).click();
+  await local.getByText(/Pure consonants · 1/).waitFor();
+  assert.doesNotMatch(await local.locator("body").innerText(),/அஃக்/);
+  await local.getByRole("button",{name:"Revoke consent"}).click();
+  assert.equal(await local.getByText(/Pure consonants · /).count(),0);
+  await permission.selectOption("statistics");
   // Revision changes between selecting and granting also require fresh consent.
   await check.check();
   assert.equal(await editInOtherTab("private-document"),2);

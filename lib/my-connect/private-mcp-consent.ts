@@ -1,3 +1,4 @@
+import {tamilSelectionTotals} from "../tamil-letter-analysis";
 import {textStatistics} from "../local-utilities";
 import {z} from "zod";
 import {accountDocumentStorage,documentRevisionScopeSchema,type DocumentRevisionScope} from "@/lib/tamil-docs/account-storage";
@@ -10,14 +11,15 @@ const readArgs=z.object({documentId:z.string().uuid()}).strict();
 const listTool={name:"documents.list",description:"List metadata only for documents explicitly selected at reviewed revisions by the account owner for this short-lived local session.",inputSchema:{type:"object",properties:{},additionalProperties:false}} as const;
 const readTool={name:"documents.read",description:"Read one explicitly selected document at its reviewed revision. Local MCP responses are limited to 256 KiB per document.",inputSchema:{type:"object",properties:{documentId:{type:"string",format:"uuid"}},required:["documentId"],additionalProperties:false}} as const;
 const statisticsTool={name:"documents.statistics",description:"Aggregate text counts for the consented selection without titles, IDs or content.",inputSchema:{type:"object",properties:{},additionalProperties:false}} as const;
-export type PrivateMcpTool=typeof statisticsTool|typeof listTool|typeof readTool;
+const tamilTool={name:"documents.tamil_counts",description:"Selected revisions only. Return five Tamil orthographic category totals without text, identifiers or letter frequencies.",inputSchema:statisticsTool.inputSchema} as const;
+export type PrivateMcpTool=typeof tamilTool|typeof statisticsTool|typeof listTool|typeof readTool;
 export type PrivateMcpConsentSession={
  owner:string;expiresAt:number;isActive:()=>boolean;listTools:()=>PrivateMcpTool[];
  callTool:(name:string,args:unknown)=>Promise<{content:{type:"text";text:string}[];isError:false}>;revoke:()=>void;
 };
-export function createPrivateMcpConsentSession(input:{owner:string;vaultKey:CryptoKey;session:VaultSession;epoch:number;documents:DocumentRevisionScope;access:"statistics"|"read";confirmed:boolean;ttlMs?:number;clock?:()=>number}):PrivateMcpConsentSession{
+export function createPrivateMcpConsentSession(input:{owner:string;vaultKey:CryptoKey;session:VaultSession;epoch:number;documents:DocumentRevisionScope;access:"statistics"|"tamil"|"read";confirmed:boolean;ttlMs?:number;clock?:()=>number}):PrivateMcpConsentSession{
  const {owner,vaultKey,session,epoch,access}=input;
- if(access!=="statistics"&&access!=="read")throw Error("Select a private MCP scope");
+ if(access!=="statistics"&&access!=="tamil"&&access!=="read")throw Error("Select a private MCP scope");
  if(session.ownerId!==owner||session.documentKey!==vaultKey)throw Error("Vault account or key mismatch");
  if(input.confirmed!==true)throw Error("Explicit private MCP consent required");
  if(!owner||owner.length>128||!Number.isSafeInteger(epoch)||epoch<0||!session.isCurrentEpoch(epoch))throw Error("Unlocked account session required");
@@ -45,11 +47,11 @@ export function createPrivateMcpConsentSession(input:{owner:string;vaultKey:Cryp
  }
  return {
   owner,expiresAt,isActive:active,
-  listTools:()=>active()?structuredClone(access==="statistics"?[statisticsTool]:[listTool,readTool]):[],
+  listTools:()=>active()?structuredClone(access==="statistics"?[statisticsTool]:access==="tamil"?[tamilTool]:[listTool,readTool]):[],
   async callTool(name,args){
    if(!active())throw Error("Private MCP consent expired, revoked or vault locked");
-   if(access==="statistics"){
-    if(name!=="documents.statistics")throw Error("Private MCP tool not granted");
+   if(access!=="read"){
+    if(name!==(access==="tamil"?tamilTool.name:statisticsTool.name))throw Error("Private MCP tool not granted");
     listArgs.parse(args);
     const texts:string[]=[];
     let size=0;
@@ -58,7 +60,7 @@ export function createPrivateMcpConsentSession(input:{owner:string;vaultKey:Cryp
      if(size>PRIVATE_MCP_MAX_DOCUMENT_BYTES)throw Error("Selection exceeds local analysis limit");
      texts.push(doc.text);
     }
-    const result=textStatistics(texts);
+    const result=access==="tamil"?tamilSelectionTotals(texts):textStatistics(texts);
     if(!active())throw Error("Consent expired during analysis");
     return {content:[{type:"text",text:JSON.stringify(result)}],isError:false};
    }

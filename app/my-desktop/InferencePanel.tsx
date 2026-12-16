@@ -1,4 +1,5 @@
 "use client";
+import TamilTextReview from "../TamilTextReview";
 import {useEffect,useRef,useState} from "react";
 import {CLOUD_BODY_LIMIT,readCloudAnswer} from "@/lib/ai-engine/cloud-inference";
 import {decideRoute,executeInference,type EngineMode,type LocalRunner,type RoutingContext} from "@/lib/ai-engine/route-policy";
@@ -40,7 +41,7 @@ export default function InferencePanel({owner,language,mode,enabled,runners}:{
    document.removeEventListener("freeze",clear);
    window.removeEventListener("pagehide",clear);
   };
- },[runner]);
+ },[runner,owner,mode,enabled]);
  async function run(){
   if(!valid||active.current||document.visibilityState!=="visible")return;
   setError("");setAnswer("");setConsent(false);
@@ -98,6 +99,12 @@ export default function InferencePanel({owner,language,mode,enabled,runners}:{
     <textarea className="block w-full rounded border p-2" rows={4} maxLength={limit} disabled={busy} value={input} aria-invalid={oversized}
      onChange={e=>{setInput(e.target.value);setConsent(false);setAnswer("");setError("");}}/>
    </label>
+   {!!input&&<TamilTextReview language={language} text={input} disabled={busy} apply={value=>{
+    if(active.current||document.visibilityState!=="visible")return;
+    setConsent(false);setAnswer("");
+    if(value.length>limit){setError(tr("மாற்றிய உரை மாதிரி வரம்பை மீறுகிறது.","The transformed text exceeds the model limit."));return;}
+    setInput(value);setError("");
+   }}/>}
    {runner?.byteLimit&&<p className="text-xs" role={oversized?"alert":undefined}>{byteCount}/{runner.byteLimit} UTF-8 {tr("பைட்டுகள்","bytes")} {oversized&&tr("கேள்வியைச் சுருக்கவும்.","Shorten the prompt.")}</p>}
    {cloud&&<label className="block"><input type="checkbox" checked={consent} disabled={busy||!input.trim()}
     onChange={e=>setConsent(e.target.checked)}/> {tr("இந்தக் கேள்வியை வெளிப்புற AI நிறுவனத்திற்கு அனுப்ப ஒப்புக்கொள்கிறேன்.","I consent to sending this prompt to an external AI provider.")}</label>}

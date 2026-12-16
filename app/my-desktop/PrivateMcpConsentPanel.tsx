@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {formatTamilTotals} from "@/lib/tamil-letter-analysis";
 import {formatStatistics} from "@/lib/local-utilities";
 import type {VaultSession} from "@/lib/desktop-vault/session";
 import {accountDocumentStorage} from "@/lib/tamil-docs/account-storage";
@@ -10,7 +11,7 @@ export default function PrivateMcpConsentPanel({owner,vaultKey,session,epoch,lan
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const [documents,setDocuments]=useState<Choice[]>([]);
  const [selected,setSelected]=useState<string[]>([]);
- const [access,setAccess]=useState<"statistics"|"read">("statistics");
+ const [access,setAccess]=useState<"statistics"|"tamil"|"read">("statistics");
  const [consent,setConsent]=useState(false);
  const [broker,setBroker]=useState<PrivateMcpConsentSession|null>(null);
  const [loading,setLoading]=useState(true);
@@ -100,12 +101,13 @@ export default function PrivateMcpConsentPanel({owner,vaultKey,session,epoch,lan
    const listed=await protocol.handle({jsonrpc:"2.0",id:2,method:"tools/list"});
    if(!listed||!("result" in listed))throw Error("Local MCP tools/list failed");
    const tools=(listed.result as {tools:{name:string}[]}).tools;
-   if(access==="statistics"){
-    if(tools.length!==1||tools[0].name!=="documents.statistics")throw Error("Invalid scope");
-    const call=await protocol.handle({jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"documents.statistics",arguments:{}}});
+   if(access!=="read"){
+    const name=access==="tamil"?"documents.tamil_counts":"documents.statistics";
+    if(tools.length!==1||tools[0].name!==name)throw Error("Invalid scope");
+    const call=await protocol.handle({jsonrpc:"2.0",id:3,method:"tools/call",params:{name,arguments:{}}});
     const result=call?.result as {content:{text:string}[];isError:boolean}|undefined;
     if(!result||result.isError)throw Error("Statistics unavailable");
-    if(brokerRef.current===broker&&broker.isActive())setMessage(formatStatistics(JSON.parse(result.content[0].text),language));
+    if(brokerRef.current===broker&&broker.isActive())setMessage((access==="tamil"?formatTamilTotals:formatStatistics)(JSON.parse(result.content[0].text),language));
     return;
    }
    if(!tools.some(tool=>tool.name==="documents.list")||!tools.some(tool=>tool.name==="documents.read"))throw Error("Scoped tools unavailable");
@@ -138,21 +140,22 @@ export default function PrivateMcpConsentPanel({owner,vaultKey,session,epoch,lan
   {!broker?<div className="space-y-2">
    <label className="block text-sm">{tr("அனுமதி வகை","Permission")}
     <select className="block rounded border p-2" value={access} onChange={event=>{
-     setConsent(false);setMessage("");setAccess(event.target.value==="read"?"read":"statistics");
+     setConsent(false);setMessage("");setAccess(event.target.value==="read"?"read":event.target.value==="tamil"?"tamil":"statistics");
     }}>
+     <option value="tamil">{tr("தமிழ் எழுத்து வகை எண்ணிக்கைகள் மட்டும்","Tamil letter category totals only")}</option>
      <option value="statistics">{tr("மொத்த எண்ணிக்கைகள் மட்டும்","Aggregate counts only")}</option>
      <option value="read">{tr("தலைப்புகள் மற்றும் முழு உரை","Titles and full text")}</option>
     </select>
    </label>
-   <p className="text-xs">{selected.length}/20 · {access==="statistics"?
+   <p className="text-xs">{selected.length}/20 · {access!=="read"?
     tr("சாதனத்தில் கணக்கிடப்படும். தலைப்பும் உரையும் MCP பதிலில் வராது. மொத்தம் 256 KiB வரை.","Computed locally. MCP receives counts only, without titles or text. Up to 256 KiB total."):
     tr("காட்டப்பட்ட பதிப்புகளின் தலைப்புகளையும் முழு உரையையும் MCP படிக்கலாம்.","MCP can read selected titles and full document text at the displayed revisions.")}</p>
    <label className="flex gap-2 text-sm"><input type="checkbox" disabled={!selected.length} checked={consent} onChange={e=>setConsent(e.target.checked)}/>
     {tr("தேர்ந்தெடுத்த ஆவணப் பதிப்புகளுக்கும் அனுமதிக்கும் ஐந்து நிமிடங்கள் ஒப்புக்கொள்கிறேன்.","I consent to this selection of document revisions and permission for five minutes.")}</label>
    <button className="rounded border px-3 py-2" disabled={!consent||!selected.length||loading} onClick={grant}>{tr("5 நிமிட ஒப்புதல் வழங்கு","Grant 5-minute consent")}</button>
   </div>:<div className="space-y-2">
-   <p className="text-xs">{access==="statistics"?"documents.statistics":"documents.list + documents.read"} · {tr("காலாவதி","Expires")} {new Date(broker.expiresAt).toLocaleTimeString()}</p>
-   <button className="rounded border px-3 py-2" disabled={busy} onClick={()=>void verifyScope()}>{access==="statistics"?tr("எண்ணிக்கைகளைக் காட்டு","Show counts"):tr("உள்ளக MCP சோதனை","Test local MCP protocol")}</button>
+   <p className="text-xs">{access==="statistics"?"documents.statistics":access==="tamil"?"documents.tamil_counts":"documents.list + documents.read"} · {tr("காலாவதி","Expires")} {new Date(broker.expiresAt).toLocaleTimeString()}</p>
+   <button className="rounded border px-3 py-2" disabled={busy} onClick={()=>void verifyScope()}>{access==="tamil"?tr("எழுத்து வகைகளைக் காட்டு","Show Tamil totals"):access==="statistics"?tr("எண்ணிக்கைகளைக் காட்டு","Show counts"):tr("உள்ளக MCP சோதனை","Test local MCP protocol")}</button>
    <button className="rounded border px-3 py-2" onClick={revoke}>{tr("ஒப்புதலைத் திரும்பப் பெறு","Revoke consent")}</button>
   </div>}
   {message&&<p role="status" className="whitespace-pre-line text-sm">{message}</p>}

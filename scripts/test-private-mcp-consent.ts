@@ -1,3 +1,4 @@
+import {tamilSelectionTotals} from "../lib/tamil-letter-analysis";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import {createVaultKeys} from "../lib/desktop-vault/crypto";
@@ -69,6 +70,18 @@ async function main(){
  assert.equal(JSON.parse(output).lines,2);
  assert.deepEqual(Object.keys(JSON.parse(output)).sort(),["graphemes","lines","readingSeconds","tamilLetters","utf8Bytes","words"]);
  assert.ok(Object.values(JSON.parse(output)).every(n=>Number.isSafeInteger(n)));
+ const tamil=createPrivateMcpConsentSession({...scope,access:"tamil"});
+ assert.deepEqual(tamil.listTools().map(t=>t.name),["documents.tamil_counts"]);
+ for(const tool of ["documents.statistics","documents.list","documents.read"])await assert.rejects(tamil.callTool(tool,{}),/not granted/);
+ for(const denied of [counts,broker])await assert.rejects(denied.callTool("documents.tamil_counts",{}),/not granted/);
+ await assert.rejects(tamil.callTool("documents.tamil_counts",{documentId:docA.id}));
+ const categories=JSON.parse((await tamil.callTool("documents.tamil_counts",{})).content[0].text);
+ assert.deepEqual(categories,tamilSelectionTotals([docA.text,docA2.text]));
+ assert.deepEqual(tamilSelectionTotals(["அஃக்","க","ி"]),{uyir:1,mei:1,uyirmei:1,aytham:1,other:1});
+ assert.deepEqual(tamilSelectionTotals(["கொ"]),tamilSelectionTotals(["கொ"]));
+ const interrupted=tamil.callTool("documents.tamil_counts",{});
+ tamil.revoke();
+ await assert.rejects(interrupted);
  const pending=counts.callTool("documents.statistics",{});
  counts.revoke();
  await assert.rejects(pending);

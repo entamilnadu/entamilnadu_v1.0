@@ -482,3 +482,11 @@ W01/W03/W04/W07 integrated: private consent now binds the selected document revi
 ### 2026-12-16 · W04 Tamil orthographic analysis
 
 W04 B02.10/B04.03: add three bilingual local Instant Tools for Tamil letter classification, frequency and consonant-vowel decomposition using canonical Unicode normalization and grapheme segmentation. Reuse the same deterministic core for public REST/MCP and the local Desktop catalogue; no private document access or network dependencies. Distinguish unrecognized Tamil clusters from the standard categories; no grammar or linguistic accuracy claim. Regression tests added to existing public-tools and Desktop policy suites; local execution unavailable, CI pending. No activation, deployment or migration. Earlier integration commits belong to W01/W03/W04/W05/W07, not a replacement roadmap.
+
+### 2026-12-16 · Tamil review across private documents and AI prompts
+
+W01 B01.10/B03.02, W02 B04.10/B04.11, W03 B03.11 and W04 B02.10/B02.11 advanced. No ID closed. Reused the latest Tamil classifier with a shared lookup and streaming category totals per document. Local review adds bilingual filters, paged frequencies and consonant-vowel components in Tamil Docs, imports, My Connect and AI prompts. Applying a prompt transformation resets Cloud consent. Account, mode and feature changes clear inference state. Malformed routing policy inputs fail closed.
+
+A separate private MCP permission returns only five aggregate Tamil counts over approved encrypted revisions. Other permissions cannot call it. The local review table stays outside MCP. Existing expiry, aggregate size, revision checks, vault lock, confirmation and visibility controls apply.
+
+Push CI passed for 86c0d30 and synced base 23cf995. Initial typecheck and Connect browser tests caught a label collision, fixed before successful reruns. Passed locally via npm scripts test:private-mcp, test:public-tools, test:account-documents, test:ai-engine, test:ai-cloud, test:my-connect, test:desktop-browser, test:ai-browser, test:connect-browser (Chrome to Chrome and Chrome to Edge), typecheck and build (576/576 pages). Mocked signaling and inference do not verify live providers, physical devices, live accounts or external MCP clients. No deployment, migration or feature gate changes.
