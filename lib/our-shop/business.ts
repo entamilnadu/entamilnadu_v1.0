@@ -9,11 +9,12 @@ export type Entry={id:string;date:string;kind:"sale"|"purchase"|"expense"|"recei
 export type StorefrontInventoryMapping={storefrontItemId:string;productId:string};
 export type InventoryCountLine={productId:string;productName:string;expectedQuantity:number;countedQuantity:number;varianceQuantity:number};
 export type InventoryCount={id:string;date:string;createdAt:string;lines:InventoryCountLine[]};
+export type InventoryCountFollowUp={id:string;countId:string;status:"investigate"|"reviewed";note:string;createdAt:string};
 export type TenderMovement={inPaise:number;outPaise:number};
 export type CloseTenderTotals=Record<Entry["method"],TenderMovement>;
 export type CashDenominationCount={denominationPaise:number;quantity:number};
 export type CashClosure={id:string;date:string;createdAt:string;openingPaise:number;cashMovementPaise:number;expectedPaise:number;countedPaise:number;variancePaise:number;cashTransactionCount:number;ledgerTransactionCount:number;tenders?:CloseTenderTotals;cashCount?:CashDenominationCount[]};
-export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[];cashClosures?:CashClosure[];cashVarianceFollowUps?:CashVarianceFollowUp[];storefrontMappings?:StorefrontInventoryMapping[];inventoryCounts?:InventoryCount[]};
+export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[];cashClosures?:CashClosure[];cashVarianceFollowUps?:CashVarianceFollowUp[];storefrontMappings?:StorefrontInventoryMapping[];inventoryCounts?:InventoryCount[];inventoryCountFollowUps?:InventoryCountFollowUp[]};
 const money=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 export function signedPaidMovement(entry:Entry){
  return entry.kind==="sale"||entry.kind==="receipt"?entry.paid:-entry.paid;

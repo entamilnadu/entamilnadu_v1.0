@@ -583,3 +583,7 @@ Advanced W05 B03.05/B03.12. Date-range reports now resolve the most recent inves
 ## 2026-12-16 — W05 encrypted inventory stocktake
 
 Advanced W05 B03.05–09. Added an offline physical-count workflow inside account POS. It persists append-only per-product expected/count/variance snapshots in the encrypted Shop and marks the saved expectation stale when later ledger activity changes stock. Unsaved counts participate in the Desktop pending-change guard. It does not post adjustments or publish stock. Unit and Chrome/Edge real-IndexedDB regressions, TypeScript, and the production build passed; 576 pages generated. External font fetches logged DNS failures but did not fail the build. Physical cashier-device and cross-profile acceptance remain open.
+
+## 2026-12-17 — W05 stocktake variance investigation history
+
+Advanced W05 B03.05–09. Nonzero physical stocktake snapshots now accept private append-only investigation/review notes. Latest status follows event time, identical retries are idempotent, invalid/balanced references are rejected, and unsaved notes block Desktop close/navigation. Chrome real-IndexedDB and unit regressions passed for encrypted persistence, lock/unlock, privacy and ledger immutability. TypeScript and the 576-page production build passed. External font fetches logged DNS failures but did not fail the build. Fresh CI is pending.

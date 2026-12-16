@@ -487,3 +487,7 @@ Advanced W05 B03.05/B03.12: private POS date-range variance review and confirmed
 ## 2026-12-16 — W05 private inventory stocktake
 
 Advanced W05 B03.05–09 with encrypted, append-only physical count snapshots in account POS. Snapshots compare selected physical quantities against the private ledger, preserve historical expected quantities, and flag later ledger drift without changing accounting or stock. Regression tests cover validation, backup encryption, lock/unlock persistence, stale detection and zero ledger mutations. Chrome and Edge browser regressions, TypeScript and the 576-page production build passed. External font fetches logged DNS failures but did not fail the build. Physical-device and cross-profile acceptance remain open; no public stock projection or feature activation.
+
+## 2026-12-17 — W05 inventory count variance follow-up
+
+Advanced W05 B03.05–09 with append-only encrypted follow-up notes on discrepant stocktakes. Timestamp-selected status, idempotent retry, strict count references, Desktop pending-change guard and unchanged ledger are covered by POS unit and Chrome real-IndexedDB tests. TypeScript and the 576-page production build passed; external font fetches logged DNS failures but did not fail the build. Fresh CI is pending. Physical device review and authorized stock adjustments remain separate acceptance/workflows.

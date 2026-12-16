@@ -3,16 +3,18 @@
 import {useEffect,useMemo,useState} from "react";
 import {summarize,type Business} from "@/lib/our-shop/business";
 import {inventoryCountChanges,recordInventoryCount} from "@/lib/our-shop/inventory-reconciliation";
+import OurShopInventoryCountFollowUp from "./OurShopInventoryCountFollowUp";
 
 export default function OurShopInventoryCount({business,save,language,onPendingChanges}:{business:Business;save:(next:Business)=>Promise<void>;language:"ta"|"en";onPendingChanges?:(pending:boolean)=>void}){
  const tr=(ta:string,en:string)=>language==="ta"?ta:en;
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const [date,setDate]=useState(today),[counts,setCounts]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const [followUpPending,setFollowUpPending]=useState(false);
  const stock=useMemo(()=>summarize(business).stock,[business]);
  const products=[...business.products].sort((a,b)=>a.name.localeCompare(b.name));
  const selected=products.filter(row=>Object.prototype.hasOwnProperty.call(counts,row.id)&&counts[row.id]!=="");
  const hasPending=selected.length>0;
- useEffect(()=>{onPendingChanges?.(hasPending);return()=>onPendingChanges?.(false);},[hasPending,onPendingChanges]);
+ useEffect(()=>{onPendingChanges?.(hasPending||followUpPending);return()=>onPendingChanges?.(false);},[hasPending,followUpPending,onPendingChanges]);
  const invalid=selected.some(row=>!/^\d{1,7}$/.test(counts[row.id])||Number(counts[row.id])>9999999);
  const tooMany=selected.length>200;
  async function submit(event:React.FormEvent){
@@ -42,7 +44,9 @@ export default function OurShopInventoryCount({business,save,language,onPendingC
    const differences=count.lines.filter(line=>line.varianceQuantity!==0).length;
    return <li key={count.id} className="rounded border p-2"><p><strong>{count.date}</strong> · {count.lines.length} {tr("பொருட்கள் எண்ணப்பட்டன","products counted")} · {differences} {tr("வேறுபாடுகள்","variances")}</p>
     {changed>0&&<p className="text-xs">{changed} {tr("எதிர்பார்ப்பு எண்ணிக்கைக்குப் பிறகு பதிவேடு மாறியது; வரலாறு மாற்றமில்லை.","ledger expectations changed since this stocktake; history is unchanged.")}</p>}
-    <details className="mt-1"><summary>{tr("விவரங்களைக் காண்க","View count details")}</summary><ul className="text-sm">{count.lines.map(line=><li key={line.productId}>{line.productName}: {line.expectedQuantity} → {line.countedQuantity} ({line.varianceQuantity>0?"+":""}{line.varianceQuantity})</li>)}</ul></details>
+    <details className="mt-1"><summary>{tr("விவரங்களைக் காண்க","View count details")}</summary><ul className="text-sm">{count.lines.map(line=><li key={line.productId}>{line.productName}: {line.expectedQuantity} → {line.countedQuantity} ({line.varianceQuantity>0?"+":""}{line.varianceQuantity})</li>)}</ul>
+     {differences>0&&<OurShopInventoryCountFollowUp business={business} count={count} save={save} language={language} onPendingChanges={setFollowUpPending}/>}
+    </details>
    </li>;
   })}</ul><p className="text-xs">{tr("எண்ணிக்கை வரலாறு கடையின் மறையாக்கப்பட்ட காப்புநகலில் சேர்க்கப்படும்.","Stocktake history is included in encrypted Shop backups.")}</p></section>}
  </details>;
