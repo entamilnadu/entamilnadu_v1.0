@@ -3,7 +3,8 @@ import {useEffect,useRef,useState,useReducer} from "react";
 import type {PointerEvent as ReactPointerEvent} from "react";
 import {Folder,Wrench,LayoutGrid,Minus,Maximize2,X,Pin} from "lucide-react";
 import {DesktopTool,desktopToolCatalogue} from "../LocalTools";
-import {resolveFeatureFlags,type FeatureFlags} from "@/lib/feature-flags";
+import type {FeatureFlags} from "@/lib/feature-flags";
+import {createDesktopFeatureRefresh} from "./feature-refresh";
 import {windowReducer,initialWindowState,activeWindow,requiresDiscardConfirmation,type DesktopWindow as Win} from './window-state';
 import VaultSettings from "./VaultSettings";
 import OurShop from "../OurShop";
@@ -23,7 +24,20 @@ import type {VaultSession} from "@/lib/desktop-vault/session";
 export default function Desktop({initialFlags}:{initialFlags:FeatureFlags}){
  const [flags,setFlags]=useState(initialFlags);
  const identity=useDesktopAccount(flags.login);
- useEffect(()=>{let live=true;async function refresh(){try{const r=await fetch("/api/features",{cache:"no-store"});if(!r.ok)throw Error();if(live)setFlags(resolveFeatureFlags(await r.json()));}catch{if(live)setFlags(resolveFeatureFlags(null));}}const timer=setInterval(refresh,15000);const foreground=()=>{if(document.visibilityState==="visible")void refresh();};window.addEventListener("pageshow",foreground);document.addEventListener("visibilitychange",foreground);return()=>{live=false;clearInterval(timer);window.removeEventListener("pageshow",foreground);document.removeEventListener("visibilitychange",foreground);};},[]);
+ useEffect(()=>{
+  const policy=createDesktopFeatureRefresh(setFlags);
+  const refresh=()=>{if(document.visibilityState==="visible")void policy.refresh();};
+  const visibility=()=>{if(document.visibilityState==="visible")void policy.refresh(true);else policy.suspend();};
+  const resume=()=>void policy.refresh(true);
+  const timer=window.setInterval(refresh,15000);
+  document.addEventListener("visibilitychange",visibility);
+  document.addEventListener("freeze",policy.suspend);
+  document.addEventListener("resume",resume);
+  window.addEventListener("pagehide",policy.suspend);
+  window.addEventListener("pageshow",resume);
+  visibility();
+  return()=>{policy.dispose();window.clearInterval(timer);document.removeEventListener("visibilitychange",visibility);document.removeEventListener("freeze",policy.suspend);document.removeEventListener("resume",resume);window.removeEventListener("pagehide",policy.suspend);window.removeEventListener("pageshow",resume);};
+ },[]);
  if(!identity.ready)return <main className="p-8" aria-busy="true">கணக்கு சரிபார்க்கப்படுகிறது / Checking session</main>;
  return <DesktopSession key={identity.account?"account:"+identity.account.id:"guest"} flags={flags} identity={identity}/>;
 }

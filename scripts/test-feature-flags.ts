@@ -53,3 +53,36 @@ assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:true,myDeskto
 assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:true,myDesktop:true,login:false}).cloudInference,false);
 assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:true,myDesktop:true,login:true}).cloudInference,true);
 console.log("Feature policy regression tests passed");
+
+import {createDesktopFeatureRefresh} from "../app/my-desktop/feature-refresh";
+async function testDesktopFeatureLifecycle(){
+ const pending:{signal:AbortSignal;resolve:(response:Response)=>void}[]=[];
+ const updates:ReturnType<typeof resolveFeatureFlags>[]=[];
+ const fetcher:typeof fetch=(_input,init)=>new Promise(resolve=>pending.push({signal:init!.signal as AbortSignal,resolve}));
+ const policy=createDesktopFeatureRefresh(flags=>updates.push(flags),fetcher);
+ const enabled={login:true,myDesktop:true,desktopVault:true,myConnect:true,privateMcp:true};
+ const response=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status});
+ const a=policy.refresh(),b=policy.refresh();
+ assert.equal(pending[0].signal.aborted,true);
+ pending[1].resolve(response({login:false}));await b;
+ pending[0].resolve(response(enabled));await a;
+ assert.equal(updates.at(-1)?.privateMcp,false,"Stale policy must not re-enable private MCP");
+ const c=policy.refresh();pending[2].resolve(response(enabled));await c;
+ assert.equal(updates.at(-1)?.privateMcp,true);
+ const d=policy.refresh();policy.suspend();
+ assert.equal(updates.at(-1)?.myDesktop,false);
+ assert.equal(pending[3].signal.aborted,true);
+ pending[3].resolve(response(enabled));await d;
+ assert.equal(updates.at(-1)?.privateMcp,false);
+ const e=policy.refresh(true);assert.equal(updates.at(-1)?.desktopVault,false);
+ pending[4].resolve(response(enabled));await e;
+ assert.equal(updates.at(-1)?.privateMcp,true);
+ const error=policy.refresh();pending[5].resolve(response({},503));await error;
+ assert.equal(updates.at(-1)?.privateMcp,false);
+ const late=policy.refresh();policy.dispose();const count=updates.length;
+ pending[6].resolve(response(enabled));await late;
+ assert.equal(updates.length,count);
+ await policy.refresh();assert.equal(pending.length,7);
+ console.log("Desktop feature refresh ordering, suspension, failure and disposal passed");
+}
+testDesktopFeatureLifecycle().catch(error=>{console.error(error);process.exitCode=1;});
