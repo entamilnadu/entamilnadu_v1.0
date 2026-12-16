@@ -1,3 +1,4 @@
+import {tamilLetterInventory,tamilLetterBreakdown,tamilLetterComponents} from "./tamil-letter-analysis";
 export type Utility={id:string;title:string;group:string;hint:string;run:(input:string)=>string};
 const tools:Utility[]=[];
 function add(id:string,title:string,group:string,hint:string,run:Utility["run"]){tools.push({id,title,group,hint,run});}
@@ -51,4 +52,11 @@ add("districts","தமிழ்நாடு 38 மாவட்டங்கள�
 add("uyir","உயிரெழுத்துகள்","தமிழ் / உரை","உள்ளீடு தேவையில்லை",()=> "அ ஆ இ ஈ உ ஊ எ ஏ ஐ ஒ ஓ ஔ");
 add("mei","மெய்யெழுத்துகள்","தமிழ் / உரை","உள்ளீடு தேவையில்லை",()=> "க் ங் ச் ஞ் ட் ண் த் ந் ப் ம் ய் ர் ல் வ் ழ் ள் ற் ன்");
 add("months","தமிழ் மாதங்கள்","தமிழகம்","உள்ளீடு தேவையில்லை",()=> "சித்திரை வைகாசி ஆனி ஆடி ஆவணி புரட்டாசி ஐப்பசி கார்த்திகை மார்கழி தை மாசி பங்குனி");
+const letterHint="தமிழ் உரை / Tamil text";
+add("tamil-letter-breakdown","உயிர் மெய் வகைப்பாடு / Tamil letter breakdown","தமிழ் / உரை",letterHint,input=>{
+ const t=tamilLetterBreakdown(input);
+ return [["உயிர் / Vowels",t.uyir],["மெய் / Pure consonants",t.mei],["உயிர்மெய் / Consonant-vowels",t.uyirmei],["ஆய்தம் / Aytham",t.aytham],["மற்றவை / Other Tamil clusters",t.other]].map(([label,n])=>label+": "+n).join("\n");
+});
+add("tamil-letter-frequency","தமிழ் எழுத்து நிகழ்வெண் / Tamil letter frequency","தமிழ் / உரை",letterHint,input=>tamilLetterInventory(input).map(r=>r.letter+": "+r.count).join("\n"));
+add("tamil-letter-components","உயிர்மெய் பிரிப்பு / Tamil letter components","தமிழ் / உரை",letterHint,input=>tamilLetterComponents(input).map(r=>r.letter+" = "+r.mei+" + "+r.uyir+" ("+r.count+")").join("\n"));
 export const UTILITIES=tools;

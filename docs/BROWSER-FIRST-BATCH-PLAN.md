@@ -478,3 +478,7 @@ Previous c580e7a CI passed. Local test:account-documents, test:desktop-vault, te
 ### 2026-12-16 · Integration batch 1 — encrypted Docs/private MCP revision boundary
 
 W01/W03/W04/W07 integrated: private consent now binds the selected document revision, refuses stale/missing rows before decryption, revokes on a changed selection, requires fresh explicit UI consent and clears grants on vault lock or page suspension. Recovery copies stay outside existing scopes. The protocol revalidates after tool completion. Targeted and cross-workstream local regression scripts and the 576-page production build passed. Extended Chrome regression remains pending CI because the local browser executable was unavailable and downloading it was blocked. No backlog IDs closed, flags/migrations/deployment unchanged.
+
+### 2026-12-16 · W04 Tamil orthographic analysis
+
+W04 B02.10/B04.03: add three bilingual local Instant Tools for Tamil letter classification, frequency and consonant-vowel decomposition using canonical Unicode normalization and grapheme segmentation. Reuse the same deterministic core for public REST/MCP and the local Desktop catalogue; no private document access or network dependencies. Distinguish unrecognized Tamil clusters from the standard categories; no grammar or linguistic accuracy claim. Regression tests added to existing public-tools and Desktop policy suites; local execution unavailable, CI pending. No activation, deployment or migration. Earlier integration commits belong to W01/W03/W04/W05/W07, not a replacement roadmap.

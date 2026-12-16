@@ -6,6 +6,7 @@ import {desktopRegistry,isDesktopToolAppShortcut} from "../app/my-desktop/app-re
 import {numericApps} from "../lib/numeric-tools";
 import {UNIT_GROUPS} from "../lib/unit-converter";
 
+for(const id of ["tamil-letter-breakdown","tamil-letter-frequency","tamil-letter-components"])assert.equal(desktopToolEligible(id),true,id);
 assert.ok(numericApps.length>=50,"numeric tools must remain available");
 for(const app of numericApps)assert.equal(desktopToolEligible(app.id),true,app.id);
 for(const group of UNIT_GROUPS)assert.equal(desktopToolEligible("unit-"+group.id),true,group.id);

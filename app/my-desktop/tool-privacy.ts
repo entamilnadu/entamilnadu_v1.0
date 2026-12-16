@@ -7,7 +7,8 @@ const numericIds=new Set(numericApps.map(app=>app.id));
 const unitIds=new Set(UNIT_GROUPS.map(group=>"unit-"+group.id));
 const ephemeralIds=new Set([
  "calculator","scientific","age","date-difference","discount","bill-split",
- "stopwatch","countdown","world-clock","gst","emi","budget"
+ "stopwatch","countdown","world-clock","gst","emi","budget",
+ "tamil-letter-breakdown","tamil-letter-frequency","tamil-letter-components"
 ]);
 
 /** Fail closed: network, camera, geolocation, games and account-data applications

@@ -1,3 +1,4 @@
+import {tamilLetterBreakdown,tamilLetterInventory,tamilLetterComponents} from "../lib/tamil-letter-analysis";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
@@ -27,6 +28,24 @@ const modernHeaders=(method:string,name?:string)=>({
 const legacyHeaders={"Content-Type":"application/json","Accept":"application/json, text/event-stream","MCP-Protocol-Version":LEGACY_MCP_VERSION};
 const request=(path:string,body:unknown,headers:Record<string,string>,method="POST")=>new Request("https://tools.entamilnadu.test"+path,{method,headers,body:method==="POST"?JSON.stringify(body):undefined});
 async function main(){
+ const letters="அ க் க கி கொ ஃ English ௧";
+ assert.deepEqual(tamilLetterBreakdown(letters),{uyir:1,mei:1,uyirmei:3,aytham:1,other:1});
+ assert.deepEqual(tamilLetterBreakdown(""),{uyir:0,mei:0,uyirmei:0,aytham:0,other:0});
+ assert.deepEqual(tamilLetterInventory("கொ கொ"),[{letter:"கொ",kind:"uyirmei",count:2}]);
+ assert.equal(tamilLetterComponents("க கா கி").length,3);
+ assert.equal(tamilLetterComponents("கி")[0].uyir,"இ");
+ assert.equal(tamilLetterComponents("கி")[0].mei,"க்");
+ assert.equal(tamilLetterComponents("ஃ க் அ").length,0);
+ for(const id of ["tamil-letter-breakdown","tamil-letter-frequency","tamil-letter-components"]){
+  const tool=UTILITIES.find(t=>t.id===id)!;
+  const args={input:letters};
+  const result=runPublicTool("text."+id,args);
+  assert.equal(result.value,tool.run(letters));
+  const rpc=handlePublicMcpMessage(modern(99,"tools/call",{name:"text."+id,arguments:args}),"modern");
+  assert.equal((rpc.body as any).result.structuredContent.value,result.value);
+  assert.throws(()=>runPublicTool("text."+id,{input:"அ".repeat(4096)}),ToolInputError);
+ }
+
  assert.ok(PUBLIC_EXECUTION_TOOLS.length>=numericApps.length+UNIT_GROUPS.length+10);
  const names=new Set(PUBLIC_EXECUTION_TOOLS.map(t=>t.name));
  assert.equal(names.size,PUBLIC_EXECUTION_TOOLS.length);

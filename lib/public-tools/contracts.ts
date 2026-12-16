@@ -8,7 +8,7 @@ import {UTILITIES,textStatistics} from "../local-utilities";
  */
 export const MAX_TOOL_INPUT_BYTES=8192;
 export const MAX_TOOL_OUTPUT_BYTES=16384;
-const textIds=new Set(["statistics","graphemes","words","lines","paragraphs","trim","spaces","reverse","reverse-words","unique-words","sort-words","unique-lines","digits-ta","digits-en","reading","tamil-only","tamil-count","nfc","nfd","url-encode","html-escape"]);
+const textIds=new Set(["tamil-letter-breakdown","tamil-letter-frequency","tamil-letter-components","statistics","graphemes","words","lines","paragraphs","trim","spaces","reverse","reverse-words","unique-words","sort-words","unique-lines","digits-ta","digits-en","reading","tamil-only","tamil-count","nfc","nfd","url-encode","html-escape"]);
 export type JsonSchema={type:"object";properties:Record<string,unknown>;required:string[];additionalProperties:false};
 export type PublicTool={name:string;title:string;description:string;inputSchema:JsonSchema;example:Record<string,unknown>};
 const argsSchema=(properties:Record<string,unknown>,required:string[]):JsonSchema=>({type:"object",properties,required,additionalProperties:false});
