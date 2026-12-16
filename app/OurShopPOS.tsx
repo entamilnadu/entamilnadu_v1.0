@@ -6,6 +6,7 @@ import OurShopRefunds from "./OurShopRefunds";
 import OurShopGstCreditNotes from "./OurShopGstCreditNotes";
 import type {SaveVarianceFollowUp} from "./OurShopVarianceFollowUp";
 import OurShopCashReconciliation,{type SaveCashClose} from "./OurShopCashReconciliation";
+import OurShopInventoryCount from "./OurShopInventoryCount";
 
 function toPaise(s:string):number{
  if(!/^\d{1,12}(\.\d{1,2})?$/.test(s))throw Error("Invalid payment amount");
@@ -32,7 +33,8 @@ export default function OurShopPOS({business,save,saveCashClose,saveVarianceFoll
  const [busy,setBusy]=useState(false);
  const [refundPending,setRefundPending]=useState(false);
  const [creditNotePending,setCreditNotePending]=useState(false);
- useEffect(()=>{onPendingChanges?.(cart.length>0||refundPending||creditNotePending);return()=>onPendingChanges?.(false);},[cart.length,refundPending,creditNotePending,onPendingChanges]);
+ const [inventoryCountPending,setInventoryCountPending]=useState(false);
+ useEffect(()=>{onPendingChanges?.(cart.length>0||refundPending||creditNotePending||inventoryCountPending);return()=>onPendingChanges?.(false);},[cart.length,refundPending,creditNotePending,inventoryCountPending,onPendingChanges]);
  const stock=useMemo(()=>summarize(business).stock,[business]);
  const total=cart.reduce((sum,line)=>{
   const item=business.products.find(p=>p.id===line.productId);
@@ -120,6 +122,7 @@ export default function OurShopPOS({business,save,saveCashClose,saveVarianceFoll
    <button type="button" className="rounded border px-3 py-2" onClick={exportReceipt}>{tr("ரசீதைக் பதிவிறக்கு","Download receipt")}</button>
   </section>}
   <OurShopCashReconciliation business={business} saveCashClose={saveCashClose} saveVarianceFollowUp={saveVarianceFollowUp} language={language}/>
+  <OurShopInventoryCount business={business} save={save} language={language} onPendingChanges={setInventoryCountPending}/>
   <OurShopRefunds business={business} save={save} language={language} onPendingChanges={setRefundPending}/>
   <OurShopGstCreditNotes business={business} save={save} language={language} onPendingChanges={setCreditNotePending}/>
  </section>;

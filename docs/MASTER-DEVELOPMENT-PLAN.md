@@ -483,3 +483,7 @@ The legacy `/mcp` handler has been reduced to a centrally gated, Redis-limited c
 ## 2026-12-16 — W05 date-range follow-up status reporting
 
 Advanced W05 B03.05/B03.12: private POS date-range variance review and confirmed CSV include the latest follow-up status for each saved close. Status uses the newest ISO timestamp; private investigation/review note text remains encrypted and is not exported. Balanced dates remain distinct. POS unit and Chrome real-IndexedDB regressions plus TypeScript passed. Physical cashier-device and cross-profile acceptance remain open. No payment, feature or deployment activation.
+
+## 2026-12-16 — W05 private inventory stocktake
+
+Advanced W05 B03.05–09 with encrypted, append-only physical count snapshots in account POS. Snapshots compare selected physical quantities against the private ledger, preserve historical expected quantities, and flag later ledger drift without changing accounting or stock. Regression tests cover validation, backup encryption, lock/unlock persistence, stale detection and zero ledger mutations. Chrome and Edge browser regressions, TypeScript and the 576-page production build passed. External font fetches logged DNS failures but did not fail the build. Physical-device and cross-profile acceptance remain open; no public stock projection or feature activation.

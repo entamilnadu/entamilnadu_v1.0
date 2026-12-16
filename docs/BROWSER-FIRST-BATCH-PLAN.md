@@ -579,3 +579,7 @@ TypeScript and the local production build passed. The build generated 576 pages.
 ## 2026-12-16 — W05 variance follow-up status in operational reporting
 
 Advanced W05 B03.05/B03.12. Date-range reports now resolve the most recent investigation status per immutable close by timestamp and include only the status enum in the explicitly confirmed CSV. Private notes and vault identifiers remain excluded. Balanced closes are identified separately from unresolved nonzero variances. POS unit tests and the Chrome real-IndexedDB workflow passed, covering timestamp selection, exported status and private-note exclusion. TypeScript passed. Physical-device and cross-profile acceptance remain open. No feature activation or deployment.
+
+## 2026-12-16 — W05 encrypted inventory stocktake
+
+Advanced W05 B03.05–09. Added an offline physical-count workflow inside account POS. It persists append-only per-product expected/count/variance snapshots in the encrypted Shop and marks the saved expectation stale when later ledger activity changes stock. Unsaved counts participate in the Desktop pending-change guard. It does not post adjustments or publish stock. Unit and Chrome/Edge real-IndexedDB regressions, TypeScript, and the production build passed; 576 pages generated. External font fetches logged DNS failures but did not fail the build. Physical cashier-device and cross-profile acceptance remain open.

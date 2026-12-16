@@ -10,7 +10,7 @@ const bundle=await build({stdin:{resolveDir:process.cwd(),loader:"jsx",contents:
  import {createShopKeys,unlockShop} from "./lib/our-shop/crypto";
  import {appendEntry} from "./lib/our-shop/business";
  const root=createRoot(document.body);
- window.mount=owner=>root.render(<OurShop mode="pos" accountId={owner} language="en"/>);
+ window.mount=owner=>root.render(<OurShop mode="pos" accountId={owner} language="en" onPendingChanges={pending=>window.pendingChanges=pending}/>);
  window.seed=async(owner,password)=>{
   const store=accountShopStorage(owner);
   const {key,envelope}=await createShopKeys(password);
@@ -178,8 +178,30 @@ try{
  await variancePanel.getByLabel("To business date",{exact:true}).fill(prior);
  await variancePanel.getByText("Choose valid dates in chronological order.").waitFor();
  assert.equal(await button(variancePanel,"Download variance CSV").count(),0);
+ const stocktakePanel=cashierA.getByText("Physical inventory count",{exact:true});
+ await stocktakePanel.click();
+ const stocktake=stocktakePanel.locator("..");
+ assert.match(await stocktake.getByRole("row").filter({hasText:"Rice"}).textContent(),/Rice\s*4/);
+ await stocktake.getByLabel("Counted quantity Rice").fill("1.5");
+ assert.equal(await button(stocktake,"Save encrypted stocktake").isDisabled(),true);
+ await stocktake.getByLabel("Counted quantity Rice").fill("3");
+ assert.equal(await cashierA.evaluate(()=>window.pendingChanges),true,"Unsubmitted stocktake must block desktop close/navigation");
+ const stocktakeBefore=await inspect();
+ await button(stocktake,"Save encrypted stocktake").click();
+ await stocktake.getByText("Encrypted stocktake saved.",{exact:true}).waitFor();
+ await cashierA.waitForFunction(()=>window.pendingChanges===false);
+ const stocktakeAfter=await inspect();
+ assert.equal(stocktakeAfter.business.inventoryCounts.length,1);
+ assert.deepEqual(stocktakeAfter.business.inventoryCounts[0].lines[0],{productId:"rice",productName:"Rice",expectedQuantity:4,countedQuantity:3,varianceQuantity:-1});
+ assert.deepEqual(stocktakeAfter.business.transactions,stocktakeBefore.business.transactions,"Stocktake does not change the Shop ledger");
+ assert.doesNotMatch(JSON.stringify(stocktakeAfter.snapshot),/Offline POS fixture|Rice/,"Encrypted at-rest snapshot reveals no inventory detail");
+ await button(cashierA,"Lock").click();
+ await unlock(cashierA);
+ await cashierA.getByText("Physical inventory count",{exact:true}).click();
+ await cashierA.getByText("View count details",{exact:true}).click();
+ await cashierA.getByText("Rice: 4 → 3 (-1)",{exact:true}).waitFor();
  assert.doesNotMatch(JSON.stringify(snapshot),/Offline POS fixture|expectedPaise|initial-stock/);
  assert.deepEqual(unexpected,[]);
  assert.deepEqual(errors,[]);
- console.log("Offline POS: real IndexedDB denomination tally, report download, date-range variance, private follow-up, cross-tab sale, stale review, concurrent close deduplication and account isolation passed");
+ console.log("Offline POS: real IndexedDB denomination tally, stocktake, report download, date-range variance, private follow-up, cross-tab sale, stale review, concurrent close deduplication and account isolation passed");
 }finally{await browser.close();}

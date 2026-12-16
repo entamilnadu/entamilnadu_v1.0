@@ -7,11 +7,13 @@ export type Product={id:string;name:string;price:number;cost:number};
 export type CreditNoteDraft={id:string;number:string;date:string;sourceTransactionId:string;originalInvoiceNumber:string;originalInvoiceDate:string;sellerName:string;sellerAddress:string;sellerGstin:string;buyerName:string;buyerAddress:string;buyerGstin?:string;placeOfSupply:string;description:string;hsn:string;unit:string;quantity:number;taxable:number;rateBasisPoints:number;interState:boolean;cgst:number;sgst:number;igst:number;total:number;reason:string;status:"draft"};
 export type Entry={id:string;date:string;kind:"sale"|"purchase"|"expense"|"receipt"|"payment"|"return";amount:number;paid:number;method:"cash"|"upi"|"bank";partyId?:string;productId?:string;quantity?:number;returnOf?:string;note?:string;gst?:EntryGst;invoice?:InvoiceParticulars;invoiceLineIndex?:number};
 export type StorefrontInventoryMapping={storefrontItemId:string;productId:string};
+export type InventoryCountLine={productId:string;productName:string;expectedQuantity:number;countedQuantity:number;varianceQuantity:number};
+export type InventoryCount={id:string;date:string;createdAt:string;lines:InventoryCountLine[]};
 export type TenderMovement={inPaise:number;outPaise:number};
 export type CloseTenderTotals=Record<Entry["method"],TenderMovement>;
 export type CashDenominationCount={denominationPaise:number;quantity:number};
 export type CashClosure={id:string;date:string;createdAt:string;openingPaise:number;cashMovementPaise:number;expectedPaise:number;countedPaise:number;variancePaise:number;cashTransactionCount:number;ledgerTransactionCount:number;tenders?:CloseTenderTotals;cashCount?:CashDenominationCount[]};
-export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[];cashClosures?:CashClosure[];cashVarianceFollowUps?:CashVarianceFollowUp[];storefrontMappings?:StorefrontInventoryMapping[]};
+export type Business={name:string;transactions:Entry[];products:Product[];customers:Party[];creditNoteDrafts?:CreditNoteDraft[];cashClosures?:CashClosure[];cashVarianceFollowUps?:CashVarianceFollowUp[];storefrontMappings?:StorefrontInventoryMapping[];inventoryCounts?:InventoryCount[]};
 const money=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 export function signedPaidMovement(entry:Entry){
  return entry.kind==="sale"||entry.kind==="receipt"?entry.paid:-entry.paid;

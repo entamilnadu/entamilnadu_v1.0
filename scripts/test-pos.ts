@@ -9,6 +9,7 @@ import {accountShopStorage} from "../lib/our-shop/account-storage";
 import {appendEntry,summarize,type Business} from "../lib/our-shop/business";
 import {setStorefrontInventoryMapping,storefrontInventoryStatus,validateStorefrontInventoryMappings} from "../lib/our-shop/storefront-inventory";
 import {reconcileFulfilledStorefrontOrder} from "../lib/our-shop/storefront-reconciliation";
+import {inventoryCountChanges,recordInventoryCount,validateInventoryCounts} from "../lib/our-shop/inventory-reconciliation";
 import {createPosCheckout,posReceiptText,createPosReturn,returnableQuantity,posRefundReceiptText,type PosCheckout} from "../lib/our-shop/pos";
 import {cashVarianceCsv,cashVarianceReportRows,firstVarianceDate,formatCashVariance,reviewCashVariance} from "../lib/our-shop/cash-variance-review";
 import {countCashDenominations} from "../lib/our-shop/cash-denominations";
@@ -279,6 +280,10 @@ async function main(){
  const storedTally=await tallyStore.createShop(keys.envelope,keys.key,talliedBusiness);
  assert.equal((await tallyStore.exportBackup(storedTally).text()).includes("denominationPaise"),false);
  assert.deepEqual(await tallyStore.loadShop(storedTally,keys.key),JSON.parse(JSON.stringify(talliedBusiness)));
+ const countBusiness=recordInventoryCount(talliedBusiness,{id:crypto.randomUUID(),date,createdAt:"2026-12-14T18:33:00.000Z",lines:[{productId:"rice",countedQuantity:summarize(talliedBusiness).stock.rice??0}]});
+ const countStore=accountShopStorage("pos-inventory-count"),storedCount=await countStore.createShop(keys.envelope,keys.key,countBusiness);
+ assert.deepEqual(await countStore.loadShop(storedCount,keys.key),JSON.parse(JSON.stringify(countBusiness)),"Private stocktake persists inside encrypted Shop storage");
+ assert.doesNotMatch(await countStore.exportBackup(storedCount).text(),/inventoryCounts|productName|Rice/,"Stocktake details remain encrypted in the backup");
  const varianceSeed=closedBusiness.cashClosures![0];
  const varianceRows=[
   {...varianceSeed,id:"123e4567-e89b-42d3-a456-426614174101",date:"2026-12-12",countedPaise:34030,variancePaise:30},
@@ -380,3 +385,14 @@ assert.throws(()=>reconcileFulfilledStorefrontOrder(collidingReconcile,fulfilled
 assert.throws(()=>reconcileFulfilledStorefrontOrder(reconcileMapped,{...fulfilledOrder,storefront_order_items:[fulfilledOrder.storefront_order_items[0],{...fulfilledOrder.storefront_order_items[1],id:reconcileProductLine}]},"2026-12-15"),/Duplicate storefront order line ID/);
 assert.throws(()=>reconcileFulfilledStorefrontOrder(reconcileMapped,fulfilledOrder,"2026-02-30"),/posting date/);
 console.log("Storefront reconciliation ID collision and posting-date regressions passed");
+const inventoryCountId="123e4567-e89b-42d3-a456-426614174006";
+const stocktake=recordInventoryCount(reconcileMapped,{id:inventoryCountId,date:"2026-12-16",createdAt:"2026-12-16T12:00:00.000Z",lines:[{productId:"rice",countedQuantity:1}]});
+assert.equal(stocktake.inventoryCounts?.[0].lines[0].expectedQuantity,3);
+assert.equal(stocktake.inventoryCounts?.[0].lines[0].varianceQuantity,-2);
+assert.strictEqual(stocktake.transactions,reconcileMapped.transactions,"Physical stock count does not post ledger entries");
+assert.equal(inventoryCountChanges(stocktake,stocktake.inventoryCounts![0])[0].changed,false);
+const laterStock=appendEntry(stocktake,{id:"stocktake-later-purchase",date:"2026-12-16",kind:"purchase",amount:100,paid:100,method:"cash",productId:"rice",quantity:1});
+assert.equal(inventoryCountChanges(laterStock,stocktake.inventoryCounts![0])[0].changed,true,"Later ledger activity marks the saved expectation stale without rewriting it");
+assert.throws(()=>recordInventoryCount(stocktake,{id:inventoryCountId,date:"2026-12-16",createdAt:"2026-12-16T12:00:00.000Z",lines:[{productId:"rice",countedQuantity:1}]}),/Duplicate or invalid/);
+assert.throws(()=>validateInventoryCounts({...stocktake,inventoryCounts:stocktake.inventoryCounts?.map(row=>({...row,lines:row.lines.map(line=>({...line,varianceQuantity:0}))}))}),/Invalid inventory count line/);
+console.log("Private inventory stocktake snapshot, stale review and append-only ledger regressions passed");
