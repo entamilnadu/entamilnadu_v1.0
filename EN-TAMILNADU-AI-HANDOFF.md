@@ -107,3 +107,7 @@ B02.04 remains partial. CSV exports from the local CSV tools and Excel workbook 
 ### 2026-12-17 · Six local CSV workflow acceptance
 
 Extended W04 browser regressions to exercise six actual CSV workflows: sort, filter, deduplicate, column selection, transpose and merge. Each uploads fixtures and downloads output in Chrome; assertions cover transformations, formula neutralization and Tamil preservation. All six passed alongside existing CSV-to-XLSX and XLSX-to-CSV checks. `npm.cmd run test:csv-browser`, `npm.cmd run test:csv`, and `npm.cmd run typecheck` passed. Previous commit `2ff002c15e95232d7ba3bc3f547817ce474bc545` CI passed (run `49877077562`). This follow-up CI is pending. Broader B02.04 acceptance, including physical devices, QR/barcode, PDF and external spreadsheet applications, remains open.
+
+### 2026-12-17 · JSON spreadsheet export safety
+
+W04 B02.04 advanced: JSON-to-CSV now uses the same formula-safe CSV serializer as the other local spreadsheet exporters. This closes the gap where NUL-prefixed formulas were not neutralized consistently. Chrome coverage verifies formula-like cells after NUL/BOM, Tamil with commas, and offline export. CSV unit tests, the full CSV/XLSX browser suite, standalone TypeScript and the 576-page production build passed; remote font fetches logged DNS failures without failing the build. Parent CI `49879424525` for `ea376ab7` passed. This commit's CI remains pending. Continue with other W04 local tools and external format/device acceptance.

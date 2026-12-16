@@ -6,11 +6,12 @@ import {chromium} from "playwright";
 const bundle=await build({
  stdin:{resolveDir:process.cwd(),loader:"jsx",contents:`
   import {createRoot} from "react-dom/client";
-  import {CsvTool,ExcelTool} from "./app/LocalTools";
+  import {CsvTool,ExcelTool,JsonCsv} from "./app/LocalTools";
   const root=createRoot(document.body);
   window.mountCsv=(id)=>root.render(<CsvTool id={id} language="en"/>);
   window.mountCsvExcel=()=>root.render(<ExcelTool id="csv-excel" language="en"/>);
   window.mountExcelCsv=()=>root.render(<ExcelTool id="excel-csv" language="en"/>);
+  window.mountJsonCsv=()=>root.render(<JsonCsv language="en"/>);
  `},bundle:true,write:false,jsx:"automatic",format:"esm",banner:{js:"globalThis.process ??= {env:{}};"},loader:{".css":"empty"},define:{"process.env.NODE_ENV":'"production"'}
 });
 
@@ -70,6 +71,17 @@ try{
  ]);
  assert.match(merged,/"name","value"\r\n"normal","1"\r\n"தமிழ்","2"/);
 
+ await page.evaluate(()=>mountJsonCsv());
+ const json='[{"label":"தமிழ், உரை","value":"\\u0000=1+1"},{"label":"இரண்டாம்","value":"\\uFEFF@SUM(1,2)"}]';
+ await page.getByLabel("JSON file").setInputFiles({name:"formula-check.json",mimeType:"application/json",buffer:Buffer.from(json,"utf8")});
+ const jsonLink=page.getByRole("link",{name:"Download CSV",exact:true});await jsonLink.waitFor();
+ const jsonReady=page.waitForEvent("download");await jsonLink.click();const jsonDownload=await jsonReady;
+ const jsonParts=[];for await(const chunk of await jsonDownload.createReadStream())jsonParts.push(chunk);
+ const jsonCsv=Buffer.concat(jsonParts).toString("utf8");
+ assert.match(jsonCsv,/"தமிழ், உரை"/);
+ assert.match(jsonCsv,/"'\u0000=1\+1"/);
+ assert.ok(jsonCsv.includes("'\uFEFF@SUM(1,2)"));
+
  await page.evaluate(()=>mountCsvExcel());
  await page.getByLabel("Choose CSV").setInputFiles({name:"formula-check.csv",mimeType:"text/csv",buffer:Buffer.from(source,"utf8")});
  const xlsxReady=page.waitForEvent("download");
@@ -102,5 +114,5 @@ try{
  assert.match(convertedCsv,/"'\t@SUM\(1,2\)"/);
  assert.match(convertedCsv,/"தமிழ், உரை"/);
  assert.deepEqual(requests,[]);
- console.log("Six CSV browser workflows plus XLSX conversion passed formula neutralization, Tamil round trips and offline privacy checks");
+ console.log("Six CSV workflows, JSON-to-CSV, and XLSX conversions passed formula neutralization, Tamil round trips and offline privacy checks");
 }finally{await browser.close();}

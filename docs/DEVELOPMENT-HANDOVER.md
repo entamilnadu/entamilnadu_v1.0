@@ -1066,3 +1066,7 @@ Advanced W04 B02.04 without closing the broader local-tool audit. A shared CSV s
 ### 2026-12-17 — Six local CSV workflows
 
 Expanded the production-component Chrome regression to exercise sorting, filtering, deduplication, column selection, transpose and multi-file merge with downloaded outputs. All six transformations passed, including Tamil and formula neutralization checks. CSV/XLSX conversions remain covered in the same suite. `npm.cmd run test:csv-browser`, `npm.cmd run test:csv`, and standalone `npm.cmd run typecheck` passed. Parent commit `2ff002c15e95232d7ba3bc3f547817ce474bc545` CI run 49877077562 passed. Browser and live application acceptance for remaining B02.04 areas remains open.
+
+## 2026-12-17 — Shared formula-safe JSON-to-CSV export
+
+W04 B02.04: the JSON array converter now calls the shared spreadsheet CSV serializer used by CSV and Excel exports. This standardizes quoting and neutralizes formula-like values preceded by control characters or BOM. Chrome regression verifies NUL/BOM-prefixed formula values, Tamil text containing a comma and no external requests. CSV unit/browser suites and standalone typecheck passed. Production build passed with 576 pages; remote font DNS failures were logged but nonfatal. Parent CI run 49879424525 passed; this commit's CI pending.
