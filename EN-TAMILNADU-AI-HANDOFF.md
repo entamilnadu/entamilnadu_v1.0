@@ -5,9 +5,9 @@ Prepared 16 December 2026. Give this file and the repository URL to the next AI.
 ## Starting point
 
 - Repository https://github.com/1topstarai/entamilnadu
-- Branch main. Last verified SHA 8f208491938aa40a23e5ff050702c99f5312d7fb.
-- GitHub Actions for that SHA completed successfully. [Run 49725776457](https://github.com/1topstarai/entamilnadu/actions/runs/49725776457).
-- Last local build generated 576 pages. The latest batch passed TypeScript, encrypted account document and My Connect regressions, Chrome-to-Chrome and Chrome-to-Edge browser tests. Browser signaling and the print dialog handoff were simulated. DOCX download and re-import used the actual browser.
+- Branch main. Verified baseline before the voice privacy batch is 3abf5619ed8f20561a3183be9d2085e418a696fe. Fetch main for the latest SHA.
+- GitHub Actions for that SHA completed successfully. [Run 49729928299](https://github.com/1topstarai/entamilnadu/actions/runs/49729928299).
+- Last local build generated 576 pages. The latest batch passed TypeScript, encrypted account document and My Connect regressions, Chrome-to-Chrome and Chrome-to-Edge browser tests. Browser signaling, speech APIs and the print dialog handoff were simulated. DOCX download and re-import used the actual browser.
 - Read the most recent entries in docs/DEVELOPMENT-HANDOVER.md and docs/BROWSER-FIRST-BATCH-PLAN.md, then consult docs/MASTER-DEVELOPMENT-PLAN.md for acceptance criteria. Older progress entries describe historical states.
 - The previous overnight automation was deleted at its cutoff. Start work only from the next user's instruction.
 
@@ -16,7 +16,7 @@ Prepared 16 December 2026. Give this file and the repository URL to the next AI.
 - [ ] Check git status, fetch main once and check CI for the starting SHA. Preserve unrelated edits. In the Windows checkout, next-env.d.ts and tsconfig.tsbuildinfo may appear as generated untracked files.
 - [ ] Fix any current CI failure in the same batch. Reuse the existing test harness and relevant project archives.
 - [ ] Try approved production model acceptance only when a reachable execution catalogue, an authorized test session, and an approved model ID and revision are available. The documented entamilnadu.ai execution catalogue returned HTTP 404 on the last two checks. Avoid repeatedly polling it without new environment information.
-- [ ] If live acceptance remains blocked, take the next independent workflow below. A concrete starting batch is W04 browser acceptance for exported Word and PDF documents plus the existing Tamil Docs voice/privacy controls, or W05 private POS reconciliation if the W04 work depends on unavailable devices.
+- [ ] If live acceptance remains blocked, take the next independent workflow below. A concrete starting batch is W04 physical-device acceptance for exported Word and PDF documents and local Tamil speech, or W05 private POS reconciliation if the W04 work depends on unavailable devices.
 
 ## Remaining work by milestone
 
@@ -41,7 +41,7 @@ Prepared 16 December 2026. Give this file and the repository URL to the next AI.
 ### W04 Tamil applications and document workflows
 
 - [ ] B02.10. Verify real print/PDF output and external Word compatibility. The browser tests confirm text-only print handoff with a mock, escaped HTML, selection JSON and actual DOCX re-import. Tamil text, tabs and blank lines survive a DOCX round trip within the 30,000 UTF-16 unit limit.
-- [ ] B02.10. Test Tamil dictation/read-aloud on supported physical devices, keyboard and fonts, and artifact interoperability. Validate privacy and feature controls. Existing editor work includes reviewed TXT/JSON/DOCX import, selective export, encrypted autosave, text review and letter analysis, and offline model input/output.
+- [ ] B02.10. Verify that physical devices actually provide local Tamil recognition and voices. Browser regressions cover the local-only policy for encrypted documents and teardown on lifecycle changes. Continue keyboard, font and artifact interoperability acceptance. Existing editor work includes reviewed TXT/JSON/DOCX import, selective export, encrypted autosave, text review and letter analysis, and offline model input/output.
 - [ ] B02.01–04, B02.11. Reconcile the actual tools inventory with backlog coverage and identify genuinely missing implementations. Keep the same execution core for UI and MCP.
 - [ ] B02.05–09. Verify Calendar/Jathagam/compatibility conventions and source data, then verify Tamil Library editions, licensing and coverage before claiming acceptance. Continue reader, search, audio and citation-aware workflows on verified content.
 

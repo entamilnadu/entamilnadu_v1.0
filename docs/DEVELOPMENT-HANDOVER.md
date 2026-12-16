@@ -958,3 +958,11 @@ W04 B02.10 advanced. The editor stages either the entire draft or a selected exc
 CI for 9c0107c passed. The documented live model execution catalogue again returned HTTP 404, so approved production model acceptance is still blocked. Chrome to Chrome and Chrome to Edge browser suites passed with mocked signaling and print handoff. The regressions exercised selected JSON, escaped HTML, actual DOCX download and re-import, preview invalidation, discard and vault-lock export denial. Account documents, My Connect and TypeScript tests also passed. Physical printer and PDF output were outside the test evidence.
 
 The local production build passed with 576 pages.
+
+### 2026-12-16 · Local speech controls for encrypted Tamil Docs
+
+W04 B02.10 and W01 B01.10 advanced. Encrypted documents require browser-confirmed on-device Tamil recognition and a local Tamil synthesis voice. Missing support shows a bilingual status. Standalone documents retain consent before browser speech services can receive audio or text. Lock, tab hiding, freeze, page exit and feature disable stop pending checks and active speech. Separate React keys prevent duplicated voice controls after switching documents.
+
+CI for 3abf561 passed. GitHub listed no open pull requests targeting main. Local Chrome to Chrome and Chrome to Edge passed with simulated speech APIs, including remote-only rejection, on-device recognition, final transcript delivery, read-aloud cancellation, and denial after vault lock. Desktop Chrome regression and TypeScript passed. Physical Tamil voice and microphone support remain unverified. The root AI handoff was refreshed and generated Next.js and TypeScript files are ignored. No Vercel deployment or feature activation.
+
+Final local production build passed with 576 pages.

@@ -22,7 +22,7 @@ const bundle=await build({
    const identity=await ensurePeerIdentity(owner,key,current);
    window.docs=()=>accountDocumentStorage(owner,key,current).listDocuments();
    window.lockVault=()=>session.lock();
-   window.editor=()=>root.render(<TamilDocs language="en" accountId={owner} dataKey={key} sessionActive={current}/>);
+   window.editor=()=>root.render(<TamilDocs language="en" accountId={owner} dataKey={key} sessionActive={current} subscribeVaultLock={cb=>session.subscribeLock(cb)} dictation readAloud/>);
    root.render(<MyConnectSignalPanel language="en" session={session} owner={owner} epoch={epoch} identity={identity}/>);
    return {publicKey:identity.publicKey,fingerprint:identity.fingerprint};
   };
@@ -282,15 +282,63 @@ try{
  await button(b,"Review document export").click();
  await b.getByLabel("Export format").selectOption("txt");
  await b.evaluate(()=>{
+  const voice={lang:"ta-IN",localService:false,name:"Remote Tamil"};
+  window.speechTest={voice,spoken:[],starts:[],checks:[],aborts:0,cancels:0,available:"downloadable"};
+  Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:class{constructor(value){this.text=value;}}});
+  Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{
+   getVoices:()=>[voice],speak:value=>speechTest.spoken.push({text:value.text,local:value.voice.localService}),
+   cancel:()=>{speechTest.cancels++;}
+  }});
+  Object.defineProperty(window,"SpeechRecognition",{configurable:true,value:class{
+   processLocally=false;
+   static available(options){
+    speechTest.checks.push(options);
+    if(speechTest.available==="pending")return new Promise(resolve=>{speechTest.release=resolve;});
+    return Promise.resolve(speechTest.available);
+   }
+   start(){
+    speechTest.starts.push({lang:this.lang,local:this.processLocally});
+    speechTest.emit=this.onresult;
+   }
+   abort(){speechTest.aborts++;}
+  }});
+ });
+ const voiceControls=b.getByRole("group",{name:"Tamil voice controls"});
+ await button(voiceControls,"Read aloud").click();
+ await b.getByText("On-device Tamil voice is unavailable.").waitFor();
+ await button(voiceControls,"Voice typing").click();
+ await b.getByText("On-device Tamil dictation is unavailable.").waitFor();
+ assert.deepEqual(await b.evaluate(()=>[speechTest.starts.length,speechTest.spoken.length]),[0,0]);
+ await b.evaluate(()=>{speechTest.voice.localService=true;speechTest.available="available";});
+ await button(voiceControls,"Read aloud").click();
+ assert.deepEqual(await b.evaluate(()=>speechTest.spoken),[{text:special,local:true}]);
+ await b.evaluate(()=>document.dispatchEvent(new Event("freeze")));
+ assert.equal(await b.evaluate(()=>speechTest.cancels),1);
+ await button(voiceControls,"Voice typing").click();
+ await b.waitForFunction(()=>speechTest.starts.length===1);
+ assert.deepEqual(await b.evaluate(()=>speechTest.starts[0]),{lang:"ta-IN",local:true});
+ assert.deepEqual(await b.evaluate(()=>speechTest.checks.at(-1)),{langs:["ta-IN"],processLocally:true});
+ await b.evaluate(()=>speechTest.emit({resultIndex:0,results:[{isFinal:false,0:{transcript:"interim"}},{isFinal:true,0:{transcript:"சரி"}}]}));
+ assert.equal(await text.inputValue(),special+" சரி");
+ await b.evaluate(()=>document.dispatchEvent(new Event("freeze")));
+ await b.evaluate(()=>speechTest.emit({resultIndex:0,results:[{isFinal:true,0:{transcript:"late"}}]}));
+ assert.equal(await text.inputValue(),special+" சரி");
+ assert.equal(await b.evaluate(()=>speechTest.aborts),1);
+ await button(b,"Review document export").click();
+ await b.evaluate(()=>{speechTest.available="pending";});
+ await button(voiceControls,"Voice typing").click();
+ await b.waitForFunction(()=>!!speechTest.release);
+ await b.evaluate(()=>{
   window.downloadAttempts=0;
   HTMLAnchorElement.prototype.click=function(){window.downloadAttempts++;};
-  lockVault();
+  lockVault();speechTest.release("available");
  });
+ assert.equal(await b.evaluate(()=>speechTest.starts.length),1);
  // The test mounts the editor directly, so verify the handler also checks the vault.
  await button(b,"Download reviewed copy").click();
  assert.equal(await b.evaluate(()=>downloadAttempts),0);
  assert.deepEqual(errors,[]);
- console.log(other===browser?"Chrome to Chrome":"Chrome to Edge","passed signed signaling, direct Tamil text, encrypted copy, selected transcript, declined and accepted text files, excerpt draft, lock teardown and Tamil Docs DOCX selection, discard, encrypted autosave, JSON copy and reviewed export round trips");
+ console.log(other===browser?"Chrome to Chrome":"Chrome to Edge","passed signed signaling, direct Tamil text, encrypted copy, selected transcript, declined and accepted text files, excerpt draft, lock teardown and Tamil Docs DOCX selection, discard, encrypted autosave, JSON copy reviewed export round trips and local voice privacy");
 }catch(error){
  console.error("Signal types:",posts.map(p=>p.envelope.payload.body.type),errors);
  throw error;

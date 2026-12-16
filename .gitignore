@@ -13,3 +13,7 @@ coverage
 
 /public/wllama/wllama.wasm
 /public/onnx/runtime/
+
+# Next.js and TypeScript generated workspace files
+/next-env.d.ts
+/tsconfig.tsbuildinfo
