@@ -1,7 +1,7 @@
 # EnTamilNadu — development handover
 
 ## Source of truth
-Repository https://github.com/entamilnadu/entamilnadu_v1.0 (fork of https://github.com/1topstarai/entamilnadu), branch main. Current baseline before the B02.04 browser audit: 8947ad5fe475ce497f38710c96ba4b6c4ec0c369. Always fetch current main before development. Earlier batch-05 and batch-19 were squash merged; do not replay their commits.
+Repository https://github.com/entamilnadu/entamilnadu_v1.0 (fork of https://github.com/1topstarai/entamilnadu), branch main. Remote baseline is 8947ad5fe475ce497f38710c96ba4b6c4ec0c369. Local main contains B02.04 commit 68ac7cd plus the next open-data provider batch; Git and the GitHub app both received 403 on writes for CMKIXVI. The worktree is clean after each local commit, but these commits are not on remote main and have no fork CI result. Always check access and fetch current main before development. Earlier batch-05 and batch-19 were squash merged; do not replay their commits.
 
 ## Current state
 - Tamil-first public chat, 540-tool catalogue, Instant Tools, calendar, shop and documents code present; verify actual functionality and counts, not just catalogue entries.
@@ -97,8 +97,8 @@ Unchecked means pending implementation, integration or verification; it does not
 
 ### B05 APIs, MCP, payments and En Tamizhagam
 
-- [ ] B05.01 Central Open API provider layer: allowlists, caching, timeout, quotas, attribution, timestamps, privacy and licenses; migrate weather prototype
-- [ ] B05.02 Evaluate Open-Meteo, Frankfurter, OpenStreetMap and government open data
+- [ ] B05.01 Central Open API provider layer: allowlists, caching, timeout, quotas, attribution, timestamps, privacy and licenses; migrate weather prototype. Advanced: `GET /api/open-data` supplies allowlisted weather, air-quality and currency operations with schema checks, bounded cache/payloads, timeout, provider/retrieval headers, hashed-key durable quotas, and bilingual disclosure. Live Redis/upstream use remains unverified; Open-Meteo's public-free endpoint is non-commercial only pending license review.
+- [x] B05.02 Evaluate Open-Meteo, Frankfurter, OpenStreetMap and government open data. See `docs/OPEN-API-PROVIDER-REVIEW.md`; only the weather and currency operations are integrated. OSM Nominatim and specific government datasets require separate suitability review before integration.
 - [x] B05.03 MCP Streamable HTTP /mcp: discovery, pagination, invocation, schemas, structured output, server flags, quotas and protocol tests
 - [x] B05.04 Portable execution cores or secure adapters for browser tools; explicit file consent, bounded transfers, expiry and isolation; no private data in public MCP
 - [ ] B05.05 UPI Direct and PayU integration; server-side verification, idempotency, FX/INR disclosure and international card/compliance checks
@@ -1147,3 +1147,9 @@ Completed B02.02 after auditing all 251 Instant Tools. The exact running-pace du
 ## 2026-12-18 — B02.04 local tools functionality and privacy audit
 
 Added `test:local-tools-browser` to CI. Chrome now verifies PDF metadata read/edit/download, image metadata and grayscale conversion/download, Tic Tac Toe and Falling Blocks, and weather, air-quality and currency workflows. Local PDF/image/game workflows assert no outbound requests; declared provider requests alone are stubbed, with unexpected requests rejected. Together with the existing numeric, CSV/XLSX and QR/barcode suites this completes the ten-domain B02.04 audit. `npm.cmd run test:local-tools-browser`, `test:environment-tools-browser`, `test:csv`, `test:csv-browser`, `test:code-tools-browser`, `test:public-tools`, `test:tool-inventory` and `typecheck` passed. B02.11 remains open. New-fork CI is pending after push. No deployment or feature activation.
+
+## 2026-12-18 — W05 Open API provider gateway and provider review
+
+Moved browser weather, air-quality and currency requests through `GET /api/open-data`. The server accepts a finite operation catalogue only, validates exact query keys and provider response shapes, bounds city/coordinate input and upstream bytes, rounds coordinates for cache reuse, blocks redirects, enforces a five-second upstream timeout, caches responses, and returns provider/retrieval/cache headers. Durable Upstash quota is required; the caller address is HMAC-SHA-256 keyed with the Redis token before quota storage, and the UI discloses provider data transfer in Tamil and English. Local Chrome browser tests assert the browser calls only the gateway. `test:open-api`, `test:local-tools-browser`, standalone TypeScript and production build (576 pages) passed; two external font DNS failures were nonfatal. Live Redis/upstream acceptance is not claimed.
+
+Completed B05.02 evaluation of Open-Meteo, Frankfurter, OSM Nominatim and India OGD in `docs/OPEN-API-PROVIDER-REVIEW.md`. Open-Meteo's free API is non-commercial; paid customer endpoints require a commercial plan. Frankfurter rates are daily references with per-source terms and no SLA. Public Nominatim is limited to at most one request/second for the whole app, bans autocomplete and requires identifiable client attribution; it is not integrated. Government Open Data License-India supports eligible dataset reuse, but API, freshness and terms require a per-dataset check. B05.01 advances but stays open pending live Redis/upstream and license eligibility. This local batch's CI is unrun because the GitHub credential for the new fork returns 403; current fork `main` is still `8947ad5`. The local branch has two unpushed commits, and local backlog count is 27/68 complete / 41 open. No deployment or feature activation.

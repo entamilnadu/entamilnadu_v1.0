@@ -12,26 +12,19 @@ const bundle=await build({stdin:{resolveDir:process.cwd(),loader:"jsx",contents:
  `},bundle:true,write:false,jsx:"automatic",format:"esm",banner:{js:"globalThis.process ??= {env:{}};"},loader:{".css":"empty"},define:{"process.env.NODE_ENV":'"production"'} });
 const browser=await chromium.launch({channel:process.env.CSV_EDGE==="1"?"msedge":"chrome"});
 try{
- const context=await browser.newContext(),page=await context.newPage(),serviceRequests=[];
+ const context=await browser.newContext(),page=await context.newPage(),serviceRequests=[],openApiRequests=[];
  page.setDefaultTimeout(15000);
  await context.route("**/*",async route=>{
   const url=new URL(route.request().url());
-  if(url.href==="https://local-tools.test/")return route.fulfill({contentType:"text/html",body:"<!doctype html><meta charset='utf-8'><body></body>"});
-  if(url.hostname==="geocoding-api.open-meteo.com"){
-   serviceRequests.push(url.href);
-   return route.fulfill({contentType:"application/json",body:JSON.stringify({results:[{id:1,name:"Chennai",admin1:"Tamil Nadu",country:"India",latitude:13.08,longitude:80.27}]})});
-  }
-  if(url.hostname==="api.open-meteo.com"){
-   serviceRequests.push(url.href);
-   return route.fulfill({contentType:"application/json",body:JSON.stringify({current:{temperature_2m:31,relative_humidity_2m:70,wind_speed_10m:8,time:"2026-12-18T12:00"},daily:{time:["2026-12-18","2026-12-19"],temperature_2m_min:[24,25],temperature_2m_max:[31,32],precipitation_probability_max:[10,20]}})});
-  }
-  if(url.hostname==="air-quality-api.open-meteo.com"){
-   serviceRequests.push(url.href);
-   return route.fulfill({contentType:"application/json",body:JSON.stringify({current:{us_aqi:42,pm2_5:12.3,pm10:20.1,time:"2026-12-18T12:00"}})});
-  }
-  if(url.hostname==="api.frankfurter.dev"){
-   serviceRequests.push(url.href);
-   return route.fulfill({contentType:"application/json",body:JSON.stringify({date:"2026-12-17",base:"USD",rates:{INR:83}})});
+  if(url.origin==="https://local-tools.test"&&url.pathname==="/")return route.fulfill({contentType:"text/html",body:"<!doctype html><meta charset='utf-8'><body></body>"});
+  if(url.origin==="https://local-tools.test"&&url.pathname==="/api/open-data"){
+   openApiRequests.push(url.searchParams);
+   const resource=url.searchParams.get("resource");
+   const body=resource==="geocode"?{results:[{id:1,name:"Chennai",admin1:"Tamil Nadu",country:"India",latitude:13.08,longitude:80.27}]}
+    :resource==="forecast"?{current:{temperature_2m:31,relative_humidity_2m:70,wind_speed_10m:8,time:"2026-12-18T12:00"},daily:{time:["2026-12-18","2026-12-19"],temperature_2m_min:[24,25],temperature_2m_max:[31,32],precipitation_probability_max:[10,20]}}
+    :resource==="air-quality"?{current:{us_aqi:42,pm2_5:12.3,pm10:20.1,time:"2026-12-18T12:00"}}
+    :{date:"2026-12-17",base:"USD",rates:{INR:83}};
+   return route.fulfill({contentType:"application/json",body:JSON.stringify(body)});
   }
   serviceRequests.push("unexpected:"+url.href);
   return route.abort();
@@ -109,10 +102,8 @@ try{
  await page.getByLabel("Amount",{exact:true}).fill("10");
  await page.getByRole("button",{name:"Convert",exact:true}).click();
  await page.getByText(/₹830/).waitFor();
- assert.ok(serviceRequests.some(url=>url.startsWith("https://geocoding-api.open-meteo.com/")));
- assert.ok(serviceRequests.some(url=>url.startsWith("https://api.open-meteo.com/")));
- assert.ok(serviceRequests.some(url=>url.startsWith("https://air-quality-api.open-meteo.com/")));
- assert.ok(serviceRequests.some(url=>url.startsWith("https://api.frankfurter.dev/")));
- assert.equal(serviceRequests.filter(url=>url.startsWith("unexpected:")).length,0,"Only declared weather and exchange providers receive requests");
- console.log("Local tools browser acceptance passed: PDF, image, games, weather, air quality and currency; file/image/game tools made no network requests; external APIs were stubbed");
+ assert.deepEqual(openApiRequests.map(params=>params.get("resource")).sort(),["air-quality","forecast","geocode","geocode","rates"]);
+ assert.ok(openApiRequests.every(params=>params.get("provider")===(params.get("resource")==="rates"?"frankfurter":"open-meteo")));
+ assert.equal(serviceRequests.length,0,"Browser calls only the EnTamilNadu open-data gateway; local tools make no provider requests directly");
+ console.log("Local tools browser acceptance passed: PDF, image, games, weather, air quality and currency; provider requests use only the declared local gateway");
 }finally{await browser.close();}
