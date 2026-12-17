@@ -7,8 +7,8 @@ import {buildToolInventory,instantToolImplementation,publicToolStableId} from ".
 const mcpNames=new Set(PUBLIC_EXECUTION_TOOLS.map(tool=>tool.name));
 const inventory=buildToolInventory({ai:TOOL_CATALOG,instant:desktopToolCatalogue,mcpNames});
 assert.equal(TOOL_CATALOG.length,540);
-assert.equal(desktopToolCatalogue.length,217);
-assert.equal(inventory.length,757);
+assert.equal(desktopToolCatalogue.length,219);
+assert.equal(inventory.length,759);
 assert.equal(new Set(inventory.map(entry=>`${entry.kind}:${entry.id}`)).size,inventory.length);
 assert.ok(inventory.filter(entry=>entry.kind==="ai-prompt").every(entry=>
  entry.implementation==="prompt-template"&&entry.tested==="catalogue-schema"&&!entry.mcpReady&&entry.deployment==="not-verified"));
@@ -20,17 +20,19 @@ for(const tool of PUBLIC_EXECUTION_TOOLS){
 }
 for(const entry of inventory.filter(item=>item.mcpReady))assert.equal(entry.tested,"contract-tested");
 assert.equal(inventory.filter(entry=>entry.kind==="instant"&&
- (entry.implementation==="dedicated-ui"||entry.implementation==="local-function")).length,217,
+ (entry.implementation==="dedicated-ui"||entry.implementation==="local-function")).length,219,
  "Every Instant Tool must have a concrete local component or function path");
 assert.ok(inventory.some(entry=>entry.kind==="instant"&&entry.id==="unit-length"&&entry.mcpReady));
 assert.ok(inventory.some(entry=>entry.kind==="instant"&&entry.id==="tamil-letter-frequency"&&entry.mcpReady));
 assert.equal(inventory.filter(entry=>entry.kind==="instant"&&entry.tested==="browser-tested").length,13);
-assert.equal(PUBLIC_EXECUTION_TOOLS.length,143);
+assert.equal(PUBLIC_EXECUTION_TOOLS.length,145);
 assert.ok(desktopToolCatalogue.filter(entry=>entry.group==="வானிலை").length>=15,
  "Weather tools meet their B02.03 category allocation target");
+assert.equal(desktopToolCatalogue.filter(entry=>entry.group==="கணக்குகள்").length,20,
+ "Mathematics tools meet their B02.03 category allocation target");
 assert.equal(new Set(PUBLIC_EXECUTION_TOOLS.map(tool=>tool.name)).size,PUBLIC_EXECUTION_TOOLS.length);
 assert.equal(inventory.filter(entry=>entry.deployment!=="not-verified").length,0,
  "No deployment was performed in this batch");
 assert.equal(instantToolImplementation("calculator"),"dedicated-ui");
 assert.equal(instantToolImplementation("unknown-placeholder",()=>""),"prompt-fallback");
-console.log(`Inventory verified: 540 AI templates, 217 implemented Instant Tools, ${PUBLIC_EXECUTION_TOOLS.length} public execution contracts; weather allocation 16 (target 15); deployment unverified.`);
+console.log(`Inventory verified: 540 AI templates, 219 implemented Instant Tools, ${PUBLIC_EXECUTION_TOOLS.length} public execution contracts; math allocation 20 and weather allocation 16; deployment unverified.`);

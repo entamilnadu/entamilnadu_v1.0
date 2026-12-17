@@ -13,14 +13,14 @@
   "counts": {
     "aiPromptTemplates": 540,
     "aiSchemaValidated": 540,
-    "instant": 217,
-    "instantImplemented": 217,
-    "instantTested": 150,
-    "mcpReady": 143,
+    "instant": 219,
+    "instantImplemented": 219,
+    "instantTested": 152,
+    "mcpReady": 145,
     "publicExecutionOnly": 6,
     "deployed": 0,
     "promptFallbacks": 0,
-    "total": 757
+    "total": 759
   },
   "entries": [
     {
@@ -7154,6 +7154,26 @@
       "deployment": "not-verified"
     },
     {
+      "id": "greatest-common-divisor",
+      "title": "மீப்பெரு பொது வகுத்தி / Greatest common divisor",
+      "category": "கணக்குகள்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "least-common-multiple",
+      "title": "மீச்சிறு பொது மடங்கு / Least common multiple",
+      "category": "கணக்குகள்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
       "id": "currency",
       "title": "நாணய மாற்றம் / Currency conversion",
       "category": "கணக்குகள்",
@@ -8634,6 +8654,24 @@
       "name": "numeric.carbon-savings-estimate",
       "id": "carbon-savings-estimate",
       "title": "கார்பன் குறைப்பு மதிப்பீடு / User-factor carbon estimate",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.greatest-common-divisor",
+      "id": "greatest-common-divisor",
+      "title": "மீப்பெரு பொது வகுத்தி / Greatest common divisor",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.least-common-multiple",
+      "id": "least-common-multiple",
+      "title": "மீச்சிறு பொது மடங்கு / Least common multiple",
       "surface": "also-instant-tool",
       "tested": "contract-tested",
       "mcpReady": true,

@@ -6,7 +6,7 @@ const bundle=await build({stdin:{resolveDir:process.cwd(),loader:"jsx",contents:
  import {createRoot} from "react-dom/client";
  import {NumericApp} from "./app/LocalTools";
  const root=createRoot(document.body);
- window.mountNumeric=(id,language)=>root.render(<NumericApp id={id} language={language}/>);
+ window.mountNumeric=(id,language)=>root.render(<NumericApp key={id} id={id} language={language}/>);
  `},bundle:true,write:false,jsx:"automatic",format:"esm",banner:{js:"globalThis.process ??= {env:{}};"},loader:{".css":"empty"},define:{"process.env.NODE_ENV":'"production"'}});
 const browser=await chromium.launch({channel:process.env.CSV_EDGE==="1"?"msedge":"chrome"});
 try{
@@ -29,6 +29,14 @@ try{
  await page.getByLabel("Rainfall (mm)").fill("1");
  await page.getByLabel("Roof area (m²)").fill("1");
  assert.match(await page.locator("output").innerText(),/Enter valid values/);
+ await page.evaluate(()=>mountNumeric("greatest-common-divisor","ta"));
+ await page.getByLabel("முதல் நேர்ம முழு எண்").fill("84");
+ await page.getByLabel("இரண்டாம் நேர்ம முழு எண்").fill("30");
+ assert.match(await page.locator("output").innerText(),/6 integer/);
+ await page.evaluate(()=>mountNumeric("least-common-multiple","en"));
+ await page.getByLabel("First positive integer").fill("84");
+ await page.getByLabel("Second positive integer").fill("30");
+ assert.match(await page.locator("output").innerText(),/420 integer/);
  assert.deepEqual(requests,[]);
- console.log("Environmental Instant Tools UI passed Tamil/English workflows, calculator validation and offline privacy checks");
+ console.log("Numeric Instant Tools UI passed Tamil/English environmental and integer-math workflows, validation and offline privacy checks");
 }finally{await browser.close();}

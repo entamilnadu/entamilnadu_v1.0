@@ -71,6 +71,11 @@ async function main(){
  assert.equal(runPublicTool("numeric.roof-harvest-volume",{values:[10,10,0]}).value,"0");
  assert.equal(runPublicTool("numeric.storm-runoff-volume",{values:[10,1,0]}).value,"0");
  assert.equal(runPublicTool("numeric.battery-runtime",{values:[1,12,1,0]}).value,"0");
+ assert.equal(runPublicTool("numeric.greatest-common-divisor",{values:[84,30]}).value,"6");
+ assert.equal(runPublicTool("numeric.least-common-multiple",{values:[84,30]}).value,"420");
+ assert.throws(()=>runPublicTool("numeric.greatest-common-divisor",{values:[0,30]}),ToolInputError);
+ assert.throws(()=>runPublicTool("numeric.least-common-multiple",{values:[3.5,7]}),ToolInputError);
+ assert.throws(()=>runPublicTool("numeric.least-common-multiple",{values:[10000001,1]}),ToolInputError);
  assert.equal(runPublicTool("unit.length",{value:"1",from:"km",to:"m"}).value,"1000");
  assert.equal(runPublicTool("text.words",{input:"தமிழ் மொழி வளம்"}).value,"3");
  assert.equal(runPublicTool("text.graphemes",{input:"அம்மா"}).kind,"text");
