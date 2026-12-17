@@ -37,6 +37,14 @@ try{
  await page.getByLabel("First positive integer").fill("84");
  await page.getByLabel("Second positive integer").fill("30");
  assert.match(await page.locator("output").innerText(),/420 integer/);
+ await page.evaluate(()=>mountNumeric("science-density","ta"));
+ await page.getByLabel("நிறை (கிலோ)").fill("2");
+ await page.getByLabel("கனஅளவு (மீ³)").fill("0.001");
+ assert.match(await page.locator("output").innerText(),/2,000 kg\/m³/);
+ await page.evaluate(()=>mountNumeric("science-molarity","en"));
+ await page.getByLabel("Solute amount (mol)").fill("0.5");
+ await page.getByLabel("Solution volume (L)").fill("2");
+ assert.match(await page.locator("output").innerText(),/0\.25 mol\/L/);
  assert.deepEqual(requests,[]);
- console.log("Numeric Instant Tools UI passed Tamil/English environmental and integer-math workflows, validation and offline privacy checks");
+ console.log("Numeric Instant Tools UI passed Tamil/English environmental, math and science workflows, validation and offline privacy checks");
 }finally{await browser.close();}

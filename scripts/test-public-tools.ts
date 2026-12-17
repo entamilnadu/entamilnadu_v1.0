@@ -76,6 +76,20 @@ async function main(){
  assert.throws(()=>runPublicTool("numeric.greatest-common-divisor",{values:[0,30]}),ToolInputError);
  assert.throws(()=>runPublicTool("numeric.least-common-multiple",{values:[3.5,7]}),ToolInputError);
  assert.throws(()=>runPublicTool("numeric.least-common-multiple",{values:[10000001,1]}),ToolInputError);
+ const scienceCases:[string,number[],number][]=[
+  ["science-density",[2,0.001],2000],["science-molarity",[0.5,2],0.25],
+  ["science-ohms-voltage",[2,10],20],["science-kinetic-energy",[2,3],9],
+  ["science-force",[5,9.8],49],["science-work",[10,3],30],["science-pressure",[500,0.25],2000],
+  ["science-wave-frequency",[340,0.5],680],["science-heat-energy",[2,4186,10],83720],
+  ["science-pendulum-period",[1,9.80665],2*Math.PI*Math.sqrt(1/9.80665)]
+ ];
+ for(const [id,values,expected] of scienceCases){
+  assert.ok(Math.abs(Number(runPublicTool("numeric."+id,{values}).value)-expected)<1e-10,id);
+  assert.ok(Math.abs(executeNumericTool(id,values).value-expected)<1e-10,id);
+ }
+ assert.throws(()=>runPublicTool("numeric.science-density",{values:[2,0]}),ToolInputError);
+ assert.throws(()=>runPublicTool("numeric.science-wave-frequency",{values:[340,0]}),ToolInputError);
+ assert.throws(()=>runPublicTool("numeric.science-pendulum-period",{values:[1,0]}),ToolInputError);
  assert.equal(runPublicTool("unit.length",{value:"1",from:"km",to:"m"}).value,"1000");
  assert.equal(runPublicTool("text.words",{input:"தமிழ் மொழி வளம்"}).value,"3");
  assert.equal(runPublicTool("text.graphemes",{input:"அம்மா"}).kind,"text");

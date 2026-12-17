@@ -13,14 +13,14 @@
   "counts": {
     "aiPromptTemplates": 540,
     "aiSchemaValidated": 540,
-    "instant": 219,
-    "instantImplemented": 219,
-    "instantTested": 152,
-    "mcpReady": 145,
+    "instant": 229,
+    "instantImplemented": 229,
+    "instantTested": 162,
+    "mcpReady": 155,
     "publicExecutionOnly": 6,
     "deployed": 0,
     "promptFallbacks": 0,
-    "total": 759
+    "total": 769
   },
   "entries": [
     {
@@ -7174,6 +7174,106 @@
       "deployment": "not-verified"
     },
     {
+      "id": "science-density",
+      "title": "அடர்த்தி / Density",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-molarity",
+      "title": "மோலார் செறிவு / Molarity",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-ohms-voltage",
+      "title": "மின்னழுத்தம் / Ohm's law voltage",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-kinetic-energy",
+      "title": "இயக்க ஆற்றல் / Kinetic energy",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-force",
+      "title": "விசை / Force",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-work",
+      "title": "வேலை / Mechanical work",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-pressure",
+      "title": "அழுத்தம் / Pressure",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-wave-frequency",
+      "title": "அலை அதிர்வெண் / Wave frequency",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-heat-energy",
+      "title": "வெப்ப ஆற்றல் / Heat energy",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-pendulum-period",
+      "title": "ஊசல் காலம் / Simple pendulum period",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
       "id": "currency",
       "title": "நாணய மாற்றம் / Currency conversion",
       "category": "கணக்குகள்",
@@ -8672,6 +8772,96 @@
       "name": "numeric.least-common-multiple",
       "id": "least-common-multiple",
       "title": "மீச்சிறு பொது மடங்கு / Least common multiple",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-density",
+      "id": "science-density",
+      "title": "அடர்த்தி / Density",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-molarity",
+      "id": "science-molarity",
+      "title": "மோலார் செறிவு / Molarity",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-ohms-voltage",
+      "id": "science-ohms-voltage",
+      "title": "மின்னழுத்தம் / Ohm's law voltage",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-kinetic-energy",
+      "id": "science-kinetic-energy",
+      "title": "இயக்க ஆற்றல் / Kinetic energy",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-force",
+      "id": "science-force",
+      "title": "விசை / Force",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-work",
+      "id": "science-work",
+      "title": "வேலை / Mechanical work",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-pressure",
+      "id": "science-pressure",
+      "title": "அழுத்தம் / Pressure",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-wave-frequency",
+      "id": "science-wave-frequency",
+      "title": "அலை அதிர்வெண் / Wave frequency",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-heat-energy",
+      "id": "science-heat-energy",
+      "title": "வெப்ப ஆற்றல் / Heat energy",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-pendulum-period",
+      "id": "science-pendulum-period",
+      "title": "ஊசல் காலம் / Simple pendulum period",
       "surface": "also-instant-tool",
       "tested": "contract-tested",
       "mcpReady": true,

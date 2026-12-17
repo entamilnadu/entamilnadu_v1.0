@@ -49,7 +49,7 @@ Unchecked means pending implementation, integration or verification; it does not
 
 ### B02 Tools and content
 
-- [x] B02.01 Inventory all 540 AI templates and current Instant Tools/public execution contracts in docs/TOOL-INVENTORY.json; track implementation, tests, MCP readiness and deployment separately (latest: 219 Instant Tools, 145 contracts)
+- [x] B02.01 Inventory all 540 AI templates and current Instant Tools/public execution contracts in docs/TOOL-INVENTORY.json; track implementation, tests, MCP readiness and deployment separately (latest: 229 Instant Tools, 155 contracts)
 - [ ] B02.02 Reuse My Tools Hub and OpenWidgets; remove duplicates/placeholders; dedicated accessible icons
 - [ ] B02.03 Fill 200-tool target: math 20, finance 20, land/construction 20, everyday 20, weather 15, agriculture 15, education 20, documents 15, media 15, Tamil 10, travel 10, health 10, business 10
 - [ ] B02.04 Audit numeric, CSV, Excel, QR/barcode, PDF, image, games, weather, currency and air-quality functionality and privacy
@@ -1107,3 +1107,9 @@ The public-tool regression checks all 10 calculations and invalid percentage/zer
 Added greatest-common-divisor and least-common-multiple calculators to the shared numeric tool engine. Both are stateless, bilingual, and available through the Instant Tools UI and existing public REST/MCP schemas. Input validation requires positive safe integers and caps operands at 10,000,000 so LCM results remain exactly representable. Contract tests cover correct values and invalid zero, fractional and oversized inputs; Chrome UI coverage verifies Tamil and English flows with no external requests. Inventory now records 219 implemented Instant Tools, 145 public execution contracts, 16 weather/environment tools and 20 math tools (math target met). Overall W01–W07 checklist: 68 numbered IDs, 23 complete and 45 open; 45 counts checklist IDs and includes blocked/live-acceptance work, not estimated effort.
 
 `npm.cmd run test:public-tools`, `npm.cmd run test:environment-tools-browser`, `npm.cmd run test:tool-inventory`, `npm.cmd run typecheck` and `npm.cmd run build` passed; build generated 576 pages. Remote asset DNS failures were logged but nonfatal. Parent main CI run 49984019850 passed; new-commit CI is tracked after push. No feature activation or Vercel deployment.
+
+## 2026-12-17 — W02/W04 education and science calculators
+
+Added 10 stateless bilingual physics/chemistry calculators—density, molarity, voltage, kinetic energy, force, work, pressure, wave frequency, heat energy and pendulum period—to the shared numeric tool engine and public REST/MCP contracts. Category coverage moved from 6 to 16 education/science tools; its 20-tool B02.03 target remains four short. No backlog ID is closed by this partial allocation. The full numbered W01–W07 list remains 68 IDs, 23 complete and 45 open (including real-world and approval-gated work).
+
+`npm.cmd run test:public-tools`, `npm.cmd run test:environment-tools-browser` (Chrome Tamil/English with no outbound requests), `npm.cmd run generate:tool-inventory`, `npm.cmd run test:tool-inventory`, and `npm.cmd run typecheck` passed. The production build passed and generated 576 pages; remote asset DNS failures were nonfatal. Parent CI run 49991357010 passed; this commit's CI is pending. No feature activation or Vercel deployment.
