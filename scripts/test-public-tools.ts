@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {PUBLIC_EXECUTION_TOOLS,listPublicTools,runPublicTool,ToolInputError} from "../lib/public-tools/contracts";
 import {handlePublicMcpMessage,MCP_VERSION,LEGACY_MCP_VERSION} from "../lib/public-tools/mcp";
 import {handlePublicToolHttp} from "../lib/public-tools/http";
-import {numericApps} from "../lib/numeric-tools";
+import {numericApps,executeNumericTool} from "../lib/numeric-tools";
 import {UNIT_GROUPS} from "../lib/unit-converter";
 import {UTILITIES} from "../lib/local-utilities";
 
@@ -52,6 +52,25 @@ async function main(){
  for(const name of ["numeric.percentage-change","unit.land","text.words","text.graphemes"])assert.ok(names.has(name));
  for(const name of ["weather","remote.exec","pdf-merge","our-shop","tamil-docs","chat","game-snake"])assert.equal(names.has(name),false);
  assert.equal(runPublicTool("numeric.percentage-change",{values:[100,150]}).value,"50");
+ const environmentalCases:[string,number[],number][]=[
+  ["roof-harvest-volume",[100,80,75],6000],["storm-runoff-volume",[50,2,40],400],
+  ["irrigation-water-volume",[1,20,80],250],["solar-pv-yield",[5,5,80,30],600],
+  ["solar-panel-count",[5,400,5,80],4],["battery-runtime",[100,12,200,80],4.8],
+  ["cooling-degree-days",[30,18,10],120],["evaporation-loss",[5,100,10],5000],
+  ["water-heating-energy",[100,30,90],3.875925925925926],
+  ["energy-cost-estimate",[120,8,50],1010],["carbon-savings-estimate",[600,0.7],420]
+ ];
+ for(const [id,values,expected] of environmentalCases){
+  assert.ok(Math.abs(Number(runPublicTool("numeric."+id,{values}).value)-expected)<1e-10,id);
+  assert.ok(Math.abs(executeNumericTool(id,values).value-expected)<1e-10,id);
+  assert.ok(names.has("numeric."+id),`${id} is discoverable`);
+ }
+ assert.throws(()=>runPublicTool("numeric.roof-harvest-volume",{values:[1,1,101]}),ToolInputError);
+ assert.throws(()=>runPublicTool("numeric.irrigation-water-volume",{values:[1,1,0]}),ToolInputError);
+ assert.throws(()=>runPublicTool("numeric.battery-runtime",{values:[1,12,0,80]}),ToolInputError);
+ assert.equal(runPublicTool("numeric.roof-harvest-volume",{values:[10,10,0]}).value,"0");
+ assert.equal(runPublicTool("numeric.storm-runoff-volume",{values:[10,1,0]}).value,"0");
+ assert.equal(runPublicTool("numeric.battery-runtime",{values:[1,12,1,0]}).value,"0");
  assert.equal(runPublicTool("unit.length",{value:"1",from:"km",to:"m"}).value,"1000");
  assert.equal(runPublicTool("text.words",{input:"தமிழ் மொழி வளம்"}).value,"3");
  assert.equal(runPublicTool("text.graphemes",{input:"அம்மா"}).kind,"text");

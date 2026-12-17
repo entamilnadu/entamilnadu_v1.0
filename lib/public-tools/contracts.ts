@@ -13,12 +13,15 @@ export type JsonSchema={type:"object";properties:Record<string,unknown>;required
 export type PublicTool={name:string;title:string;description:string;inputSchema:JsonSchema;example:Record<string,unknown>};
 const argsSchema=(properties:Record<string,unknown>,required:string[]):JsonSchema=>({type:"object",properties,required,additionalProperties:false});
 export const PUBLIC_EXECUTION_TOOLS:readonly PublicTool[]=[
- ...numericApps.map(tool=>({
+ ...numericApps.map(tool=>{
+  const labelsTa=(tool as typeof tool&{labelsTa?:string[]}).labelsTa;
+  const labels=tool.labels.map((label,i)=>labelsTa?.[i]?`${label} / ${labelsTa[i]}`:label);
+  return {
   name:"numeric."+tool.id,title:tool.title,
-  description:tool.title+" — "+tool.labels.join(", "),
-  inputSchema:argsSchema({values:{type:"array",items:{type:"number"},minItems:tool.labels.length,maxItems:tool.labels.length,description:tool.labels.join(", ")}},["values"]),
+  description:tool.title+" — "+labels.join(", "),
+  inputSchema:argsSchema({values:{type:"array",items:{type:"number"},minItems:tool.labels.length,maxItems:tool.labels.length,description:labels.join(", ")}},["values"]),
   example:{values:tool.labels.map(()=>1)}
- })),
+ }}),
  ...UNIT_GROUPS.map(group=>({
   name:"unit."+group.id,title:group.title,description:"தமிழ் அளவு மாற்றி / Unit conversion",
   inputSchema:argsSchema({value:{type:"string",description:"Non-negative finite number"},from:{type:"string",enum:group.units.map(unit=>unit[0])},to:{type:"string",enum:group.units.map(unit=>unit[0])}},["value","from","to"]),
@@ -56,7 +59,8 @@ export function runPublicTool(name:unknown,argumentsValue:unknown):PublicToolRes
   const o=keys(argumentsValue,["values"]);
   const values=o.values;
   if(!Array.isArray(values)||values.length>4||!values.every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=1e12))throw new ToolInputError("Invalid numeric values");
-  const result=executeNumericTool(name.slice(8),values);
+  let result:{value:number;unit:string};
+  try{result=executeNumericTool(name.slice(8),values);}catch{throw new ToolInputError("Invalid numeric input or result");}
   if(!Number.isFinite(result.value))throw new ToolInputError("Numeric result out of range");
   output={kind:"number",value:String(result.value),unit:result.unit};
  }else if(name.startsWith("unit.")){

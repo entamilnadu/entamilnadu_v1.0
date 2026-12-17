@@ -13,14 +13,14 @@
   "counts": {
     "aiPromptTemplates": 540,
     "aiSchemaValidated": 540,
-    "instant": 207,
-    "instantImplemented": 207,
-    "instantTested": 140,
-    "mcpReady": 133,
+    "instant": 217,
+    "instantImplemented": 217,
+    "instantTested": 150,
+    "mcpReady": 143,
     "publicExecutionOnly": 6,
     "deployed": 0,
     "promptFallbacks": 0,
-    "total": 747
+    "total": 757
   },
   "entries": [
     {
@@ -6806,7 +6806,7 @@
     {
       "id": "battery-runtime",
       "title": "மின்கல இயக்க நேரம் / Battery runtime",
-      "category": "அன்றாடம்",
+      "category": "வானிலை",
       "kind": "instant",
       "implementation": "dedicated-ui",
       "tested": "contract-tested",
@@ -7054,6 +7054,106 @@
       "deployment": "not-verified"
     },
     {
+      "id": "roof-harvest-volume",
+      "title": "மழைநீர் கூரை சேகரிப்பு / Roof rainwater yield",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "storm-runoff-volume",
+      "title": "மழைநீர் ஓட்டம் / Storm runoff volume",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "irrigation-water-volume",
+      "title": "பாசன நீர் அளவு / Irrigation water volume",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "solar-pv-yield",
+      "title": "சூரிய மின்சார உற்பத்தி / Solar PV energy estimate",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "solar-panel-count",
+      "title": "சூரிய தகடு எண்ணிக்கை / Solar panel count",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "cooling-degree-days",
+      "title": "குளிரூட்டல் தேவை நாட்கள் / Cooling degree-days",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "evaporation-loss",
+      "title": "ஆவியாதல் நீர் இழப்பு / Evaporation water loss",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "water-heating-energy",
+      "title": "நீர் சூடாக்கும் மின்சாரம் / Water heating energy",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "energy-cost-estimate",
+      "title": "மின்சாரச் செலவு மதிப்பீடு / Electricity cost estimate",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "carbon-savings-estimate",
+      "title": "கார்பன் குறைப்பு மதிப்பீடு / User-factor carbon estimate",
+      "category": "வானிலை",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
       "id": "currency",
       "title": "நாணய மாற்றம் / Currency conversion",
       "category": "கணக்குகள்",
@@ -7066,7 +7166,7 @@
     {
       "id": "air-quality",
       "title": "காற்றுத் தரம் / Air quality",
-      "category": "அன்றாடம்",
+      "category": "வானிலை",
       "kind": "instant",
       "implementation": "dedicated-ui",
       "tested": "not-verified",
@@ -7146,7 +7246,7 @@
     {
       "id": "weather",
       "title": "வானிலை / Weather",
-      "category": "அன்றாடம்",
+      "category": "வானிலை",
       "kind": "instant",
       "implementation": "dedicated-ui",
       "tested": "not-verified",
@@ -8444,6 +8544,96 @@
       "name": "numeric.speed",
       "id": "speed",
       "title": "வேகம் / Average speed",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.roof-harvest-volume",
+      "id": "roof-harvest-volume",
+      "title": "மழைநீர் கூரை சேகரிப்பு / Roof rainwater yield",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.storm-runoff-volume",
+      "id": "storm-runoff-volume",
+      "title": "மழைநீர் ஓட்டம் / Storm runoff volume",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.irrigation-water-volume",
+      "id": "irrigation-water-volume",
+      "title": "பாசன நீர் அளவு / Irrigation water volume",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.solar-pv-yield",
+      "id": "solar-pv-yield",
+      "title": "சூரிய மின்சார உற்பத்தி / Solar PV energy estimate",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.solar-panel-count",
+      "id": "solar-panel-count",
+      "title": "சூரிய தகடு எண்ணிக்கை / Solar panel count",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.cooling-degree-days",
+      "id": "cooling-degree-days",
+      "title": "குளிரூட்டல் தேவை நாட்கள் / Cooling degree-days",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.evaporation-loss",
+      "id": "evaporation-loss",
+      "title": "ஆவியாதல் நீர் இழப்பு / Evaporation water loss",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.water-heating-energy",
+      "id": "water-heating-energy",
+      "title": "நீர் சூடாக்கும் மின்சாரம் / Water heating energy",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.energy-cost-estimate",
+      "id": "energy-cost-estimate",
+      "title": "மின்சாரச் செலவு மதிப்பீடு / Electricity cost estimate",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.carbon-savings-estimate",
+      "id": "carbon-savings-estimate",
+      "title": "கார்பன் குறைப்பு மதிப்பீடு / User-factor carbon estimate",
       "surface": "also-instant-tool",
       "tested": "contract-tested",
       "mcpReady": true,
