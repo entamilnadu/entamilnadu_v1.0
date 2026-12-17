@@ -29,7 +29,9 @@ try{
  const source='name,value\r\nnormal,1\r\n"=1+1",2\r\n"\t@SUM(1,2)",3\r\n"+CMD!A0",4\r\n"தமிழ், உரை",5\r\n';
  async function exportCsvTool(id,files,configure=async()=>{}){
   await page.evaluate(id=>mountCsv(id),id);
-  await page.getByLabel("Choose CSV file").setInputFiles(files);
+  const fileInput=page.getByLabel("Choose CSV file");
+  await page.waitForFunction(expectMultiple=>document.querySelector('input[type="file"]')?.multiple===expectMultiple,id==="csv-merge");
+  await fileInput.setInputFiles(files);
   await page.getByText(/^\d+ data rows · \d+ columns$/).waitFor();
   await configure();
   await page.getByRole("button",{name:"Create CSV",exact:true}).click();

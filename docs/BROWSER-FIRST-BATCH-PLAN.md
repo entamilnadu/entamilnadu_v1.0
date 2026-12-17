@@ -603,3 +603,6 @@ The local JSON-to-CSV app now uses the common CSV serializer. Chrome browser reg
 ## 2026-12-17 — Ten QR/barcode cases
 
 Chrome browser coverage passed ten cases for QR/barcode generation, PNG downloads, format validation, scanner QR/barcode format selection, no-result and unsupported browser handling. Scanner test injects a fake `BarcodeDetector` and local generated image, so actual camera/device decoding remains unverified. No external requests occurred. Chrome passed; the local Edge binary crashed before Playwright launch, so Edge coverage is pending. TypeScript and the 576-page production build passed; remote-font DNS warnings were nonfatal.
+## 2026-12-17 — CSV browser merge timing fix
+
+CI exposed a race in the test harness while switching to the merge component state. The fixture now waits for `input.multiple` to match the merge mode before uploading multiple files. Both CSV and QR/barcode browser suites and standalone TypeScript passed locally. Follow-up CI pending.
