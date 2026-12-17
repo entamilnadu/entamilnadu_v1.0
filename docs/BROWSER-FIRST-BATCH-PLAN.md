@@ -599,3 +599,7 @@ Extended Chrome acceptance of W04 B02.04 to the six production CSV workflows for
 ## 2026-12-17 — Shared formula-safe JSON-to-CSV export
 
 The local JSON-to-CSV app now uses the common CSV serializer. Chrome browser regression passed on actual downloads containing Tamil, commas, NUL/BOM-prefixed formula-looking values, and confirmed no external network requests. Existing six CSV transformations and two XLSX directions passed in the same run; unit tests and standalone typecheck passed. Build passed (576 pages); external font DNS messages were nonfatal.
+
+## 2026-12-17 — Ten QR/barcode cases
+
+Chrome browser coverage passed ten cases for QR/barcode generation, PNG downloads, format validation, scanner QR/barcode format selection, no-result and unsupported browser handling. Scanner test injects a fake `BarcodeDetector` and local generated image, so actual camera/device decoding remains unverified. No external requests occurred. Chrome passed; the local Edge binary crashed before Playwright launch, so Edge coverage is pending. TypeScript and the 576-page production build passed; remote-font DNS warnings were nonfatal.
