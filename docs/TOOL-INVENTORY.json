@@ -13,14 +13,14 @@
   "counts": {
     "aiPromptTemplates": 540,
     "aiSchemaValidated": 540,
-    "instant": 229,
-    "instantImplemented": 229,
-    "instantTested": 162,
-    "mcpReady": 155,
+    "instant": 237,
+    "instantImplemented": 237,
+    "instantTested": 170,
+    "mcpReady": 163,
     "publicExecutionOnly": 6,
     "deployed": 0,
     "promptFallbacks": 0,
-    "total": 769
+    "total": 777
   },
   "entries": [
     {
@@ -7274,6 +7274,86 @@
       "deployment": "not-verified"
     },
     {
+      "id": "science-electrical-power",
+      "title": "மின் திறன் / Electrical power",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-resistance",
+      "title": "மின்தடை / Electrical resistance",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-spring-energy",
+      "title": "மீள்திறன் ஆற்றல் / Spring potential energy",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "science-hydrostatic-pressure",
+      "title": "நீர்நிலை அழுத்தம் / Hydrostatic pressure",
+      "category": "கல்வி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "loan-to-value",
+      "title": "கடன்-சொத்து விகிதம் / Loan-to-value ratio",
+      "category": "நிதி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "debt-to-income",
+      "title": "கடன்-வருமான விகிதம் / Debt-to-income ratio",
+      "category": "நிதி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "savings-rate",
+      "title": "சேமிப்பு விகிதம் / Savings rate",
+      "category": "நிதி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "compound-annual-growth",
+      "title": "கூட்டு ஆண்டு வளர்ச்சி விகிதம் / Compound annual growth rate",
+      "category": "நிதி",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
       "id": "currency",
       "title": "நாணய மாற்றம் / Currency conversion",
       "category": "கணக்குகள்",
@@ -8862,6 +8942,78 @@
       "name": "numeric.science-pendulum-period",
       "id": "science-pendulum-period",
       "title": "ஊசல் காலம் / Simple pendulum period",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-electrical-power",
+      "id": "science-electrical-power",
+      "title": "மின் திறன் / Electrical power",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-resistance",
+      "id": "science-resistance",
+      "title": "மின்தடை / Electrical resistance",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-spring-energy",
+      "id": "science-spring-energy",
+      "title": "மீள்திறன் ஆற்றல் / Spring potential energy",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.science-hydrostatic-pressure",
+      "id": "science-hydrostatic-pressure",
+      "title": "நீர்நிலை அழுத்தம் / Hydrostatic pressure",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.loan-to-value",
+      "id": "loan-to-value",
+      "title": "கடன்-சொத்து விகிதம் / Loan-to-value ratio",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.debt-to-income",
+      "id": "debt-to-income",
+      "title": "கடன்-வருமான விகிதம் / Debt-to-income ratio",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.savings-rate",
+      "id": "savings-rate",
+      "title": "சேமிப்பு விகிதம் / Savings rate",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.compound-annual-growth",
+      "id": "compound-annual-growth",
+      "title": "கூட்டு ஆண்டு வளர்ச்சி விகிதம் / Compound annual growth rate",
       "surface": "also-instant-tool",
       "tested": "contract-tested",
       "mcpReady": true,

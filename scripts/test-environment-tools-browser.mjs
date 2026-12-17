@@ -45,6 +45,14 @@ try{
  await page.getByLabel("Solute amount (mol)").fill("0.5");
  await page.getByLabel("Solution volume (L)").fill("2");
  assert.match(await page.locator("output").innerText(),/0\.25 mol\/L/);
+ await page.evaluate(()=>mountNumeric("science-resistance","ta"));
+ await page.getByLabel("மின்னழுத்தம் (V)").fill("12");
+ await page.getByLabel("மின்னோட்டம் (A)").fill("2");
+ assert.match(await page.locator("output").innerText(),/6 Ω/);
+ await page.evaluate(()=>mountNumeric("loan-to-value","en"));
+ await page.getByLabel("Loan amount (₹)").fill("800000");
+ await page.getByLabel("Property value (₹)").fill("1000000");
+ assert.match(await page.locator("output").innerText(),/80 %/);
  assert.deepEqual(requests,[]);
- console.log("Numeric Instant Tools UI passed Tamil/English environmental, math and science workflows, validation and offline privacy checks");
+ console.log("Numeric Instant Tools UI passed Tamil/English environmental, math, science and finance workflows, validation and offline privacy checks");
 }finally{await browser.close();}

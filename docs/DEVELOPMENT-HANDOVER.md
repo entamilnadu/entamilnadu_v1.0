@@ -49,7 +49,7 @@ Unchecked means pending implementation, integration or verification; it does not
 
 ### B02 Tools and content
 
-- [x] B02.01 Inventory all 540 AI templates and current Instant Tools/public execution contracts in docs/TOOL-INVENTORY.json; track implementation, tests, MCP readiness and deployment separately (latest: 229 Instant Tools, 155 contracts)
+- [x] B02.01 Inventory all 540 AI templates and current Instant Tools/public execution contracts in docs/TOOL-INVENTORY.json; track implementation, tests, MCP readiness and deployment separately (latest: 237 Instant Tools, 163 contracts)
 - [ ] B02.02 Reuse My Tools Hub and OpenWidgets; remove duplicates/placeholders; dedicated accessible icons
 - [ ] B02.03 Fill 200-tool target: math 20, finance 20, land/construction 20, everyday 20, weather 15, agriculture 15, education 20, documents 15, media 15, Tamil 10, travel 10, health 10, business 10
 - [ ] B02.04 Audit numeric, CSV, Excel, QR/barcode, PDF, image, games, weather, currency and air-quality functionality and privacy
@@ -1113,3 +1113,9 @@ Added greatest-common-divisor and least-common-multiple calculators to the share
 Added 10 stateless bilingual physics/chemistry calculators—density, molarity, voltage, kinetic energy, force, work, pressure, wave frequency, heat energy and pendulum period—to the shared numeric tool engine and public REST/MCP contracts. Category coverage moved from 6 to 16 education/science tools; its 20-tool B02.03 target remains four short. No backlog ID is closed by this partial allocation. The full numbered W01–W07 list remains 68 IDs, 23 complete and 45 open (including real-world and approval-gated work).
 
 `npm.cmd run test:public-tools`, `npm.cmd run test:environment-tools-browser` (Chrome Tamil/English with no outbound requests), `npm.cmd run generate:tool-inventory`, `npm.cmd run test:tool-inventory`, and `npm.cmd run typecheck` passed. The production build passed and generated 576 pages; remote asset DNS failures were nonfatal. Parent CI run 49991357010 passed; this commit's CI is pending. No feature activation or Vercel deployment.
+
+## 2026-12-17 — W02/W04 science and finance category targets
+
+Added electrical power, electrical resistance, spring energy, and hydrostatic pressure estimators, completing the 20-tool education/science category. Added loan-to-value, debt-to-income, savings-rate and compound annual growth calculators, completing finance at 20. All eight are deterministic bilingual calculators using the shared Instant Tools, REST and MCP numeric execution contracts. Denominator and invalid-result cases fail closed. No B02 ID is closed because everyday (17/20), land/construction (19/20), health (0/10), and broader duplicate/privacy audits remain unfinished. The full checklist stays 68 IDs: 23 complete and 45 open.
+
+`npm.cmd run test:public-tools`, the Chrome Tamil/English calculator UI regression (no outbound requests), inventory generation/check (777 entries: 540 AI, 237 Instant Tools, 163 contracts), standalone TypeScript and production build passed; build generated 576 pages. DNS errors fetching remote assets were nonfatal. Parent CI run 50030542211 passed. New-commit CI is pending. No feature activation or Vercel deployment.

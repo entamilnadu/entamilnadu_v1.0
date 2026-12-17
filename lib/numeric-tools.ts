@@ -5,6 +5,8 @@ import {mathApps} from "./math-tools";
 (numericApps as unknown as typeof mathApps).push(...mathApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
 import {educationApps} from "./education-tools";
 (numericApps as unknown as typeof educationApps).push(...educationApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
+import {financeApps} from "./finance-tools";
+(numericApps as unknown as typeof financeApps).push(...financeApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
 export function executeNumericTool(id:string,values:unknown):{value:number;unit:string}{
  const tool=numericApps.find(t=>t.id===id);
  if(!tool)throw Error("Unknown tool");

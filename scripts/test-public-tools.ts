@@ -90,6 +90,19 @@ async function main(){
  assert.throws(()=>runPublicTool("numeric.science-density",{values:[2,0]}),ToolInputError);
  assert.throws(()=>runPublicTool("numeric.science-wave-frequency",{values:[340,0]}),ToolInputError);
  assert.throws(()=>runPublicTool("numeric.science-pendulum-period",{values:[1,0]}),ToolInputError);
+ const appliedCases:[string,number[],number][]=[
+  ["science-electrical-power",[230,5],1150],["science-resistance",[12,2],6],
+  ["science-spring-energy",[200,0.1],1],["science-hydrostatic-pressure",[1000,9.80665,10],98066.5],
+  ["loan-to-value",[800000,1000000],80],["debt-to-income",[25000,100000],25],
+  ["savings-rate",[15000,75000],20],["compound-annual-growth",[10000,13310,3],10]
+ ];
+ for(const [id,values,expected] of appliedCases){
+  assert.ok(Math.abs(Number(runPublicTool("numeric."+id,{values}).value)-expected)<1e-10,id);
+  assert.ok(Math.abs(executeNumericTool(id,values).value-expected)<1e-10,id);
+ }
+ for(const [id,values] of [["science-resistance",[12,0]],["science-hydrostatic-pressure",[1000,9.8,-1]],["loan-to-value",[1,0]],["debt-to-income",[1,0]],["savings-rate",[1,0]],["compound-annual-growth",[1,2,0]] ] as [string,number[]][]){
+  assert.throws(()=>runPublicTool("numeric."+id,{values}),ToolInputError,id);
+ }
  assert.equal(runPublicTool("unit.length",{value:"1",from:"km",to:"m"}).value,"1000");
  assert.equal(runPublicTool("text.words",{input:"தமிழ் மொழி வளம்"}).value,"3");
  assert.equal(runPublicTool("text.graphemes",{input:"அம்மா"}).kind,"text");
