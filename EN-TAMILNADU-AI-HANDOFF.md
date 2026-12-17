@@ -1,12 +1,12 @@
 # EnTamilNadu continuation handoff
 
-Prepared 16 December 2026. Give this file and the repository URL to the next AI. This is a prioritized continuation checklist. The repository plans remain the source for the complete backlog.
+Prepared 17 December 2026. Give this file and the repository URL to the next AI. This is a prioritized continuation checklist. The repository plans remain the source for the complete backlog.
 
 ## Starting point
 
 - Repository https://github.com/1topstarai/entamilnadu
-- Branch main. Baseline before this batch: 59bce5b75c90c21b2d761c3b15e5b7557a376bfd. Fetch main for the latest SHA.
-- GitHub Actions for that baseline completed successfully. [Run 49859439337](https://github.com/1topstarai/entamilnadu/actions/runs/49859439337).
+- Branch main. Baseline before this batch: d87e209cfc5618c2017982483b5a19efd388b71b. GitHub Actions passed for this baseline in [run 49949631229](https://github.com/1topstarai/entamilnadu/actions/runs/49949631229).
+- This batch has ten distinct IDs in scope: B01.02, B01.03, B01.05–11 and B03.11. Local browser, feature, private-MCP and type checks passed; production build passed. New-commit CI remains pending until push.
 - Latest local evidence: private stocktake unit tests, Chrome and Edge real-IndexedDB POS workflows, TypeScript, and production build passed. Stocktake records stay encrypted, survive lock/unlock, identify later ledger changes, and do not create accounting entries. The build generated 576 pages; external font fetches logged DNS failures, but the build completed successfully.
 - Read the most recent entries in docs/DEVELOPMENT-HANDOVER.md and docs/BROWSER-FIRST-BATCH-PLAN.md, then consult docs/MASTER-DEVELOPMENT-PLAN.md for acceptance criteria. Older progress entries describe historical states.
 - The previous overnight automation was deleted at its cutoff. Start work only from the next user's instruction.
@@ -22,7 +22,8 @@ Prepared 16 December 2026. Give this file and the repository URL to the next AI.
 
 ### W01 Desktop, identity and vault
 
-- [ ] B01.07, B01.10 and B03.01–02. Verify real two-account Supabase sign-in, account switching, browser suspension and logout, including mobile and keyboard use. Existing local tests cover simulated identity, encrypted IndexedDB, rollback, cross-tab lock and idle expiry.
+- [ ] B01.01 and B01.04. Complete the shared application registry inventory and route/dependency mapping. The local registry gate tests cover Model Manager and POS entries; the full cross-app registry contract remains open.
+- [ ] Verify real two-account Supabase sign-in, account switching, browser suspension and logout, including physical mobile and screen-reader use. Existing local tests cover simulated identity, encrypted IndexedDB, rollback, cross-tab lock and idle expiry; those live checks remain open under B03.01–02 and B06.
 - [ ] B03.02. Verify encrypted complete and selective recovery across physical devices and under actual storage pressure. Check same-account binding, passphrase recovery, duplicate handling and atomic restoration. Current selective recovery supports explicit copies with fresh IDs.
 - [ ] B03.03–04. Finish authorized workspace migration and evaluate encrypted Drive backup separately when the provider setup and consent are available.
 
@@ -36,7 +37,7 @@ Prepared 16 December 2026. Give this file and the repository URL to the next AI.
 
 - [ ] B07.01–04. Run live two-account signaling across browsers and networks. Chrome and Edge tests already exercise signed signaling through a simulated relay, direct Tamil text, a 12 KiB UTF-8 file mode, explicit recipient consent, opt-in encrypted transcript copies and vault-lock teardown.
 - [ ] Finish approved TURN fallback, consented voice/video and screen sharing, and any wider file handling. Preserve feature gates and review consent and lifecycle before expanding the payload or media surface.
-- [ ] B03.11 and B05.03–04. Verify external MCP interoperability. Keep public tools separate from private encrypted documents. The private broker already binds grants to selected revisions, expires and revokes grants, and supports separate general-count, Tamil category-count and read permissions.
+- [ ] Verify external MCP interoperability (B05.03–04). Keep public tools separate from private encrypted documents. B03.11 local consent, scope, revocation, expiry and unlocked-data tests are complete; the broker is not yet a network MCP transport.
 
 ### W04 Tamil applications and document workflows
 

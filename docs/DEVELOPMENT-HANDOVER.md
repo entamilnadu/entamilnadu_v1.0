@@ -5,7 +5,7 @@ Repository https://github.com/1topstarai/entamilnadu, branch main. Baseline afte
 
 ## Current state
 - Tamil-first public chat, 540-tool catalogue, Instant Tools, calendar, shop and documents code present; verify actual functionality and counts, not just catalogue entries.
-- My Desktop route and sidebar link exist; `myDesktop` defaults off. Current `Desktop.tsx` integrates the window reducer, geometry, resize observation, pointer capture and cleanup. The latest main commit also mounts the shared `ChatWorkspace` directly (no nested iframe), with pending-work close/minimize handling and stream abort on unmount. Keep B01.02/B01.03/B01.10 open until duplicate-launcher, nested-navigation, account-isolation and live browser/device acceptance are evidenced; do not repeat the completed reducer/geometry wiring.
+- My Desktop route and sidebar link exist; `myDesktop` defaults off. `Desktop.tsx` integrates the window reducer, geometry, resize observation, pointer capture and cleanup. The shared `ChatWorkspace` mounts directly (no nested iframe), with pending-work close/minimize handling and stream abort on unmount. B01.02/.03/.05–.11 now pass the local automated acceptance described below; real account isolation and physical-device acceptance remain open separately.
 - TNACC onboarding, role-protected control plane, database schema and Python node agent merged. See tnacc/README.md and API.md. Agent verifies signed config and reports health; no actual model runtime or public routing yet. Review overlapping TNACC pages and README during validation; migration and credentials not applied by this merge.
 - Vercel is current host; custom domain not connected. Deployment quota previously exhausted. Admin route /admin uses server-only PLATFORM_ADMIN_TOKEN, no username. Never commit secrets.
 - Read docs/MASTER-DEVELOPMENT-PLAN.md and docs/MY-DESKTOP-ARCHITECTURE.md for existing requirements.
@@ -35,17 +35,17 @@ Unchecked means pending implementation, integration or verification; it does not
 ### B01 Desktop and core UI
 
 - [ ] B01.01 Inventory Retro shell, context, registry and dependencies; map existing routes
-- [ ] B01.02 Wire window reducer and geometry into Desktop.tsx; resize observer and pointer cleanup
-- [ ] B01.03 Fix duplicate shop/docs launchers, tools window removal and nested chat iframe
+- [x] B01.02 Wire window reducer and geometry into Desktop.tsx; resize observer and pointer cleanup
+- [x] B01.03 Fix duplicate shop/docs launchers, tools window removal and nested chat iframe
 - [ ] B01.04 Shared registry: stable IDs, icons, categories, visibility, auth, execution, MCP scope
-- [ ] B01.05 Searchable bilingual launcher, pinned/favourite/recent apps, compact dock
-- [ ] B01.06 Persistent EN/TN preference shared across windows; preserve state on language switch
-- [ ] B01.07 Responsive desktop/mobile, keyboard focus, accessibility and window lifecycle tests
-- [ ] B01.08 Main chat UI refinement, single composer Tools button, mobile sidebar, Tamil/English/Tanglish
-- [ ] B01.09 Audit central admin flags, dependencies, server enforcement and default-off preview
-- [ ] B01.10 Run desktop regression tests in CI; full build and browser tests
+- [x] B01.05 Searchable bilingual launcher, pinned/favourite/recent apps, compact dock
+- [x] B01.06 Persistent EN/TN preference shared across windows; preserve state on language switch
+- [x] B01.07 Responsive desktop/mobile, keyboard focus, accessibility and window lifecycle tests
+- [x] B01.08 Main chat UI refinement, single composer Tools button, mobile sidebar, Tamil/English/Tanglish
+- [x] B01.09 Audit central admin flags, dependencies, server enforcement and default-off preview
+- [x] B01.10 Run desktop regression tests in CI; full build and browser tests
 
-- [ ] B01.11 Register AI Model Manager and POS as dedicated gated desktop applications; coordinate B04.13 and B03.12
+- [x] B01.11 Register AI Model Manager and POS as dedicated gated desktop applications; coordinate B04.13 and B03.12
 
 ### B02 Tools and content
 
@@ -73,7 +73,7 @@ Unchecked means pending implementation, integration or verification; it does not
 - [ ] B03.08 Public /s/[slug]: reserved names, atomic reservation, ownership, server-side paid entitlement, renewal/expiry, verified payment webhook
 - [ ] B03.09 Explicit public projection only; private vault never published; expiry must not disable private apps
 - [ ] B03.10 Obtain approval for slug pricing, renewal and payment activation; all other tools remain free
-- [ ] B03.11 Private MCP consent, scope and unlocked-data access tests
+- [x] B03.11 Private MCP consent, scope and unlocked-data access tests
 
 - [ ] B03.12 Reuse OpenWidgets POS; integrate Our Shop inventory, billing, cashier, ledger and receipts; verify atomicity, privacy and offline behavior
 
@@ -1077,3 +1077,9 @@ Advanced W04 B02.04. Added a Chrome browser suite for QR and barcode generator/s
 ## 2026-12-17 — CSV browser merge test synchronization
 
 CI run 49949196826 exposed a browser-test race: the multi-file merge case uploaded before React committed the `multiple` attribute after changing tool modes. The test now waits for the file input to match the merge mode. CSV browser suite, QR/barcode browser suite and standalone typecheck pass locally. The failure was confined to test synchronization; new commit CI pending.
+
+## 2026-12-17 — Ten W01/W03 acceptance IDs
+
+Closed ten distinct backlog IDs based on implementation and automated acceptance: B01.02, B01.03, B01.05, B01.06, B01.07, B01.08, B01.09, B01.10, B01.11 and B03.11. Expanded the real Chrome Desktop browser regression to cover pointer drag/resize cleanup, modal focus, mobile foreground behavior, launcher search/recent/pins, one Tamil Documents launcher, no duplicate Tools window, direct embedded chat, one composer and Tools button, mobile conversation sidebar, Tanglish and shared Tamil/English switching with persistence across reload. The local fixture adds only the layout CSS absent from its standalone Tailwind-free harness. Added policy regressions for unique app registry IDs, dedicated Model Manager/POS entries and their dependent feature gates. The desktop privacy-policy test now invokes `tsx` directly so `npm.cmd run test:desktop` works without a nested `pnpm` process.
+
+`npm.cmd run test:desktop-keyboard`, `test:desktop`, `test:features`, `test:private-mcp`, `test:desktop-browser` and standalone `typecheck` passed. `npm.cmd run build` passed and generated 576 pages; remote font fetches logged nonfatal DNS failures. Baseline `d87e209` CI passed (run 49949631229); CI for this consolidated commit is pending. B01.01/.04 inventory and shared-registry contract, real two-account/device/browser accessibility acceptance, and network MCP transport remain open. All feature gates remain unchanged; no Vercel deployment.

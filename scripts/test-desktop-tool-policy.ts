@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {desktopToolEligible} from "../app/my-desktop/tool-privacy";
 import {desktopRegistry,isDesktopToolAppShortcut} from "../app/my-desktop/app-registry";
+import {resolveFeatureFlags} from "../lib/feature-flags";
 import {numericApps} from "../lib/numeric-tools";
 import {UNIT_GROUPS} from "../lib/unit-converter";
 
@@ -20,6 +21,20 @@ assert.equal(desktopRegistry.filter(app=>app.id==="shop").length,1);
 assert.equal(desktopRegistry.filter(app=>app.id==="docs").length,1);
 assert.equal(desktopRegistry.filter(app=>app.id==="profile").length,1);
 assert.equal(desktopRegistry.filter(app=>app.id==="artifacts").length,1);
+assert.equal(new Set(desktopRegistry.map(app=>app.id)).size,desktopRegistry.length,"Desktop registry IDs must be unique");
+const modelManagerApp=desktopRegistry.find(app=>app.id==="model-manager");
+const posApp=desktopRegistry.find(app=>app.id==="pos");
+assert.ok(modelManagerApp&&posApp,"AI Model Manager and POS must have dedicated registry entries");
+assert.equal(modelManagerApp.enabled(resolveFeatureFlags({modelManager:true,myDesktop:true,login:true})),true);
+assert.equal(posApp.enabled(resolveFeatureFlags({pos:true,myDesktop:true,login:true,instantApps:true,ourShop:true})),true);
+for(const omitted of [{modelManager:true,login:true},{modelManager:true,myDesktop:true}])
+ assert.equal(modelManagerApp.enabled(resolveFeatureFlags(omitted)),false,"Model Manager requires login and Desktop gates");
+for(const omitted of [
+ {pos:true,myDesktop:true,instantApps:true,ourShop:true},
+ {pos:true,login:true,instantApps:true,ourShop:true},
+ {pos:true,login:true,myDesktop:true,instantApps:false,ourShop:true},
+ {pos:true,login:true,myDesktop:true,instantApps:true}
+])assert.equal(posApp.enabled(resolveFeatureFlags(omitted)),false,"POS requires every identity, Desktop, Instant Tools and Shop gate");
 const desktop=readFileSync(join(process.cwd(),"app/my-desktop/Desktop.tsx"),"utf8");
 const registry=readFileSync(join(process.cwd(),"app/my-desktop/app-registry.ts"),"utf8");
 const local=readFileSync(join(process.cwd(),"app/LocalTools.tsx"),"utf8");

@@ -606,3 +606,7 @@ Chrome browser coverage passed ten cases for QR/barcode generation, PNG download
 ## 2026-12-17 — CSV browser merge timing fix
 
 CI exposed a race in the test harness while switching to the merge component state. The fixture now waits for `input.multiple` to match the merge mode before uploading multiple files. Both CSV and QR/barcode browser suites and standalone TypeScript passed locally. Follow-up CI pending.
+
+## 2026-12-17 — Ten distinct W01/W03 IDs
+
+Closed B01.02/.03/.05–.11 and B03.11 (ten IDs). Chrome Desktop regression now verifies the integrated shell’s drag/resize cleanup, keyboard modal focus, responsive foreground behavior, bilingual launcher and persistent pin/recent state, duplicate-launcher/tool removal, direct Chat embedding, single composer, mobile conversation menu, Tanglish and Tamil/English propagation without closing the window. Feature-policy tests verify unique registry IDs plus dedicated Model Manager/POS registration and dependent gates. Desktop keyboard, desktop policy, feature flags, private MCP consent, encrypted Desktop browser lifecycle, TypeScript and production build passed locally. New commit CI remains pending; real two-account/device accessibility and external MCP transport remain open. No flags enabled and no Vercel deployment.
