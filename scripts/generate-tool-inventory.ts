@@ -11,6 +11,7 @@ const entries=buildToolInventory({ai:TOOL_CATALOG,instant:desktopToolCatalogue,
 const instantIds=new Set(desktopToolCatalogue.map(tool=>tool.id));
 const publicExecution=PUBLIC_EXECUTION_TOOLS.map(tool=>({
  name:tool.name,id:publicToolStableId(tool.name),title:tool.title,
+ titleTa:tool.titleTa,titleEn:tool.titleEn,descriptionTa:tool.descriptionTa,descriptionEn:tool.descriptionEn,privacy:tool.privacy,
  surface:instantIds.has(publicToolStableId(tool.name)??"")?"also-instant-tool":"public-execution-only",
  tested:"contract-tested",mcpReady:true,deployment:"not-verified"
 }));
@@ -21,6 +22,8 @@ const report={version:1,definitions:{
  "catalogue-schema":"Required AI catalogue fields and category/slug integrity are validated",
  "contract-tested":"Public deterministic execution and MCP contract suite covers this stable ID",
  "browser-tested":"A production UI browser workflow covers this stable ID",
+ "privacy-contract":"Execution mode, retention, provider egress, vault access and user notice are declared",
+ "bilingual-schema":"Tool and input field descriptions have Tamil and English forms",
  "not-verified":"No evidence recorded for this property; do not infer readiness",
  deployment:"No production deployment was initiated in this batch"
 },counts:{

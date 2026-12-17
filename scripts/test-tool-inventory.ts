@@ -24,6 +24,16 @@ for(const tool of PUBLIC_EXECUTION_TOOLS){
  if(entry){assert.equal(entry.mcpReady,true);assert.equal(entry.tested,"contract-tested");}
 }
 for(const entry of inventory.filter(item=>item.mcpReady))assert.equal(entry.tested,"contract-tested");
+for(const entry of inventory){
+ assert.ok(entry.privacy&&typeof entry.privacy==="object",`${entry.id} has a privacy declaration`);
+ if(entry.kind==="ai-prompt")assert.equal(entry.privacy.policy,"ai-engine-mode-policy");
+ if(entry.kind==="instant"&&entry.mcpReady){
+  assert.equal(entry.privacy.publicExecution,true);
+  assert.equal(entry.privacy.storage,"No tool-input persistence");
+  assert.equal(entry.privacy.privateWorkspaceAccess,false);
+ }
+ if(entry.kind==="instant"&&["weather","air-quality","currency"].includes(entry.id))assert.ok(Array.isArray(entry.privacy.thirdPartyProviders));
+}
 assert.equal(inventory.filter(entry=>entry.kind==="instant"&&
  (entry.implementation==="dedicated-ui"||entry.implementation==="local-function")).length,251,
  "Every Instant Tool must have a concrete local component or function path");

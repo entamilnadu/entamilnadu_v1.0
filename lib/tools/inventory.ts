@@ -35,7 +35,7 @@ export function publicToolStableId(name:string):string|null{
 }
 export type ToolInventoryEntry={
  id:string;title:string;category:string;kind:"ai-prompt"|"instant";
- implementation:ImplementationStatus|"prompt-template";
+ implementation:ImplementationStatus|"prompt-template";privacy:Record<string,unknown>;
  tested:InventoryTestStatus;mcpReady:boolean;deployment:InventoryDeploymentStatus;
 };
 export function buildToolInventory(input:{
@@ -45,14 +45,27 @@ export function buildToolInventory(input:{
 }):ToolInventoryEntry[]{
  const mcpIds=new Set(Array.from(input.mcpNames).map(publicToolStableId).filter((id):id is string=>id!==null));
  const ai=input.ai.map(tool=>({id:tool.slug,title:tool.titleEn,category:tool.category,kind:"ai-prompt" as const,
-  implementation:"prompt-template" as const,tested:"catalogue-schema" as const,mcpReady:false,deployment:"not-verified" as const}));
+  implementation:"prompt-template" as const,privacy:{policy:"ai-engine-mode-policy",processing:"Selected AI mode and approved route",processingTa:"தேர்ந்தெடுத்த AI முறை மற்றும் அங்கீகரித்த வழித்தடம்",consent:"Required before external provider transmission",consentTa:"வெளிப்புற வழங்குநருக்கு அனுப்ப முன் ஒப்புதல் அவசியம்",context:"Only context explicitly selected by the user",contextTa:"பயனர் வெளிப்படையாகத் தேர்ந்தெடுத்த சூழல் மட்டும்"},tested:"catalogue-schema" as const,mcpReady:false,deployment:"not-verified" as const}));
  const instant=input.instant.map(tool=>{
   const implementation=tool.implementation??instantToolImplementation(tool.id,tool.run);
   const tested:InventoryTestStatus=mcpIds.has(tool.id)?"contract-tested":
    browserTestedIds.has(tool.id)?"browser-tested":
    ["general-qr","barcode-generate","qr-scan","barcode-scan"].includes(tool.id)?"browser-tested":"not-verified";
-  return {id:tool.id,title:tool.title,category:tool.group,kind:"instant" as const,implementation,tested,
-   mcpReady:mcpIds.has(tool.id),deployment:"not-verified" as const};
+  const provider=tool.id==="weather"||tool.id==="air-quality"?["Open-Meteo","CAMS ENSEMBLE (air quality only)"]:tool.id==="currency"?["Frankfurter"]:[];
+  const privateTool=tool.id==="tamil-docs"||tool.id==="our-shop";
+  const publicExecution=mcpIds.has(tool.id);
+  const privacy={policy:privateTool?"encrypted-account-vault":provider.length?"explicit-provider-proxy":publicExecution?"public-stateless-contract":"device-local",
+   processing:provider.length?"First-party API gateway to declared provider":publicExecution?"Local UI or EnTamilNadu stateless public executor":"Browser-local tool UI",
+   processingTa:provider.length?"அறிவிக்கப்பட்ட வழங்குநருக்கான முதன்மை API வழித்தடம்":publicExecution?"உள்ளக UI அல்லது சேமிக்காத EnTamilNadu பொது செயலாக்கி":"உலாவியில் உள்ளூர் கருவி செயலாக்கம்",
+   storage:privateTool?"Encrypted account vault":"No tool-input persistence",
+   storageTa:privateTool?"கணக்கு குறியாக்கக் களஞ்சியம்":"கருவி உள்ளீடு சேமிக்கப்படாது",
+   thirdPartyProviders:provider,
+   privateWorkspaceAccess:privateTool,
+   publicExecution,
+   sensitiveInputNoticeEn:provider.length?"Only the search term, approximate coordinates, or selected currency codes are sent; avoid personal details.":publicExecution?"The public endpoint receives the caller's input; avoid secrets and confidential content.":"Processing stays on device unless an explicitly selected AI feature is used.",
+   sensitiveInputNoticeTa:provider.length?"தேடல் சொல், தோராய இருப்பிடம் அல்லது நாணயக் குறியீடுகள் மட்டும் அனுப்பப்படும்; தனிப்பட்ட விவரங்களைத் தவிர்க்கவும்.":publicExecution?"பொது API-க்கு உள்ளீடு அனுப்பப்படும்; ரகசியத் தகவலைத் தவிர்க்கவும்.":"வெளிப்படையாகத் தேர்ந்தெடுத்த AI வசதி தவிர, செயலாக்கம் சாதனத்திலேயே இருக்கும்."};
+  return {id:tool.id,title:tool.title,category:tool.group,kind:"instant" as const,implementation,privacy,tested,
+   mcpReady:publicExecution,deployment:"not-verified" as const};
  });
  return [...ai,...instant];
 }

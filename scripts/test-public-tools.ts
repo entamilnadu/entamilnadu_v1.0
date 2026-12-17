@@ -142,7 +142,19 @@ async function main(){
  assert.throws(()=>runPublicTool("numeric.percentage-change",{values:["1",1]}),ToolInputError);
  assert.throws(()=>runPublicTool("numeric.percentage-change",JSON.parse('{"values":[1,2],"__proto__":{}}')),ToolInputError);
  assert.throws(()=>runPublicTool("not-a-tool",{values:[1]}),ToolInputError);
- for(const tool of PUBLIC_EXECUTION_TOOLS)assert.deepEqual(Object.keys(tool.inputSchema).sort(),["additionalProperties","properties","required","type"].sort());
+ for(const tool of PUBLIC_EXECUTION_TOOLS){
+  assert.deepEqual(Object.keys(tool.inputSchema).sort(),["additionalProperties","properties","required","type","x-description-en","x-description-ta","x-title-en","x-title-ta"].sort());
+  assert.ok(tool.titleTa.trim()&&tool.titleEn.trim()&&tool.descriptionTa.trim()&&tool.descriptionEn.trim(),`${tool.name} has bilingual metadata`);
+  assert.equal(tool.privacy.persistentStorage,"none");
+  assert.equal(tool.privacy.thirdPartyTransmission,false);
+  assert.equal(tool.privacy.privateWorkspaceAccess,false);
+  assert.ok(tool.privacy.inputNoticeTa.trim()&&tool.privacy.inputNoticeEn.trim());
+  for(const [field,schema] of Object.entries(tool.inputSchema.properties)){
+   assert.ok(schema&&typeof schema==="object"&&"x-description-ta" in schema&&"x-description-en" in schema,`${tool.name}.${field} has bilingual schema descriptions`);
+  }
+ }
+assert.ok(listPublicTools("Length units").some(tool=>tool.name==="unit.length"),"English tool search includes bilingual unit titles");
+assert.ok(listPublicTools("நீள அளவுகள்").some(tool=>tool.name==="unit.length"),"Tamil tool search includes bilingual unit titles");
 
  const legacyRpc=(body:unknown)=>handlePublicMcpMessage(body,"legacy");
  const modernRpc=(body:unknown)=>handlePublicMcpMessage(body,"modern");
@@ -172,6 +184,9 @@ async function main(){
  assert.equal((directModernList.body as any).result._meta["io.modelcontextprotocol/serverInfo"].version,"1.0.0");
  const firstTool=(directModernList.body as any).result.tools[0];
  assert.ok(firstTool.outputSchema);
+ assert.equal(firstTool.outputSchema["x-title-ta"],"கருவி முடிவு");
+ assert.equal(firstTool.outputSchema["x-title-en"],"Tool result");
+ assert.equal(firstTool.outputSchema.properties.value["x-description-ta"],"கணக்கிடப்பட்ட அல்லது மாற்றப்பட்ட மதிப்பு");
  assert.equal(firstTool.annotations.readOnlyHint,true);
  const directModernCall=modernRpc(modern(4,"tools/call",{name:"numeric.percentage-change",arguments:{values:[10,20]}}));
  assert.equal(directModernCall.stream,true);
@@ -247,6 +262,16 @@ const yes=async()=>true,no=async()=>false;
  }
  assert.equal(listed.length,PUBLIC_EXECUTION_TOOLS.length);
  const listedNames=new Set(listed.map(t=>t.name));assert.equal(listedNames.size,PUBLIC_EXECUTION_TOOLS.length);
+ for(const tool of listed){
+  assert.ok(tool.titleTa&&tool.titleEn&&tool.descriptionTa&&tool.descriptionEn,`${tool.name} exposes both languages through MCP`);
+  assert.equal(tool.privacy.persistentStorage,"none");
+  assert.equal(tool.privacy.thirdPartyTransmission,false);
+  assert.equal(tool.privacy.privateWorkspaceAccess,false);
+  assert.ok(tool.inputSchema["x-description-ta"]&&tool.inputSchema["x-description-en"]);
+  for(const schema of Object.values(tool.inputSchema.properties)){
+   assert.ok(schema&&typeof schema==="object"&&"x-description-ta" in schema&&"x-description-en" in schema);
+  }
+ }
  for(const tool of publicNumericApps)assert.ok(listedNames.has("numeric."+tool.id));
 
  response=await handlePublicToolHttp(mcpReq("tools/call",{name:"numeric.percentage-change",arguments:{values:[10,20]}},301,"numeric.percentage-change"),"mcp",true,yes);

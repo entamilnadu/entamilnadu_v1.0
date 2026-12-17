@@ -59,7 +59,7 @@ Unchecked means pending implementation, integration or verification; it does not
 - [ ] B02.08 Tamil Library: verified 1330 Thirukkural verses/133 chapters; Aathichudi, Kondrai Vendhan, Naladiyar, Tolkappiyam, Silappathikaram, Manimekalai, Purananuru, Akananuru, Kamba Ramayanam; verify editions/licenses
 - [ ] B02.09 Library reader, bilingual search, audio, bookmarks, progress, share cards, daily Kural, quizzes, memorisation, citation-aware MCP
 - [ ] B02.10 Tamil Docs import/export, fonts, keyboard, autosave, print, voice; validate artifact workspace and voice/audio capabilities
-- [ ] B02.11 Shared execution contracts, bilingual schemas and privacy declarations for all tools
+- [x] B02.11 Public deterministic contracts now expose Tamil/English tool and schema descriptions plus shared privacy metadata. All 167 API/MCP contracts are stateless, non-persistent, do not access the private vault or send data to third parties; all 251 Instant Tools and 540 AI prompt templates have explicit execution/privacy policy references in the inventory. Sensitive/public input notices are bilingual. Personal health tools remain excluded from public API/MCP.
 
 ### B03 Private workspace and commerce
 
