@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {TOOL_CATALOG} from "../lib/tools/catalog";
 import {PUBLIC_EXECUTION_TOOLS} from "../lib/public-tools/contracts";
 import {desktopToolCatalogue} from "../app/LocalTools";
+import {numericApps} from "../lib/numeric-tools";
 import {buildToolInventory,instantToolImplementation,publicToolStableId} from "../lib/tools/inventory";
 
 const mcpNames=new Set(PUBLIC_EXECUTION_TOOLS.map(tool=>tool.name));
@@ -28,6 +29,20 @@ assert.equal(inventory.filter(entry=>entry.kind==="instant"&&
  "Every Instant Tool must have a concrete local component or function path");
 assert.equal(inventory.filter(entry=>entry.kind==="instant"&&entry.implementation==="prompt-fallback").length,0,
  "No Instant Tool may silently fall back to an AI prompt placeholder");
+const formulaFamilies=new Map<string,string[]>();
+for(const tool of numericApps){
+ const source=tool.run.toString().replace(/\s+/g,"");
+ const signature=`${"unit" in tool?tool.unit:""}|${source.slice(source.indexOf("=>")+2)}`;
+ formulaFamilies.set(signature,[...(formulaFamilies.get(signature)??[]),tool.id]);
+}
+const repeatedNumericFormulaFamilies=[...formulaFamilies.values()].filter(ids=>ids.length>1).map(ids=>ids.sort()).sort((a,b)=>a[0].localeCompare(b[0]));
+assert.deepEqual(repeatedNumericFormulaFamilies,[
+ ["attendance","germination","plot-coverage"],
+ ["crop-revenue","print-cost"],
+ ["grain-moisture","harvest-loss"],
+ ["pump-duration","speech-duration"]
+].sort((a,b)=>a[0].localeCompare(b[0])),
+ "Repeated formulas with the same output unit must stay within the reviewed domain-specific families");
 assert.ok(inventory.some(entry=>entry.kind==="instant"&&entry.id==="unit-length"&&entry.mcpReady));
 assert.ok(inventory.some(entry=>entry.kind==="instant"&&entry.id==="tamil-letter-frequency"&&entry.mcpReady));
 assert.equal(inventory.filter(entry=>entry.kind==="instant"&&entry.tested==="browser-tested").length,23);
@@ -57,4 +72,4 @@ assert.equal(inventory.filter(entry=>entry.deployment!=="not-verified").length,0
  "No deployment was performed in this batch");
 assert.equal(instantToolImplementation("calculator"),"dedicated-ui");
 assert.equal(instantToolImplementation("unknown-placeholder",()=>""),"prompt-fallback");
-console.log(`Inventory verified: 540 AI templates, 251 implemented Instant Tools, ${PUBLIC_EXECUTION_TOOLS.length} public contracts; unique IDs/titles, no prompt fallbacks; all B02.03 allocations met; 10 local-only health tools; deployment unverified.`);
+console.log(`Inventory verified: 540 AI templates, 251 implemented Instant Tools, ${PUBLIC_EXECUTION_TOOLS.length} public contracts; unique IDs/titles, no prompt fallbacks or unreviewed same-unit formula families; all B02.03 allocations met; 10 local-only health tools; deployment unverified.`);
