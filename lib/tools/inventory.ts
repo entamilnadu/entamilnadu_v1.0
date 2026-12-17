@@ -26,7 +26,7 @@ export function instantToolImplementation(id:string,run?:Function):Implementatio
 
 export type InventoryTestStatus="catalogue-schema"|"contract-tested"|"browser-tested"|"not-verified";
 export type InventoryDeploymentStatus="not-verified";
-const browserTestedIds=new Set(["csv-sort","csv-filter","csv-dedupe","csv-columns","csv-transpose","csv-merge","json-csv","csv-excel","excel-csv","general-qr","barcode-generate","qr-scan","barcode-scan"]);
+const browserTestedIds=new Set(["csv-sort","csv-filter","csv-dedupe","csv-columns","csv-transpose","csv-merge","json-csv","csv-excel","excel-csv","general-qr","barcode-generate","qr-scan","barcode-scan","health-bmi","health-waist-height-ratio","health-max-heart-rate-estimate","health-heart-rate-target","health-running-pace","health-exercise-goal-progress","health-hydration-goal-progress","health-pulse-average","health-weight-change-rate","health-sleep-average"]);
 export function publicToolStableId(name:string):string|null{
  if(name.startsWith("numeric."))return name.slice("numeric.".length);
  if(name.startsWith("unit."))return "unit-"+name.slice("unit.".length);

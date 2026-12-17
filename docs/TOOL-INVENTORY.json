@@ -13,14 +13,14 @@
   "counts": {
     "aiPromptTemplates": 540,
     "aiSchemaValidated": 540,
-    "instant": 241,
-    "instantImplemented": 241,
-    "instantTested": 174,
+    "instant": 251,
+    "instantImplemented": 251,
+    "instantTested": 184,
     "mcpReady": 167,
     "publicExecutionOnly": 6,
     "deployed": 0,
     "promptFallbacks": 0,
-    "total": 781
+    "total": 791
   },
   "entries": [
     {
@@ -7391,6 +7391,106 @@
       "implementation": "dedicated-ui",
       "tested": "contract-tested",
       "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-bmi",
+      "title": "உடல் நிறைக் குறியீடு / Body mass index (BMI)",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-waist-height-ratio",
+      "title": "இடுப்பு-உயர விகிதம் / Waist-to-height ratio",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-max-heart-rate-estimate",
+      "title": "அதிகபட்ச இதயத் துடிப்பு மதிப்பீடு / Age-based max heart-rate estimate",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-heart-rate-target",
+      "title": "இதயத் துடிப்பு இலக்கு மதிப்பீடு / User-selected heart-rate estimate",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-running-pace",
+      "title": "ஓட்ட வேகம் / Running pace",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-exercise-goal-progress",
+      "title": "சுயநிர்ணய உடற்பயிற்சி இலக்கு முன்னேற்றம் / Self-set exercise-goal progress",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-hydration-goal-progress",
+      "title": "சுயநிர்ணய நீர் இலக்கு முன்னேற்றம் / Self-set hydration-goal progress",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-pulse-average",
+      "title": "இதயத் துடிப்பு சராசரி / Pulse-reading average",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-weight-change-rate",
+      "title": "எடை மாற்ற விகிதம் / Weight-change rate",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "health-sleep-average",
+      "title": "தூக்க நேரச் சராசரி / Average logged sleep",
+      "category": "உடல்நலம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "browser-tested",
+      "mcpReady": false,
       "deployment": "not-verified"
     },
     {

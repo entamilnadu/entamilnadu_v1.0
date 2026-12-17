@@ -27,6 +27,8 @@ const modernHeaders=(method:string,name?:string)=>({
 });
 const legacyHeaders={"Content-Type":"application/json","Accept":"application/json, text/event-stream","MCP-Protocol-Version":LEGACY_MCP_VERSION};
 const request=(path:string,body:unknown,headers:Record<string,string>,method="POST")=>new Request("https://tools.entamilnadu.test"+path,{method,headers,body:method==="POST"?JSON.stringify(body):undefined});
+const publicNumericApps=numericApps.filter(tool=>(tool as typeof tool&{publicMcp?:boolean}).publicMcp!==false);
+const localHealthIds=numericApps.filter(tool=>tool.id.startsWith("health-")).map(tool=>tool.id);
 async function main(){
  const letters="அ க் க கி கொ ஃ English ௧";
  assert.deepEqual(tamilLetterBreakdown(letters),{uyir:1,mei:1,uyirmei:3,aytham:1,other:1});
@@ -46,9 +48,10 @@ async function main(){
   assert.throws(()=>runPublicTool("text."+id,{input:"அ".repeat(4096)}),ToolInputError);
  }
 
- assert.ok(PUBLIC_EXECUTION_TOOLS.length>=numericApps.length+UNIT_GROUPS.length+10);
+ assert.ok(PUBLIC_EXECUTION_TOOLS.length>=publicNumericApps.length+UNIT_GROUPS.length+10);
  const names=new Set(PUBLIC_EXECUTION_TOOLS.map(t=>t.name));
  assert.equal(names.size,PUBLIC_EXECUTION_TOOLS.length);
+ for(const id of localHealthIds){assert.equal(names.has("numeric."+id),false,`${id} must remain local-only`);assert.throws(()=>runPublicTool("numeric."+id,{values:[1]}),ToolInputError);}
  for(const name of ["numeric.percentage-change","unit.land","text.words","text.graphemes"])assert.ok(names.has(name));
  for(const name of ["weather","remote.exec","pdf-merge","our-shop","tamil-docs","chat","game-snake"])assert.equal(names.has(name),false);
  assert.equal(runPublicTool("numeric.percentage-change",{values:[100,150]}).value,"50");
@@ -114,6 +117,17 @@ async function main(){
  for(const [id,values] of [["tip-per-person",[100,101,2]],["tip-per-person",[100,10,0]],["household-cost-per-person-day",[100,0,30]],["recipe-cost-per-serving",[100,0]]] as [string,number[]][]){
   assert.throws(()=>runPublicTool("numeric."+id,{values}),ToolInputError,id);
  }
+ const healthCases:[string,number[],number][]=[
+  ["health-bmi",[80,1.75],80/(1.75*1.75)],["health-waist-height-ratio",[80,170],80/170],
+  ["health-max-heart-rate-estimate",[40],180],["health-heart-rate-target",[40,70],126],
+  ["health-running-pace",[45,5],9],["health-exercise-goal-progress",[90,150],60],
+  ["health-hydration-goal-progress",[500,2000],25],["health-pulse-average",[60,72,78],70],
+  ["health-weight-change-rate",[70,68,4],-0.5],["health-sleep-average",[56,7],8]
+ ];
+ for(const [id,values,expected] of healthCases)assert.ok(Math.abs(executeNumericTool(id,values).value-expected)<1e-10,id);
+ for(const [id,values] of [["health-bmi",[80,0]],["health-max-heart-rate-estimate",[19]],["health-heart-rate-target",[40,101]],["health-running-pace",[45,0]],["health-exercise-goal-progress",[20,0]],["health-hydration-goal-progress",[1,0]],["health-pulse-average",[60,300,70]],["health-weight-change-rate",[70,68,0]],["health-sleep-average",[25,1]]] as [string,number[]][]){
+  assert.throws(()=>executeNumericTool(id,values),Error,id);
+ }
  assert.equal(runPublicTool("unit.length",{value:"1",from:"km",to:"m"}).value,"1000");
  assert.equal(runPublicTool("text.words",{input:"தமிழ் மொழி வளம்"}).value,"3");
  assert.equal(runPublicTool("text.graphemes",{input:"அம்மா"}).kind,"text");
@@ -162,6 +176,12 @@ async function main(){
  const directModernCall=modernRpc(modern(4,"tools/call",{name:"numeric.percentage-change",arguments:{values:[10,20]}}));
  assert.equal(directModernCall.stream,true);
  assert.equal((directModernCall.body as any).result.structuredContent.value,"100");
+ for(const id of localHealthIds){
+  assert.equal((modernRpc(modern(90,"tools/call",{name:`numeric.${id}`,arguments:{values:healthCases.find(item=>item[0]===id)?.[1]??[]}})).body as any).error.code,-32602,
+   `${id} must not be callable over public MCP`);
+  assert.throws(()=>runPublicTool(`numeric.${id}`,{values:healthCases.find(item=>item[0]===id)?.[1]??[]}),ToolInputError,
+   `${id} must not be callable through the public execution contract`);
+ }
  const directLegacyCall=legacyRpc(legacy(5,"tools/call",{name:"text.words",arguments:{input:"தமிழ் வணக்கம்"}}));
  assert.equal(directLegacyCall.stream,true);
  assert.equal((directLegacyCall.body as any).result.isError,false);
@@ -227,7 +247,7 @@ const yes=async()=>true,no=async()=>false;
  }
  assert.equal(listed.length,PUBLIC_EXECUTION_TOOLS.length);
  const listedNames=new Set(listed.map(t=>t.name));assert.equal(listedNames.size,PUBLIC_EXECUTION_TOOLS.length);
- for(const tool of numericApps)assert.ok(listedNames.has("numeric."+tool.id));
+ for(const tool of publicNumericApps)assert.ok(listedNames.has("numeric."+tool.id));
 
  response=await handlePublicToolHttp(mcpReq("tools/call",{name:"numeric.percentage-change",arguments:{values:[10,20]}},301,"numeric.percentage-change"),"mcp",true,yes);
  assert.equal(response.status,200);

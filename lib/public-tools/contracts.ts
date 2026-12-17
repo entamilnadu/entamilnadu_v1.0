@@ -13,7 +13,7 @@ export type JsonSchema={type:"object";properties:Record<string,unknown>;required
 export type PublicTool={name:string;title:string;description:string;inputSchema:JsonSchema;example:Record<string,unknown>};
 const argsSchema=(properties:Record<string,unknown>,required:string[]):JsonSchema=>({type:"object",properties,required,additionalProperties:false});
 export const PUBLIC_EXECUTION_TOOLS:readonly PublicTool[]=[
- ...numericApps.map(tool=>{
+ ...numericApps.filter(tool=>(tool as typeof tool&{publicMcp?:boolean}).publicMcp!==false).map(tool=>{
   const labelsTa=(tool as typeof tool&{labelsTa?:string[]}).labelsTa;
   const labels=tool.labels.map((label,i)=>labelsTa?.[i]?`${label} / ${labelsTa[i]}`:label);
   return {

@@ -49,9 +49,9 @@ Unchecked means pending implementation, integration or verification; it does not
 
 ### B02 Tools and content
 
-- [x] B02.01 Inventory all 540 AI templates and current Instant Tools/public execution contracts in docs/TOOL-INVENTORY.json; track implementation, tests, MCP readiness and deployment separately (latest: 241 Instant Tools, 167 contracts)
+- [x] B02.01 Inventory all 540 AI templates and current Instant Tools/public execution contracts in docs/TOOL-INVENTORY.json; track implementation, tests, MCP readiness and deployment separately (latest: 251 Instant Tools, 167 contracts)
 - [ ] B02.02 Reuse My Tools Hub and OpenWidgets; remove duplicates/placeholders; dedicated accessible icons
-- [ ] B02.03 Fill 200-tool target: math 20, finance 20, land/construction 20, everyday 20, weather 15, agriculture 15, education 20, documents 15, media 15, Tamil 10, travel 10, health 10, business 10
+- [x] B02.03 Fill 200-tool target: math 20, finance 20, land/construction 20, everyday 20, weather 15, agriculture 15, education 20, documents 15, media 15, Tamil 10, travel 10, health 10, business 10
 - [ ] B02.04 Audit numeric, CSV, Excel, QR/barcode, PDF, image, games, weather, currency and air-quality functionality and privacy
 - [ ] B02.05 Tamil Calendar: validate sidereal convention, solar boundaries, tithi/nakshatra/yoga/karana, sunrise, traditional times, festivals, holidays and eclipse data; one shared UI/MCP tool
 - [ ] B02.06 Tamil Jathagam: 16 divisional charts, Bhava, planetary details, Dasha/Bhukti, Ashtakavarga, Shadbala, Yogas/Doshas; verify astronomy and birthplace/timezone
@@ -1125,3 +1125,9 @@ Added electrical power, electrical resistance, spring energy, and hydrostatic pr
 Added a tip-per-person estimate, household cost per person per day, recipe cost per serving, and a stair stringer length geometry estimate. These are bilingual and use the shared numeric UI and public REST/MCP execution contracts. Count denominators are bounded positive integers; tip percentage is limited to 0–100. The stair calculation is a right-triangle length estimate only, not a structural design check. Everyday allocation is now 20/20; combined land/construction is 20/20. B02.03 remains open for health (0/10) and the other broader acceptance criteria. No backlog ID is closed; the W01–W07 checklist remains 68 IDs, 23 complete and 45 open.
 
 Inventory is 781 records: 540 AI templates, 241 Instant Tools, 167 public execution contracts. `npm.cmd run test:public-tools`, the Chrome Tamil/English numeric UI regression (no outbound requests), `test:tool-inventory`, standalone TypeScript, and the 576-page production build passed. Build logged nonfatal remote asset DNS errors. Parent CI run 50047450913 passed; current commit CI is pending. No feature activation or Vercel deployment.
+
+## 2026-12-17 — B02.03 category targets and local health tools
+
+Added ten bilingual, deterministic health measurements to the Instant Tools numeric engine: BMI, waist-to-height ratio, age-based heart-rate estimate, user-selected heart-rate estimate, running pace, self-set activity-goal progress, self-set hydration-goal progress, pulse average, weight-change rate and logged-sleep average. The UI labels results informational, on-device, and not medical diagnosis/treatment guidance. Inputs have bounded and cross-field validation. Health data remains excluded from public REST/MCP execution. Chrome coverage runs all ten workflows, checks the Tamil and English disclaimers, and asserts zero outbound requests.
+
+All B02.03 category allocations now meet their targets. `docs/TOOL-INVENTORY.json` records 540 AI templates, 251 implemented Instant Tools, 150 tested tools, 167 public execution contracts and zero deployed/verified tools. W01–W07 checklist count: 68 total, 24 complete, 44 open. B02.02, B02.04 and B02.11 remain open for placeholder, duplicate and privacy audits. `test:public-tools`, `test:environment-tools-browser`, `test:tool-inventory`, standalone TypeScript and `npm.cmd run build` passed. The build generated 576 pages and logged two nonfatal remote asset DNS errors. New commit CI is pending; no deployment or feature activation.

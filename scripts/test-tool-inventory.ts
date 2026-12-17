@@ -7,8 +7,8 @@ import {buildToolInventory,instantToolImplementation,publicToolStableId} from ".
 const mcpNames=new Set(PUBLIC_EXECUTION_TOOLS.map(tool=>tool.name));
 const inventory=buildToolInventory({ai:TOOL_CATALOG,instant:desktopToolCatalogue,mcpNames});
 assert.equal(TOOL_CATALOG.length,540);
-assert.equal(desktopToolCatalogue.length,241);
-assert.equal(inventory.length,781);
+assert.equal(desktopToolCatalogue.length,251);
+assert.equal(inventory.length,791);
 assert.equal(new Set(inventory.map(entry=>`${entry.kind}:${entry.id}`)).size,inventory.length);
 assert.ok(inventory.filter(entry=>entry.kind==="ai-prompt").every(entry=>
  entry.implementation==="prompt-template"&&entry.tested==="catalogue-schema"&&!entry.mcpReady&&entry.deployment==="not-verified"));
@@ -20,11 +20,11 @@ for(const tool of PUBLIC_EXECUTION_TOOLS){
 }
 for(const entry of inventory.filter(item=>item.mcpReady))assert.equal(entry.tested,"contract-tested");
 assert.equal(inventory.filter(entry=>entry.kind==="instant"&&
- (entry.implementation==="dedicated-ui"||entry.implementation==="local-function")).length,241,
+ (entry.implementation==="dedicated-ui"||entry.implementation==="local-function")).length,251,
  "Every Instant Tool must have a concrete local component or function path");
 assert.ok(inventory.some(entry=>entry.kind==="instant"&&entry.id==="unit-length"&&entry.mcpReady));
 assert.ok(inventory.some(entry=>entry.kind==="instant"&&entry.id==="tamil-letter-frequency"&&entry.mcpReady));
-assert.equal(inventory.filter(entry=>entry.kind==="instant"&&entry.tested==="browser-tested").length,13);
+assert.equal(inventory.filter(entry=>entry.kind==="instant"&&entry.tested==="browser-tested").length,23);
 assert.equal(PUBLIC_EXECUTION_TOOLS.length,167);
 assert.ok(desktopToolCatalogue.filter(entry=>entry.group==="வானிலை").length>=15,
  "Weather tools meet their B02.03 category allocation target");
@@ -38,9 +38,17 @@ assert.equal(desktopToolCatalogue.filter(entry=>entry.group==="அன்றா�
  "Everyday tools meet their B02.03 category allocation target");
 assert.equal(desktopToolCatalogue.filter(entry=>entry.group==="நில அளவுகள்"||entry.group==="கட்டுமானம்").length,20,
  "Land and construction tools meet their combined B02.03 category allocation target");
+for(const [group,target] of [["வானிலை",15],["விவசாயம்",15],["ஆவணங்கள்",15],["ஊடகம்",15],["தமிழ் / உரை",10],["பயணம்",10],["உடல்நலம்",10],["வணிகம்",10]] as [string,number][]){
+ assert.ok(desktopToolCatalogue.filter(entry=>entry.group===group).length>=target,`${group} meets its B02.03 allocation`);
+}
+for(const entry of desktopToolCatalogue.filter(item=>item.group==="உடல்நலம்")){
+ assert.equal(mcpNames.has("numeric."+entry.id),false,"Personal health measurements must remain local-only and absent from public MCP");
+ const item=inventory.find(row=>row.kind==="instant"&&row.id===entry.id);
+ assert.equal(item?.tested,"browser-tested","All local health tools must have a browser workflow");
+}
 assert.equal(new Set(PUBLIC_EXECUTION_TOOLS.map(tool=>tool.name)).size,PUBLIC_EXECUTION_TOOLS.length);
 assert.equal(inventory.filter(entry=>entry.deployment!=="not-verified").length,0,
  "No deployment was performed in this batch");
 assert.equal(instantToolImplementation("calculator"),"dedicated-ui");
 assert.equal(instantToolImplementation("unknown-placeholder",()=>""),"prompt-fallback");
-console.log(`Inventory verified: 540 AI templates, 241 implemented Instant Tools, ${PUBLIC_EXECUTION_TOOLS.length} public execution contracts; math, finance, education, everyday and land/construction allocations met; weather 16; deployment unverified.`);
+console.log(`Inventory verified: 540 AI templates, 251 implemented Instant Tools, ${PUBLIC_EXECUTION_TOOLS.length} public contracts; all B02.03 category allocations met; 10 local-only health tools; deployment unverified.`);

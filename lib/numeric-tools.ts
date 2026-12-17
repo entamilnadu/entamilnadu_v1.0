@@ -11,6 +11,8 @@ import {everydayApps} from "./everyday-tools";
 (numericApps as unknown as typeof everydayApps).push(...everydayApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
 import {constructionApps} from "./construction-tools";
 (numericApps as unknown as typeof constructionApps).push(...constructionApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
+import {healthApps} from "./health-tools";
+(numericApps as unknown as typeof healthApps).push(...healthApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
 export function executeNumericTool(id:string,values:unknown):{value:number;unit:string}{
  const tool=numericApps.find(t=>t.id===id);
  if(!tool)throw Error("Unknown tool");
@@ -18,8 +20,17 @@ export function executeNumericTool(id:string,values:unknown):{value:number;unit:
  const zeroAllowedPercent=new Set(["roof-harvest-volume","storm-runoff-volume","solar-pv-yield","battery-runtime","tip-per-person"]);
  if(!Array.isArray(values)||values.length!==tool.labels.length||!values.every((v,i)=>typeof v==="number"&&Number.isFinite(v)&&(v>=0||(id==="dew-point"&&i===0&&v>-100))&&(!percentageFields[id]?.includes(i)||(v>=(zeroAllowedPercent.has(id)?0:1)&&v<=100))))throw Error("Invalid inputs");
  if((id==="greatest-common-divisor"||id==="least-common-multiple")&&(!values.every(Number.isSafeInteger)||values.some((v:number)=>v<1||v>10_000_000)))throw Error("Invalid integer inputs");
- const positiveIntegerFields:Record<string,number[]>={"tip-per-person":[2],"household-cost-per-person-day":[1,2],"recipe-cost-per-serving":[1]};
+ const positiveIntegerFields:Record<string,number[]>={"tip-per-person":[2],"household-cost-per-person-day":[1,2],"recipe-cost-per-serving":[1],"health-sleep-average":[1]};
  if(positiveIntegerFields[id]?.some(i=>!Number.isSafeInteger(values[i] as number)||(values[i] as number)<1||(values[i] as number)>100_000))throw Error("Invalid count inputs");
+ const healthRanges:Record<string,[number,number][]>={
+  "health-bmi":[[1,500],[0.5,2.8]],"health-waist-height-ratio":[[1,300],[50,250]],
+  "health-max-heart-rate-estimate":[[20,100]],"health-heart-rate-target":[[20,100],[1,100]],
+  "health-running-pace":[[0.1,100_000],[0.1,10_000]],"health-exercise-goal-progress":[[0,100_000],[1,100_000]],
+  "health-hydration-goal-progress":[[0,200_000],[1,200_000]],"health-pulse-average":[[20,250],[20,250],[20,250]],
+  "health-weight-change-rate":[[1,500],[1,500],[0.1,5_000]],"health-sleep-average":[[0,8_760],[1,365]]
+ };
+ if(healthRanges[id]?.some(([min,max],i)=>(values[i] as number)<min||(values[i] as number)>max))throw Error("Health input out of range");
+ if(id==="health-sleep-average"&&(values as number[])[0]>(values as number[])[1]*24)throw Error("Sleep total exceeds period");
  const value=tool.run(values);if(!Number.isFinite(value))throw Error("Invalid result");return {value,unit:("unit" in tool?tool.unit: "")||""};
 }
 export const numericToolRegistry=numericApps.map(t=>{const labelsTa=(t as typeof t&{labelsTa?:string[]}).labelsTa;const labels=t.labels.map((label,i)=>labelsTa?.[i]?`${label} / ${labelsTa[i]}`:label);return {name:t.id,title:t.title,description:t.title+"; inputs in order: "+labels.join(", "),inputSchema:{type:"object" as const,properties:{values:{type:"array" as const,items:{type:"number" as const},minItems:t.labels.length,maxItems:t.labels.length,description:labels.join(", ")}},required:["values"],additionalProperties:false},outputSchema:{type:"object" as const,properties:{value:{type:"number" as const},unit:{type:"string" as const}},required:["value","unit"],additionalProperties:false}};});

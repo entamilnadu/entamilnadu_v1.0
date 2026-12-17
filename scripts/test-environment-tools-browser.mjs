@@ -62,6 +62,32 @@ try{
  await page.getByLabel("Vertical rise (m)").fill("3");
  await page.getByLabel("Horizontal run (m)").fill("4");
  assert.match(await page.locator("output").innerText(),/5 m/);
+ await page.evaluate(()=>mountNumeric("health-bmi","ta"));
+ await page.getByLabel("எடை (கிலோ)").fill("80");
+ await page.getByLabel("உயரம் (மீட்டர்)").fill("1.75");
+ assert.match(await page.locator("output").innerText(),/26\.1224 kg\/m²/);
+ assert.match(await page.getByText("சாதனத்திலேயே கணக்கிடப்படுகிறது. தகவல் மதிப்பீடு மட்டுமே; மருத்துவ நோயறிதல் அல்லது சிகிச்சை வழிகாட்டல் அல்ல.").innerText(),/மருத்துவ நோயறிதல்/);
+ await page.evaluate(()=>mountNumeric("health-heart-rate-target","en"));
+ await page.getByLabel("Age (years)").fill("40");
+ await page.getByLabel("Chosen intensity (%)").fill("70");
+ assert.match(await page.locator("output").innerText(),/126 bpm/);
+ assert.match(await page.getByText("Calculated on this device. Informational estimate only; not a medical diagnosis or treatment guidance.").innerText(),/medical diagnosis/);
+ const healthWorkflows=[
+  ["health-waist-height-ratio","en",[["Waist (cm)","80"],["Height (cm)","170"]],/0\.4706 ratio/],
+  ["health-max-heart-rate-estimate","en",[["Age (years)","40"]],/180 bpm/],
+  ["health-running-pace","en",[["Elapsed time (minutes)","45"],["Distance (km)","5"]],/9 min\/km/],
+  ["health-exercise-goal-progress","en",[["Activity minutes logged","90"],["Your weekly target (minutes)","150"]],/60 %/],
+  ["health-hydration-goal-progress","en",[["Fluid consumed (mL)","500"],["Your target (mL)","2000"]],/25 %/],
+  ["health-pulse-average","en",[["Reading 1 (bpm)","60"],["Reading 2 (bpm)","72"],["Reading 3 (bpm)","78"]],/70 bpm/],
+  ["health-weight-change-rate","en",[["Starting weight (kg)","70"],["Current weight (kg)","68"],["Elapsed weeks","4"]],/-0\.5 kg\/week/],
+  ["health-sleep-average","en",[["Total sleep hours","56"],["Number of nights","7"]],/8 hours\/night/]
+ ];
+ for(const [id,language,inputs,expected] of healthWorkflows){
+  await page.evaluate(([toolId,locale])=>mountNumeric(toolId,locale),[id,language]);
+  for(const [label,value] of inputs)await page.getByLabel(label).fill(value);
+  assert.match(await page.locator("output").innerText(),expected,`${id} renders its expected local result`);
+  assert.match(await page.getByText("Calculated on this device. Informational estimate only; not a medical diagnosis or treatment guidance.").innerText(),/medical diagnosis/);
+ }
  assert.deepEqual(requests,[]);
- console.log("Numeric Instant Tools UI passed Tamil/English environmental, math, science, finance, household and construction workflows, validation and offline privacy checks");
+ console.log("Numeric Instant Tools UI passed Tamil/English environmental, math, science, finance, household, construction and all 10 local-only health workflows");
 }finally{await browser.close();}
