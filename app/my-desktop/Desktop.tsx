@@ -16,7 +16,7 @@ import ArtifactLibrary from "./ArtifactLibrary";
 import TamilDocs from "../TamilDocs";
 import {useDesktopAccount} from './desktop-account';
 import {normalizePins,togglePin,pinStorageKey} from './launcher-preferences';
-import {desktopRegistry,matchesApp,isDesktopToolAppShortcut} from './app-registry';
+import {desktopRegistry,desktopAppEnabled,matchesApp,isDesktopToolAppShortcut} from './app-registry';
 import {desktopToolEligible} from './tool-privacy';
 import {dragWindow,resizeWindow} from './window-geometry';
 import {resolveWindowFocusTarget} from './window-focus';
@@ -103,7 +103,7 @@ function DesktopSession({flags,identity}:{flags:FeatureFlags;identity:ReturnType
  const privatePreview=!!identity.account&&flags.desktopVault&&flags.login&&flags.myDesktop&&process.env.NEXT_PUBLIC_DESKTOP_VAULT_PREVIEW==="true";
 
  useEffect(()=>{if(!privatePreview){vaultSession.current?.lock();setDocumentAccess(null);}},[privatePreview]);
- const apps=desktopRegistry.filter(a=>a.enabled(flags)).map(a=>({id:a.id as string,name:tr(a.ta,a.en),search:a.ta+" "+a.en,icon:a.icon}));
+ const apps=desktopRegistry.filter(a=>desktopAppEnabled(a,flags)).map(a=>({id:a.id as string,name:tr(a.ta,a.en),search:a.ta+" "+a.en,icon:a.icon}));
  const tools=flags.instantApps?desktopToolCatalogue.filter(t=>desktopToolEligible(t.id)&&!isDesktopToolAppShortcut(t.id)).map(t=>({id:"tool:"+t.id,name:t.title,search:t.group,group:t.group,icon:Wrench})):[];const allApps=[...apps,...tools];const categories=[...new Set(tools.map(t=>t.group))];
 
  const allowed=allApps.filter(a=>a.id!=="tools").map(a=>a.id);

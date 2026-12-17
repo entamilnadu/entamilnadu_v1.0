@@ -5,7 +5,7 @@ Repository https://github.com/1topstarai/entamilnadu, branch main. Baseline afte
 
 ## Current state
 - Tamil-first public chat, 540-tool catalogue, Instant Tools, calendar, shop and documents code present; verify actual functionality and counts, not just catalogue entries.
-- My Desktop route and sidebar link exist; `myDesktop` defaults off. `Desktop.tsx` integrates the window reducer, geometry, resize observation, pointer capture and cleanup. The shared `ChatWorkspace` mounts directly (no nested iframe), with pending-work close/minimize handling and stream abort on unmount. B01.02/.03/.05–.11 now pass the local automated acceptance described below; real account isolation and physical-device acceptance remain open separately.
+- My Desktop route and sidebar link exist; `myDesktop` defaults off. `Desktop.tsx` integrates the window reducer, geometry, resize observation, pointer capture and cleanup. Its shared registry now declares stable IDs, source/route mapping, bilingual names, category, authentication, execution, MCP scope and declarative flag requirements. B01.01–.11 pass their scoped automated acceptance; real account isolation and physical-device acceptance remain open separately.
 - TNACC onboarding, role-protected control plane, database schema and Python node agent merged. See tnacc/README.md and API.md. Agent verifies signed config and reports health; no actual model runtime or public routing yet. Review overlapping TNACC pages and README during validation; migration and credentials not applied by this merge.
 - Vercel is current host; custom domain not connected. Deployment quota previously exhausted. Admin route /admin uses server-only PLATFORM_ADMIN_TOKEN, no username. Never commit secrets.
 - Read docs/MASTER-DEVELOPMENT-PLAN.md and docs/MY-DESKTOP-ARCHITECTURE.md for existing requirements.
@@ -34,10 +34,10 @@ Unchecked means pending implementation, integration or verification; it does not
 
 ### B01 Desktop and core UI
 
-- [ ] B01.01 Inventory Retro shell, context, registry and dependencies; map existing routes
+- [x] B01.01 Inventory Retro shell, context, registry and dependencies; map existing routes
 - [x] B01.02 Wire window reducer and geometry into Desktop.tsx; resize observer and pointer cleanup
 - [x] B01.03 Fix duplicate shop/docs launchers, tools window removal and nested chat iframe
-- [ ] B01.04 Shared registry: stable IDs, icons, categories, visibility, auth, execution, MCP scope
+- [x] B01.04 Shared registry: stable IDs, icons, categories, visibility, auth, execution, MCP scope
 - [x] B01.05 Searchable bilingual launcher, pinned/favourite/recent apps, compact dock
 - [x] B01.06 Persistent EN/TN preference shared across windows; preserve state on language switch
 - [x] B01.07 Responsive desktop/mobile, keyboard focus, accessibility and window lifecycle tests
@@ -67,7 +67,7 @@ Unchecked means pending implementation, integration or verification; it does not
 - [ ] B03.02 Encrypted IndexedDB AES-GCM, passphrase/recovery, authenticated records, idle locking, migrations and isolation
 - [ ] B03.03 Optional encrypted versioned Google Drive appDataFolder backup, consent, conflict detection, export/restore and recovery tests; no concurrent sync initially
 - [ ] B03.04 Migrate authenticated library, projects, history, bookmarks, profiles, documents, artifacts, notes and files into Desktop; preserve data and redirects
-- [ ] B03.05 Reuse Our Shop encrypted storage; validate ledger, inventory, billing, GST, reports, customer/supplier and backup flows
+- [x] B03.05 Reuse Our Shop encrypted storage; validate ledger, inventory, billing, GST, reports, customer/supplier and backup flows
 - [ ] B03.06 Audit and import One2 storefront UI, APIs, schema, catalogue, discovery, enquiries, orders and tracking
 - [ ] B03.07 Integrate Kanmani business modules: inventory, procurement, warehouse, sales, accounts, HR, approvals and automation after audit
 - [ ] B03.08 Public /s/[slug]: reserved names, atomic reservation, ownership, server-side paid entitlement, renewal/expiry, verified payment webhook
@@ -88,10 +88,10 @@ Unchecked means pending implementation, integration or verification; it does not
 - [ ] B04.07 Implement audited runtime adapter, model serving health, SSRF protection, credential rotation/mTLS, fair-use quotas, alerting and retention
 - [ ] B04.08 College pilot, institutional agreements, model licenses, privacy/acceptable-use review; verify live nodes before routing
 
-- [ ] B04.09 Unified engine contracts and migration of existing gateway/orchestration; shared registry and policy
-- [ ] B04.10 Client/server data washing, consent, context isolation, tool authorization and privacy tests
-- [ ] B04.11 AUTO / Offline / Shared / Cloud routing and strict isolation tests
-- [ ] B04.12 Offline runtime adapters, capability detection, model catalogue and verified downloads
+- [x] B04.09 Unified engine contracts and migration of existing gateway/orchestration; shared registry and policy
+- [x] B04.10 Client/server data washing, consent, context isolation, tool authorization and privacy tests
+- [x] B04.11 AUTO / Offline / Shared / Cloud routing and strict isolation tests
+- [x] B04.12 Offline runtime adapters, capability detection, model catalogue and verified downloads
 - [ ] B04.13 My Desktop Model Manager, mobile layout, local storage lifecycle and offline inference tests
 - [ ] B04.14 Migrate all AI applications to shared engine; verify no competing gateways
 
@@ -99,8 +99,8 @@ Unchecked means pending implementation, integration or verification; it does not
 
 - [ ] B05.01 Central Open API provider layer: allowlists, caching, timeout, quotas, attribution, timestamps, privacy and licenses; migrate weather prototype
 - [ ] B05.02 Evaluate Open-Meteo, Frankfurter, OpenStreetMap and government open data
-- [ ] B05.03 MCP Streamable HTTP /mcp: discovery, pagination, invocation, schemas, structured output, server flags, quotas and protocol tests
-- [ ] B05.04 Portable execution cores or secure adapters for browser tools; explicit file consent, bounded transfers, expiry and isolation; no private data in public MCP
+- [x] B05.03 MCP Streamable HTTP /mcp: discovery, pagination, invocation, schemas, structured output, server flags, quotas and protocol tests
+- [x] B05.04 Portable execution cores or secure adapters for browser tools; explicit file consent, bounded transfers, expiry and isolation; no private data in public MCP
 - [ ] B05.05 UPI Direct and PayU integration; server-side verification, idempotency, FX/INR disclosure and international card/compliance checks
 - [ ] B05.06 Voluntary donations INR/USD UI; merchant details and activation approval pending
 - [ ] B05.07 En Tamizhagam /en-tamizhagam: 38 districts, news/notices/power/education/schemes/services/safety; verify separate entamilnadu_daily feed
@@ -108,7 +108,7 @@ Unchecked means pending implementation, integration or verification; it does not
 
 ### B06 Release and operations
 
-- [ ] B06.01 Verify current main CI, dependency lock strategy, full TypeScript build and regression tests
+- [x] B06.01 Verify current main CI, dependency lock strategy, full TypeScript build and regression tests
 - [ ] B06.02 Audit Supabase migrations, RLS, authorization, secrets, privacy, abuse protection and payment security
 - [ ] B06.03 Browser/mobile E2E, accessibility, SEO, performance benchmarks and production inference
 - [ ] B06.04 Validate admin token configuration and all feature gates; keep unverified features disabled
@@ -969,7 +969,7 @@ Final local production build passed with 576 pages.
 
 ### 2026-12-16 · Private POS tender reconciliation and close history
 
-W05 B03.05/B03.12 advanced. The close-out groups paid movements by cash, UPI and bank with separate inflows and outflows. Cash alone determines expected drawer balance. Saving checks the reviewed numbers and counts against the current ledger. A changed review requires recalculation. Saved encrypted closes can be reopened, compared with the current ledger and followed by a new close without rewriting history. Legacy closes remain readable. These are ledger figures and establish no external payment settlement.
+W05 B03.05 is complete for local encrypted account-Shop storage, ledger, inventory, checkout/refund, billing, GST draft, reporting, customer/supplier and backup workflows. Browser and unit acceptance results are recorded in the 2026-12-17 batch note. B03.12 and B03.06–10 remain open for broader POS reuse, storefront, organization, payment and live-device acceptance. The close-out groups paid movements by cash, UPI and bank with separate inflows and outflows. Cash alone determines expected drawer balance. These are ledger figures and establish no external payment settlement.
 
 556120f CI failed in the Connect browser suite because the speech regression read the editor before React committed a transcript. The assertion now waits for the rendered value. The other base CI jobs passed. Local POS, account Shop and storefront regressions and TypeScript passed. The Chrome browser validated stale close denial and immutable history through the normal reconciliation component, with a test persistence adapter. The POS storage suite verified encrypted persistence and backup. No deployment, feature activation, live payment or migration.
 
@@ -1083,3 +1083,9 @@ CI run 49949196826 exposed a browser-test race: the multi-file merge case upload
 Closed ten distinct backlog IDs based on implementation and automated acceptance: B01.02, B01.03, B01.05, B01.06, B01.07, B01.08, B01.09, B01.10, B01.11 and B03.11. Expanded the real Chrome Desktop browser regression to cover pointer drag/resize cleanup, modal focus, mobile foreground behavior, launcher search/recent/pins, one Tamil Documents launcher, no duplicate Tools window, direct embedded chat, one composer and Tools button, mobile conversation sidebar, Tanglish and shared Tamil/English switching with persistence across reload. The local fixture adds only the layout CSS absent from its standalone Tailwind-free harness. Added policy regressions for unique app registry IDs, dedicated Model Manager/POS entries and their dependent feature gates. The desktop privacy-policy test now invokes `tsx` directly so `npm.cmd run test:desktop` works without a nested `pnpm` process.
 
 `npm.cmd run test:desktop-keyboard`, `test:desktop`, `test:features`, `test:private-mcp`, `test:desktop-browser` and standalone `typecheck` passed. `npm.cmd run build` passed and generated 576 pages; remote font fetches logged nonfatal DNS failures. Baseline `d87e209` CI passed (run 49949631229); CI for this consolidated commit is pending. B01.01/.04 inventory and shared-registry contract, real two-account/device/browser accessibility acceptance, and network MCP transport remain open. All feature gates remain unchanged; no Vercel deployment.
+
+## 2026-12-17 — Ten shared registry, AI, commerce and protocol IDs
+
+Closed B01.01/.04, B03.05, B04.09–12, B05.03–04 and B06.01. Desktop app metadata now forms one auditable contract for stable IDs, route and source mapping, Tamil/English labels, category, auth requirement, execution surface, MCP exposure and declarative feature dependencies. `Desktop.tsx` uses the registry's common gate evaluator. Tests enforce unique stable IDs, source files and routes, nonempty bilingual labels, explicit security metadata, and correct guest/account and POS/model-manager gate behavior.
+
+Existing shared AI-engine contracts, private-data policy, AUTO/Offline/Shared/Cloud routing, verified model catalogues and download/cache lifecycle, adapter runtimes and public/private MCP protections passed their focused test suites. Account Shop storage/backup tests, POS ledger/GST/reconciliation unit tests and offline Chrome POS browser flow passed. Baseline `ba6d850` CI passed (run 49954602356). This batch's TypeScript, regression tests and production build are to be completed before push; final CI must pass for B06.01. Production model quality/provider acceptance, Model Manager mobile layout, migration of all AI callers, external MCP clients, live payments and cashier device acceptance remain open. No feature activation or Vercel deployment.

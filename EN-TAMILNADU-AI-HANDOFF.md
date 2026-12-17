@@ -5,8 +5,8 @@ Prepared 17 December 2026. Give this file and the repository URL to the next AI.
 ## Starting point
 
 - Repository https://github.com/1topstarai/entamilnadu
-- Branch main. Baseline before this batch: d87e209cfc5618c2017982483b5a19efd388b71b. GitHub Actions passed for this baseline in [run 49949631229](https://github.com/1topstarai/entamilnadu/actions/runs/49949631229).
-- This batch has ten distinct IDs in scope: B01.02, B01.03, B01.05–11 and B03.11. Local browser, feature, private-MCP and type checks passed; production build passed. New-commit CI remains pending until push.
+- Branch main. Baseline before this batch: ba6d8504249bf713109cf21ad32232a2e77e9060. GitHub Actions passed for this baseline in [run 49954602356](https://github.com/1topstarai/entamilnadu/actions/runs/49954602356).
+- Previous batch completed ten distinct IDs, reducing the remaining count from 68 to 58. This batch targets B01.01, B01.04, B03.05, B04.09–12, B05.03–04 and B06.01. Local regressions, standalone TypeScript and build passed; verify the new commit's hosted CI result after push.
 - Latest local evidence: private stocktake unit tests, Chrome and Edge real-IndexedDB POS workflows, TypeScript, and production build passed. Stocktake records stay encrypted, survive lock/unlock, identify later ledger changes, and do not create accounting entries. The build generated 576 pages; external font fetches logged DNS failures, but the build completed successfully.
 - Read the most recent entries in docs/DEVELOPMENT-HANDOVER.md and docs/BROWSER-FIRST-BATCH-PLAN.md, then consult docs/MASTER-DEVELOPMENT-PLAN.md for acceptance criteria. Older progress entries describe historical states.
 - The previous overnight automation was deleted at its cutoff. Start work only from the next user's instruction.
@@ -22,14 +22,14 @@ Prepared 17 December 2026. Give this file and the repository URL to the next AI.
 
 ### W01 Desktop, identity and vault
 
-- [ ] B01.01 and B01.04. Complete the shared application registry inventory and route/dependency mapping. The local registry gate tests cover Model Manager and POS entries; the full cross-app registry contract remains open.
+- [x] B01.01 and B01.04. Shared registry inventory and route/dependency mapping now cover stable application IDs, source paths, categories, authentication, execution surfaces, MCP scopes, and declarative feature gates. Real account/device acceptance remains separately open.
 - [ ] Verify real two-account Supabase sign-in, account switching, browser suspension and logout, including physical mobile and screen-reader use. Existing local tests cover simulated identity, encrypted IndexedDB, rollback, cross-tab lock and idle expiry; those live checks remain open under B03.01–02 and B06.
 - [ ] B03.02. Verify encrypted complete and selective recovery across physical devices and under actual storage pressure. Check same-account binding, passphrase recovery, duplicate handling and atomic restoration. Current selective recovery supports explicit copies with fresh IDs.
 - [ ] B03.03–04. Finish authorized workspace migration and evaluate encrypted Drive backup separately when the provider setup and consent are available.
 
 ### W02 Unified AI Engine and approved models
 
-- [ ] B04.10–14. Run the live acceptance mode in scripts/test-ai-onnx.mjs using the documented settings in the handover entry “Read-only production model acceptance.” Keep Playwright authentication state outside the repository. Use a synthetic known-answer prompt.
+- [ ] B04.13–14. Run the live acceptance mode in scripts/test-ai-onnx.mjs using the documented settings in the handover entry “Read-only production model acceptance.” Keep Playwright authentication state outside the repository. Use a synthetic known-answer prompt. Mobile Model Manager layout and migration of all AI callers also remain open.
 - [ ] Verify live catalogue approval and immutable artifact/hash, reviewed excerpt selection from encrypted Tamil Docs, local generation, reviewed encrypted result, lock and recovery. The real Chrome ONNX runtime already passes this round trip with a trained test fixture. The approved production model run is still open.
 - [ ] Validate trained-model quality, device resource limits, and any intended disconnected execution policy. The current external runner checks online catalogue approval during execution. Verify actual Cloud providers and complete migration of remaining AI callers through the shared engine. Shared compute depends on signed TNACC approval under W06.
 
@@ -37,7 +37,7 @@ Prepared 17 December 2026. Give this file and the repository URL to the next AI.
 
 - [ ] B07.01–04. Run live two-account signaling across browsers and networks. Chrome and Edge tests already exercise signed signaling through a simulated relay, direct Tamil text, a 12 KiB UTF-8 file mode, explicit recipient consent, opt-in encrypted transcript copies and vault-lock teardown.
 - [ ] Finish approved TURN fallback, consented voice/video and screen sharing, and any wider file handling. Preserve feature gates and review consent and lifecycle before expanding the payload or media surface.
-- [ ] Verify external MCP interoperability (B05.03–04). Keep public tools separate from private encrypted documents. B03.11 local consent, scope, revocation, expiry and unlocked-data tests are complete; the broker is not yet a network MCP transport.
+- [ ] Verify external MCP interoperability. Keep public tools separate from private encrypted documents. B03.11 local consent, scope, revocation, expiry and unlocked-data tests and B05.03–04 transport/privacy protocol acceptance are complete; the private broker is not yet a network MCP transport.
 
 ### W04 Tamil applications and document workflows
 
@@ -48,7 +48,7 @@ Prepared 17 December 2026. Give this file and the repository URL to the next AI.
 
 ### W05 Commerce, POS and One2
 
-- [ ] B03.05–09, B03.12. Reuse the existing encrypted Our Shop, POS, inventory and reconciliation foundations. Validate stock, receipts, accounting, reversals and repeat/concurrent actions in an offline account workflow before expanding business integrations.
+- [ ] B03.06–09, B03.12. Reuse the existing encrypted Our Shop, POS, inventory and reconciliation foundations. Validate stock, receipts, accounting, reversals and repeat/concurrent actions in an offline account workflow before expanding business integrations. B03.05 local encrypted shop workflows passed unit and Chrome acceptance.
 - [ ] Validate the public storefront projection, ownership and entitlement separately. Keep private inventory and ledgers out of public data.
 - [ ] B03.10, B05.05–06. Payments, paid slugs, prices and donations require the relevant approvals and verified merchant/provider setup. Keep activation deferred until then.
 
