@@ -1,7 +1,7 @@
 # EnTamilNadu — development handover
 
 ## Source of truth
-Repository https://github.com/1topstarai/entamilnadu, branch main. Baseline after desktop and TNACC merges: 80dd96e25393fbc55ee975aa2ba70db370edeab7. Always fetch current main before development. Earlier batch-05 and batch-19 were squash merged; do not replay their commits.
+Repository https://github.com/entamilnadu/entamilnadu_v1.0 (fork of https://github.com/1topstarai/entamilnadu), branch main. Current baseline before the B02.04 browser audit: 8947ad5fe475ce497f38710c96ba4b6c4ec0c369. Always fetch current main before development. Earlier batch-05 and batch-19 were squash merged; do not replay their commits.
 
 ## Current state
 - Tamil-first public chat, 540-tool catalogue, Instant Tools, calendar, shop and documents code present; verify actual functionality and counts, not just catalogue entries.
@@ -52,7 +52,7 @@ Unchecked means pending implementation, integration or verification; it does not
 - [x] B02.01 Inventory all 540 AI templates and current Instant Tools/public execution contracts in docs/TOOL-INVENTORY.json; track implementation, tests, MCP readiness and deployment separately (latest: 251 Instant Tools, 167 contracts)
 - [x] B02.02 Reuse My Tools Hub and OpenWidgets; remove duplicates/placeholders; dedicated accessible icons. The 251-entry audit now enforces unique IDs/titles, complete implementation mapping, zero prompt fallbacks, and reviewed same-unit numeric formula families. The sole duplicate pace workflow was replaced by a distinct race finish-time estimate.
 - [x] B02.03 Fill 200-tool target: math 20, finance 20, land/construction 20, everyday 20, weather 15, agriculture 15, education 20, documents 15, media 15, Tamil 10, travel 10, health 10, business 10
-- [ ] B02.04 Audit numeric, CSV, Excel, QR/barcode, PDF, image, games, weather, currency and air-quality functionality and privacy
+- [x] B02.04 Audit numeric, CSV, Excel, QR/barcode, PDF, image, games, weather, currency and air-quality functionality and privacy. Existing numeric, CSV/XLSX and QR/barcode suites plus `test:local-tools-browser` exercise all ten domains; local PDF/image/game workflows assert zero network access and declared provider calls are isolated behind stubs.
 - [ ] B02.05 Tamil Calendar: validate sidereal convention, solar boundaries, tithi/nakshatra/yoga/karana, sunrise, traditional times, festivals, holidays and eclipse data; one shared UI/MCP tool
 - [ ] B02.06 Tamil Jathagam: 16 divisional charts, Bhava, planetary details, Dasha/Bhukti, Ashtakavarga, Shadbala, Yogas/Doshas; verify astronomy and birthplace/timezone
 - [ ] B02.07 Marriage compatibility: ten Poruthams, optional Ashtakoota, Nadi, Sevvai Dosham, Dasha Sandhi; printable privacy-preserving output
@@ -1143,3 +1143,7 @@ The Instant Tools review found that health running pace exactly duplicated the e
 Completed B02.02 after auditing all 251 Instant Tools. The exact running-pace duplicate was already replaced by a race finish-time estimate. Added a numeric formula/output-unit audit with a reviewed allowlist for four repeated formula families whose inputs represent distinct domains: plot coverage/germination/attendance, print cost/crop revenue, grain moisture/harvest loss, and speech duration/pump duration. Repeated implementations in unit conversions and GST are intentionally parameterized variants with distinct stable IDs. The inventory also enforces unique normalized IDs and titles, complete implementation mapping and no prompt fallbacks. Tools Hub results display text labels as accessible button names; icons remain decorative to assistive technology.
 
 `npm.cmd run test:tool-inventory`, `npm.cmd run test:public-tools`, `npm.cmd run test:environment-tools-browser`, `npm.cmd run typecheck` and `npm.cmd run build` passed. Build generated 576 pages; two external asset DNS failures were nonfatal. Parent `eee15df` CI passed (run 50077504101); current commit CI will be checked after push. The numbered W01–W07 checklist is 68 total / 25 complete / 43 open. B02.04 and B02.11 remain open. No Vercel deployment or feature activation.
+
+## 2026-12-18 — B02.04 local tools functionality and privacy audit
+
+Added `test:local-tools-browser` to CI. Chrome now verifies PDF metadata read/edit/download, image metadata and grayscale conversion/download, Tic Tac Toe and Falling Blocks, and weather, air-quality and currency workflows. Local PDF/image/game workflows assert no outbound requests; declared provider requests alone are stubbed, with unexpected requests rejected. Together with the existing numeric, CSV/XLSX and QR/barcode suites this completes the ten-domain B02.04 audit. `npm.cmd run test:local-tools-browser`, `test:environment-tools-browser`, `test:csv`, `test:csv-browser`, `test:code-tools-browser`, `test:public-tools`, `test:tool-inventory` and `typecheck` passed. B02.11 remains open. New-fork CI is pending after push. No deployment or feature activation.

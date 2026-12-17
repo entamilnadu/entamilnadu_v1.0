@@ -79,6 +79,7 @@ jobs:
       - run: pnpm exec tsx scripts/test-csv.ts
       - run: pnpm test:csv-browser
       - run: pnpm test:code-tools-browser
+      - run: pnpm test:local-tools-browser
       - run: pnpm test:desktop
       - run: pnpm test:desktop-vault
       - run: pnpm test:desktop-browser
