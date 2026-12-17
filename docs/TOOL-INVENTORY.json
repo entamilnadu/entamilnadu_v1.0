@@ -13,14 +13,14 @@
   "counts": {
     "aiPromptTemplates": 540,
     "aiSchemaValidated": 540,
-    "instant": 237,
-    "instantImplemented": 237,
-    "instantTested": 170,
-    "mcpReady": 163,
+    "instant": 241,
+    "instantImplemented": 241,
+    "instantTested": 174,
+    "mcpReady": 167,
     "publicExecutionOnly": 6,
     "deployed": 0,
     "promptFallbacks": 0,
-    "total": 777
+    "total": 781
   },
   "entries": [
     {
@@ -7354,6 +7354,46 @@
       "deployment": "not-verified"
     },
     {
+      "id": "tip-per-person",
+      "title": "உதவித்தொகை பகிர்வு / Tip split per person",
+      "category": "அன்றாடம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "household-cost-per-person-day",
+      "title": "ஒருநாள் தனிநபர் வீட்டுச் செலவு / Household cost per person per day",
+      "category": "அன்றாடம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "recipe-cost-per-serving",
+      "title": "ஒரு பரிமாறலுக்கான செய்முறைச் செலவு / Recipe cost per serving",
+      "category": "அன்றாடம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "id": "stair-stringer-length",
+      "title": "படிக்கட்டு சாய்வு நீளம் / Stair stringer length (geometry)",
+      "category": "கட்டுமானம்",
+      "kind": "instant",
+      "implementation": "dedicated-ui",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
       "id": "currency",
       "title": "நாணய மாற்றம் / Currency conversion",
       "category": "கணக்குகள்",
@@ -9014,6 +9054,42 @@
       "name": "numeric.compound-annual-growth",
       "id": "compound-annual-growth",
       "title": "கூட்டு ஆண்டு வளர்ச்சி விகிதம் / Compound annual growth rate",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.tip-per-person",
+      "id": "tip-per-person",
+      "title": "உதவித்தொகை பகிர்வு / Tip split per person",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.household-cost-per-person-day",
+      "id": "household-cost-per-person-day",
+      "title": "ஒருநாள் தனிநபர் வீட்டுச் செலவு / Household cost per person per day",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.recipe-cost-per-serving",
+      "id": "recipe-cost-per-serving",
+      "title": "ஒரு பரிமாறலுக்கான செய்முறைச் செலவு / Recipe cost per serving",
+      "surface": "also-instant-tool",
+      "tested": "contract-tested",
+      "mcpReady": true,
+      "deployment": "not-verified"
+    },
+    {
+      "name": "numeric.stair-stringer-length",
+      "id": "stair-stringer-length",
+      "title": "படிக்கட்டு சாய்வு நீளம் / Stair stringer length (geometry)",
       "surface": "also-instant-tool",
       "tested": "contract-tested",
       "mcpReady": true,

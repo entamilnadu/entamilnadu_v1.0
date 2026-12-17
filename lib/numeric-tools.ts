@@ -7,13 +7,19 @@ import {educationApps} from "./education-tools";
 (numericApps as unknown as typeof educationApps).push(...educationApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
 import {financeApps} from "./finance-tools";
 (numericApps as unknown as typeof financeApps).push(...financeApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
+import {everydayApps} from "./everyday-tools";
+(numericApps as unknown as typeof everydayApps).push(...everydayApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
+import {constructionApps} from "./construction-tools";
+(numericApps as unknown as typeof constructionApps).push(...constructionApps.filter(tool=>!numericApps.some(existing=>existing.id===tool.id)));
 export function executeNumericTool(id:string,values:unknown):{value:number;unit:string}{
  const tool=numericApps.find(t=>t.id===id);
  if(!tool)throw Error("Unknown tool");
- const percentageFields:Record<string,number[]>={"dew-point":[1],"roof-harvest-volume":[2],"storm-runoff-volume":[2],"irrigation-water-volume":[2],"solar-pv-yield":[2],"solar-panel-count":[3],"battery-runtime":[3],"water-heating-energy":[2]};
- const zeroAllowedPercent=new Set(["roof-harvest-volume","storm-runoff-volume","solar-pv-yield","battery-runtime"]);
+ const percentageFields:Record<string,number[]>={"dew-point":[1],"roof-harvest-volume":[2],"storm-runoff-volume":[2],"irrigation-water-volume":[2],"solar-pv-yield":[2],"solar-panel-count":[3],"battery-runtime":[3],"water-heating-energy":[2],"tip-per-person":[1]};
+ const zeroAllowedPercent=new Set(["roof-harvest-volume","storm-runoff-volume","solar-pv-yield","battery-runtime","tip-per-person"]);
  if(!Array.isArray(values)||values.length!==tool.labels.length||!values.every((v,i)=>typeof v==="number"&&Number.isFinite(v)&&(v>=0||(id==="dew-point"&&i===0&&v>-100))&&(!percentageFields[id]?.includes(i)||(v>=(zeroAllowedPercent.has(id)?0:1)&&v<=100))))throw Error("Invalid inputs");
  if((id==="greatest-common-divisor"||id==="least-common-multiple")&&(!values.every(Number.isSafeInteger)||values.some((v:number)=>v<1||v>10_000_000)))throw Error("Invalid integer inputs");
+ const positiveIntegerFields:Record<string,number[]>={"tip-per-person":[2],"household-cost-per-person-day":[1,2],"recipe-cost-per-serving":[1]};
+ if(positiveIntegerFields[id]?.some(i=>!Number.isSafeInteger(values[i] as number)||(values[i] as number)<1||(values[i] as number)>100_000))throw Error("Invalid count inputs");
  const value=tool.run(values);if(!Number.isFinite(value))throw Error("Invalid result");return {value,unit:("unit" in tool?tool.unit: "")||""};
 }
 export const numericToolRegistry=numericApps.map(t=>{const labelsTa=(t as typeof t&{labelsTa?:string[]}).labelsTa;const labels=t.labels.map((label,i)=>labelsTa?.[i]?`${label} / ${labelsTa[i]}`:label);return {name:t.id,title:t.title,description:t.title+"; inputs in order: "+labels.join(", "),inputSchema:{type:"object" as const,properties:{values:{type:"array" as const,items:{type:"number" as const},minItems:t.labels.length,maxItems:t.labels.length,description:labels.join(", ")}},required:["values"],additionalProperties:false},outputSchema:{type:"object" as const,properties:{value:{type:"number" as const},unit:{type:"string" as const}},required:["value","unit"],additionalProperties:false}};});

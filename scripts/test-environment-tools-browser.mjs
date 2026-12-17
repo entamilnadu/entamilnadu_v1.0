@@ -53,6 +53,15 @@ try{
  await page.getByLabel("Loan amount (₹)").fill("800000");
  await page.getByLabel("Property value (₹)").fill("1000000");
  assert.match(await page.locator("output").innerText(),/80 %/);
+ await page.evaluate(()=>mountNumeric("tip-per-person","ta"));
+ await page.getByLabel("உதவித்தொகைக்கு முன் பில் (₹)").fill("1200");
+ await page.getByLabel("உதவித்தொகை (%)").fill("10");
+ await page.getByLabel("நபர்கள்").fill("4");
+ assert.match(await page.locator("output").innerText(),/330 ₹\/person/);
+ await page.evaluate(()=>mountNumeric("stair-stringer-length","en"));
+ await page.getByLabel("Vertical rise (m)").fill("3");
+ await page.getByLabel("Horizontal run (m)").fill("4");
+ assert.match(await page.locator("output").innerText(),/5 m/);
  assert.deepEqual(requests,[]);
- console.log("Numeric Instant Tools UI passed Tamil/English environmental, math, science and finance workflows, validation and offline privacy checks");
+ console.log("Numeric Instant Tools UI passed Tamil/English environmental, math, science, finance, household and construction workflows, validation and offline privacy checks");
 }finally{await browser.close();}

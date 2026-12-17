@@ -103,6 +103,17 @@ async function main(){
  for(const [id,values] of [["science-resistance",[12,0]],["science-hydrostatic-pressure",[1000,9.8,-1]],["loan-to-value",[1,0]],["debt-to-income",[1,0]],["savings-rate",[1,0]],["compound-annual-growth",[1,2,0]] ] as [string,number[]][]){
   assert.throws(()=>runPublicTool("numeric."+id,{values}),ToolInputError,id);
  }
+ const householdCases:[string,number[],number][]=[
+  ["tip-per-person",[1200,10,4],330],["household-cost-per-person-day",[30000,5,30],200],
+  ["recipe-cost-per-serving",[900,6],150],["stair-stringer-length",[3,4],5]
+ ];
+ for(const [id,values,expected] of householdCases){
+  assert.ok(Math.abs(Number(runPublicTool("numeric."+id,{values}).value)-expected)<1e-10,id);
+  assert.ok(Math.abs(executeNumericTool(id,values).value-expected)<1e-10,id);
+ }
+ for(const [id,values] of [["tip-per-person",[100,101,2]],["tip-per-person",[100,10,0]],["household-cost-per-person-day",[100,0,30]],["recipe-cost-per-serving",[100,0]]] as [string,number[]][]){
+  assert.throws(()=>runPublicTool("numeric."+id,{values}),ToolInputError,id);
+ }
  assert.equal(runPublicTool("unit.length",{value:"1",from:"km",to:"m"}).value,"1000");
  assert.equal(runPublicTool("text.words",{input:"தமிழ் மொழி வளம்"}).value,"3");
  assert.equal(runPublicTool("text.graphemes",{input:"அம்மா"}).kind,"text");
