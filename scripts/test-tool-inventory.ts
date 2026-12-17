@@ -9,6 +9,10 @@ const inventory=buildToolInventory({ai:TOOL_CATALOG,instant:desktopToolCatalogue
 assert.equal(TOOL_CATALOG.length,540);
 assert.equal(desktopToolCatalogue.length,251);
 assert.equal(inventory.length,791);
+assert.equal(new Set(desktopToolCatalogue.map(entry=>entry.id)).size,desktopToolCatalogue.length,
+ "Instant Tool IDs are unique");
+const normalizedTitles=desktopToolCatalogue.map(entry=>entry.title.trim().normalize("NFC").toLocaleLowerCase());
+assert.equal(new Set(normalizedTitles).size,normalizedTitles.length,"Instant Tool display titles are unique");
 assert.equal(new Set(inventory.map(entry=>`${entry.kind}:${entry.id}`)).size,inventory.length);
 assert.ok(inventory.filter(entry=>entry.kind==="ai-prompt").every(entry=>
  entry.implementation==="prompt-template"&&entry.tested==="catalogue-schema"&&!entry.mcpReady&&entry.deployment==="not-verified"));
@@ -22,6 +26,8 @@ for(const entry of inventory.filter(item=>item.mcpReady))assert.equal(entry.test
 assert.equal(inventory.filter(entry=>entry.kind==="instant"&&
  (entry.implementation==="dedicated-ui"||entry.implementation==="local-function")).length,251,
  "Every Instant Tool must have a concrete local component or function path");
+assert.equal(inventory.filter(entry=>entry.kind==="instant"&&entry.implementation==="prompt-fallback").length,0,
+ "No Instant Tool may silently fall back to an AI prompt placeholder");
 assert.ok(inventory.some(entry=>entry.kind==="instant"&&entry.id==="unit-length"&&entry.mcpReady));
 assert.ok(inventory.some(entry=>entry.kind==="instant"&&entry.id==="tamil-letter-frequency"&&entry.mcpReady));
 assert.equal(inventory.filter(entry=>entry.kind==="instant"&&entry.tested==="browser-tested").length,23);
@@ -51,4 +57,4 @@ assert.equal(inventory.filter(entry=>entry.deployment!=="not-verified").length,0
  "No deployment was performed in this batch");
 assert.equal(instantToolImplementation("calculator"),"dedicated-ui");
 assert.equal(instantToolImplementation("unknown-placeholder",()=>""),"prompt-fallback");
-console.log(`Inventory verified: 540 AI templates, 251 implemented Instant Tools, ${PUBLIC_EXECUTION_TOOLS.length} public contracts; all B02.03 category allocations met; 10 local-only health tools; deployment unverified.`);
+console.log(`Inventory verified: 540 AI templates, 251 implemented Instant Tools, ${PUBLIC_EXECUTION_TOOLS.length} public contracts; unique IDs/titles, no prompt fallbacks; all B02.03 allocations met; 10 local-only health tools; deployment unverified.`);

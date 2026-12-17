@@ -120,12 +120,12 @@ async function main(){
  const healthCases:[string,number[],number][]=[
   ["health-bmi",[80,1.75],80/(1.75*1.75)],["health-waist-height-ratio",[80,170],80/170],
   ["health-max-heart-rate-estimate",[40],180],["health-heart-rate-target",[40,70],126],
-  ["health-running-pace",[45,5],9],["health-exercise-goal-progress",[90,150],60],
+  ["health-running-pace",[9,10],90],["health-exercise-goal-progress",[90,150],60],
   ["health-hydration-goal-progress",[500,2000],25],["health-pulse-average",[60,72,78],70],
   ["health-weight-change-rate",[70,68,4],-0.5],["health-sleep-average",[56,7],8]
  ];
  for(const [id,values,expected] of healthCases)assert.ok(Math.abs(executeNumericTool(id,values).value-expected)<1e-10,id);
- for(const [id,values] of [["health-bmi",[80,0]],["health-max-heart-rate-estimate",[19]],["health-heart-rate-target",[40,101]],["health-running-pace",[45,0]],["health-exercise-goal-progress",[20,0]],["health-hydration-goal-progress",[1,0]],["health-pulse-average",[60,300,70]],["health-weight-change-rate",[70,68,0]],["health-sleep-average",[25,1]]] as [string,number[]][]){
+ for(const [id,values] of [["health-bmi",[80,0]],["health-max-heart-rate-estimate",[19]],["health-heart-rate-target",[40,101]],["health-running-pace",[0,10]],["health-exercise-goal-progress",[20,0]],["health-hydration-goal-progress",[1,0]],["health-pulse-average",[60,300,70]],["health-weight-change-rate",[70,68,0]],["health-sleep-average",[25,1]]] as [string,number[]][]){
   assert.throws(()=>executeNumericTool(id,values),Error,id);
  }
  assert.equal(runPublicTool("unit.length",{value:"1",from:"km",to:"m"}).value,"1000");

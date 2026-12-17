@@ -75,7 +75,7 @@ try{
  const healthWorkflows=[
   ["health-waist-height-ratio","en",[["Waist (cm)","80"],["Height (cm)","170"]],/0\.4706 ratio/],
   ["health-max-heart-rate-estimate","en",[["Age (years)","40"]],/180 bpm/],
-  ["health-running-pace","en",[["Elapsed time (minutes)","45"],["Distance (km)","5"]],/9 min\/km/],
+  ["health-running-pace","en",[["Training pace (min/km)","9"],["Race distance (km)","10"]],/90 minutes/],
   ["health-exercise-goal-progress","en",[["Activity minutes logged","90"],["Your weekly target (minutes)","150"]],/60 %/],
   ["health-hydration-goal-progress","en",[["Fluid consumed (mL)","500"],["Your target (mL)","2000"]],/25 %/],
   ["health-pulse-average","en",[["Reading 1 (bpm)","60"],["Reading 2 (bpm)","72"],["Reading 3 (bpm)","78"]],/70 bpm/],

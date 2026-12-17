@@ -7435,7 +7435,7 @@
     },
     {
       "id": "health-running-pace",
-      "title": "ஓட்ட வேகம் / Running pace",
+      "title": "ஓட்ட வேகத்தில் பந்தய நேரம் / Race finish-time estimate from pace",
       "category": "உடல்நலம்",
       "kind": "instant",
       "implementation": "dedicated-ui",

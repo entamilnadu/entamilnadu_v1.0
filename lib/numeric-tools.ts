@@ -25,7 +25,7 @@ export function executeNumericTool(id:string,values:unknown):{value:number;unit:
  const healthRanges:Record<string,[number,number][]>={
   "health-bmi":[[1,500],[0.5,2.8]],"health-waist-height-ratio":[[1,300],[50,250]],
   "health-max-heart-rate-estimate":[[20,100]],"health-heart-rate-target":[[20,100],[1,100]],
-  "health-running-pace":[[0.1,100_000],[0.1,10_000]],"health-exercise-goal-progress":[[0,100_000],[1,100_000]],
+  "health-running-pace":[[0.1,1_000],[0.1,1_000]],"health-exercise-goal-progress":[[0,100_000],[1,100_000]],
   "health-hydration-goal-progress":[[0,200_000],[1,200_000]],"health-pulse-average":[[20,250],[20,250],[20,250]],
   "health-weight-change-rate":[[1,500],[1,500],[0.1,5_000]],"health-sleep-average":[[0,8_760],[1,365]]
  };
