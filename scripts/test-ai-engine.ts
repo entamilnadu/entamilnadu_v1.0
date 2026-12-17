@@ -5,6 +5,9 @@ import {decideRoute,executeInference} from "../lib/ai-engine/route-policy";
 import {createBrowserModelRuntime,modelInventory,removeRetiredModels} from "../lib/ai-engine/browser-model-runtime";
 import {ApprovedCatalogueLease} from "../lib/ai-engine/catalogue-lease";
 import {assessModel,verifyModelBytes} from "../lib/ai-engine/browser-capabilities";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import {runServerInference} from "../lib/ai-engine/server-gateway";
 async function main(){
  if(!globalThis.crypto)Object.defineProperty(globalThis,"crypto",{value:webcrypto});
 const revision="a".repeat(40);
@@ -35,6 +38,23 @@ let invoked=0;
 await assert.rejects(executeInference({mode:"AUTO",sensitivity:"private",offlineReady:false,sharedApproved:false,cloudApproved:true,consentNetwork:true},"secret",new AbortController().signal,{Cloud:{run:async()=>{invoked++;return "leaked";}}}));
 assert.equal(invoked,0);
 assert.equal(await executeInference({mode:"Offline",sensitivity:"private",offlineReady:true,sharedApproved:false,cloudApproved:false,consentNetwork:false},"hi",new AbortController().signal,{Offline:{run:async q=>q.toUpperCase()}}),"HI");
+let gatewayCalls=0;
+const serverMessages=[{role:"user" as const,content:"தமிழில் பதில்"}];
+const gateway=await runServerInference(serverMessages,new AbortController().signal,async(messages,signal)=>{
+ gatewayCalls++;assert.deepEqual(messages,serverMessages);assert.equal(signal?.aborted,false);
+ return {response:new Response("mock stream"),provider:"fixture",model:"fixture-model"};
+});
+assert.equal(gateway.provider,"fixture");assert.equal(gatewayCalls,1);
+const cancelledGateway=new AbortController();cancelledGateway.abort();
+await assert.rejects(runServerInference(serverMessages,cancelledGateway.signal,async()=>{
+ gatewayCalls++;return {response:new Response("late"),provider:"fixture",model:"fixture-model"};
+}),/cancelled/i);
+assert.equal(gatewayCalls,1,"A cancelled engine request cannot open the provider gateway");
+for(const route of ["app/api/chat/route.ts","app/api/ai/infer/route.ts"]){
+ const source=readFileSync(join(process.cwd(),route),"utf8");
+ assert.match(source,/runServerInference\(/,`${route} must use the shared engine server gateway`);
+ assert.doesNotMatch(source,/streamAI\(/,`${route} must not bypass the shared engine gateway`);
+}
 const forgedLabel={...m,label:"Unreviewed replacement"};
 const forgedFormat={...m,format:"wasm-abi-v1" as const};
 const forgedUrl={...m,url:"https://huggingface.co/elsewhere/model/resolve/"+revision+"/weights.onnx"};

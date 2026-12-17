@@ -25,9 +25,9 @@ export function decideRoute(ctx:RoutingContext):RouteDecision{
  if(ctx.sensitivity==="private")return {mode:null,reason:"Private AUTO requires local inference or an explicit mode switch"};
  return cloud?{mode:"Cloud",reason:"AUTO consented cloud"}:{mode:null,reason:"No approved runtime"};
 }
-export interface InferenceAdapter<T>{run(input:string,signal:AbortSignal):Promise<T>;}
-export async function executeInference<T>(ctx:RoutingContext,input:string,signal:AbortSignal,
- adapters:Partial<Record<"Offline"|"Shared"|"Cloud",InferenceAdapter<T>>>):Promise<T>{
+export interface InferenceAdapter<T,Input=string>{run(input:Input,signal:AbortSignal):Promise<T>;}
+export async function executeInference<T,Input=string>(ctx:RoutingContext,input:Input,signal:AbortSignal,
+ adapters:Partial<Record<"Offline"|"Shared"|"Cloud",InferenceAdapter<T,Input>>>):Promise<T>{
  const route=decideRoute(ctx);
  if(!route.mode)throw Error(route.reason);
  if(signal.aborted)throw Error("Request cancelled");

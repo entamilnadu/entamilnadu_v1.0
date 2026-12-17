@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "seed:tools": "tsx scripts/generate-500-tools.ts",
     "validate:catalog": "tsx scripts/validate-catalog.ts",
+    "generate:tool-inventory": "tsx scripts/generate-tool-inventory.ts",
+    "test:tool-inventory": "tsx scripts/test-tool-inventory.ts && tsx scripts/generate-tool-inventory.ts --check",
     "test:features": "tsx scripts/test-feature-flags.ts",
     "test:payu": "node scripts/test-payu-donations.mjs",
     "test:calendar": "tsx scripts/test-tamil-calendar.ts",

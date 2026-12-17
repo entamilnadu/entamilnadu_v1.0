@@ -2,6 +2,16 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import postcss from "postcss";
+import tailwindcss from "tailwindcss";
+
+const managerPath=join(process.cwd(),"app/my-desktop/ModelManager.tsx");
+const managerSource=readFileSync(managerPath,"utf8");
+assert.match(managerSource,/className="flex min-w-0 flex-wrap gap-2"/,"Model actions must wrap on narrow screens");
+assert.match(managerSource,/className="min-w-0 space-y-4"/,"Model Manager content must shrink within mobile windows");
+const mobileCss=await postcss([tailwindcss({content:[managerPath]})]).process("@tailwind utilities;",{from:managerPath});
 
 const owner="123e4567-e89b-42d3-a456-426614174000";
 const bytes=Buffer.from("approved test bytes");
@@ -49,7 +59,7 @@ const bundle=await build({
 });
 const browser=await chromium.launch({channel:"chrome"});
 try{
- const context=await browser.newContext();
+ const context=await browser.newContext({viewport:{width:375,height:812}});
  const page=await context.newPage();
  page.setDefaultTimeout(10000);
  const sends=[],errors=[];
@@ -80,6 +90,7 @@ try{
   }
  });
  await page.goto("https://engine.test/");
+ await page.addStyleTag({content:mobileCss.css});
  await page.evaluate(()=>{
   Object.defineProperty(navigator,"deviceMemory",{configurable:true,value:8});
   Object.defineProperty(window,"LanguageModel",{configurable:true,value:{
@@ -117,6 +128,7 @@ try{
  assert.deepEqual(await page.evaluate(async url=>Promise.all([url,url+".other"].map(async source=>
   !!await fixtureCache.open(await fixtureCache.getNameFromURL(source)))),gguf.url),[false,true]);
  await button("Verify & install").click();
+ assert.equal(await page.locator("div.flex.flex-wrap.gap-2").first().evaluate(element=>getComputedStyle(element).flexWrap),"wrap");
  await button("Remove").waitFor();
  assert.equal(downloads,1);
  assert.equal(await prompt.count(),0,"Cached weights do not create a runner");

@@ -146,17 +146,17 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
   .filter((runner):runner is LocalRunner=>runner!==null);
  const artifactEntries=entries.filter(entry=>entry.format!=="gguf");
  const ggufEntries=entries.filter(entry=>entry.format==="gguf");
- return <section className="space-y-4" aria-busy={loading}>
+ return <section className="min-w-0 space-y-4" aria-busy={loading}>
   <h2 className="text-lg font-semibold">{tr("AI மாதிரி மேலாளர்","AI Model Manager")}</h2>
-  <section className="space-y-2 rounded border p-3 text-sm">
+  <section className="min-w-0 space-y-2 rounded border p-3 text-sm">
    <h3>{tr("இந்தக் கணக்கின் மாதிரிச் சேமிப்பு","Model storage for this account")}</h3>
    {inventory&&<p>{tr("பட்டியலில் உள்ள கோப்புகள்","Listed files")}: {inventory.installed} · {inventory.approvedBytes.toLocaleString()} {tr("பைட்டுகள்","bytes")} · {tr("நீக்கப்பட்டவை","Retired")}: {inventory.unused.length}</p>}
-   <p>{tr("GGUF, உலாவி மாதிரிகள் மற்றும் தனிப்பட்ட ஆவணங்கள் இதில் சேராது.","Excludes GGUF, browser-managed models and private documents.")}</p>
+   <p className="break-words">{tr("GGUF, உலாவி மாதிரிகள் மற்றும் தனிப்பட்ட ஆவணங்கள் இதில் சேராது.","Excludes GGUF, browser-managed models and private documents.")}</p>
    <button className="rounded border p-2" disabled={!!busy||loading} onClick={()=>{setRemoved(null);setLoading(true);refreshNow(n=>n+1);}}>{tr("பட்டியலைப் புதுப்பி","Refresh catalogue")}</button>
    {!!inventory?.unused.length&&<button className="rounded border p-2" disabled={!!busy||loading} onClick={()=>void cleanup()}>{tr("பட்டியலிலிருந்து நீக்கப்பட்ட கோப்புகளை அகற்று","Remove retired files")}</button>}
    {removed!==null&&<p role="status">{tr("அகற்றப்பட்ட கோப்புகள்","Files removed")}: {removed}</p>}
   </section>
-  <p className="text-sm">{tr("சூப்பர் நிர்வாகி அங்கீகரித்த மாதிரிகள் மட்டுமே. GGUF கோப்புகள் பெரியதாக இருக்கலாம்; பதிவிறக்கம் மற்றும் உள்ளக இயக்கத்திற்கு தனி ஒப்புதல் தேவை.","Only Super Admin-approved models. GGUF files may be large; downloading and local execution require explicit confirmation.")}</p>
+  <p className="break-words text-sm">{tr("சூப்பர் நிர்வாகி அங்கீகரித்த மாதிரிகள் மட்டுமே. GGUF கோப்புகள் பெரியதாக இருக்கலாம்; பதிவிறக்கம் மற்றும் உள்ளக இயக்கத்திற்கு தனி ஒப்புதல் தேவை.","Only Super Admin-approved models. GGUF files may be large; downloading and local execution require explicit confirmation.")}</p>
   <label className="block">{tr("இயக்க முறை","Routing mode")} <select value={mode} onChange={e=>setMode(e.target.value as EngineMode)} className="border rounded p-2">{(["AUTO","Offline","Shared","Cloud"] as const).map(m=><option key={m} value={m}>{m}</option>)}</select></label>
   <p className="text-xs">{tr("GGUF மொழி மாதிரிகள் Wllama WASM மூலம் உள்ளகமாக இயங்கும்; wasm-abi-v1 தனி சோதனை ABI ஆகும். onnx-byte-v1 வடிவம் மட்டுமே ONNX இயக்கத்திற்கு ஏற்றது. Shared முடக்கப்பட்டுள்ளது; Cloud-க்கு தனி நிர்வாக அனுமதியும் ஒவ்வொரு கோரிக்கைக்கும் ஒப்புதலும் தேவை.","GGUF language models run locally through Wllama WASM; wasm-abi-v1 remains a separate experimental ABI. Only approved onnx-byte-v1 graphs support ONNX generation. Shared remains disabled; Cloud requires separate Super Admin approval and per-request consent.")}</p>
   <NativeOfflinePanel owner={owner} language={language} enabled={browserNativeEnabled} mode={mode} onReadyChange={setNativeReady}/>
@@ -171,7 +171,7 @@ export default function ModelManager({owner,language,browserNativeEnabled,extern
     <h3 className="font-semibold">{m.label}</h3>
     <p className="text-xs break-all">{m.id} / {m.revision} · {m.runtime} · {m.format} · {(m.bytes/1048576).toFixed(1)} MiB · {compat}</p>
     <p className="text-xs">{state?.status??"checking"} · {Math.round(100*modelProgress(state??{status:"absent",receivedBytes:0,totalBytes:m.bytes}))}%</p>
-    <div className="flex gap-2">
+   <div className="flex min-w-0 flex-wrap gap-2">
      {state?.status==="ready"?<button disabled={!!busy||!lease.current.contains(m)} onClick={()=>void operate(m,"remove")} className="border rounded p-2">{tr("அகற்று","Remove")}</button>:<button disabled={!!busy||compat==="incompatible"||!lease.current.contains(m)} onClick={()=>void operate(m,"install")} className="border rounded p-2">{tr("சரிபார்த்து நிறுவு","Verify & install")}</button>}
      {externalWasmEnabled&&(m.format==="wasm-abi-v1"||m.format==="onnx-byte-v1")&&state?.status==="ready"&&<button type="button" disabled={!!busy} className="border rounded p-2" onClick={()=>{if(!lease.current.contains(m))return;setWasmReady(null);setActiveWasm(old=>old===key?null:key);}}>{activeWasm===key?tr("இயக்கியை மூடு","Close runner"):m.format==="onnx-byte-v1"?tr("ONNX இயக்கியைத் திற","Use offline ONNX"):tr("உள்ளகமாக இயக்கு","Use offline WASM")}</button>}
      {busy===key&&<button className="border rounded p-2" onClick={()=>controller.current?.abort()}>{tr("நிறுத்து","Cancel")}</button>}

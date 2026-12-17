@@ -1,7 +1,7 @@
 import {getFeatureFlags} from "@/lib/server-feature-flags";
 import {createClient} from "@/lib/supabase/server";
 import {checkRateLimit} from "@/lib/rate-limit";
-import {streamAI,tamilSystemPrompt} from "@/lib/orchestrator";
+import {chatMessages,runServerInference} from "@/lib/ai-engine/server-gateway";
 import {handleCloudInference} from "@/lib/ai-engine/cloud-inference";
 
 export const runtime="nodejs";
@@ -25,10 +25,7 @@ export async function POST(req:Request){
     return result.allowed;
    },
    infer:async(prompt,register,signal)=>{
-    const result=await streamAI([
-     {role:"system",content:tamilSystemPrompt(register)},
-     {role:"user",content:prompt}
-    ],signal);
+    const result=await runServerInference(chatMessages(prompt,register),signal);
     if(!result.response.body)throw Error("AI provider stream unavailable");
     return result.response.body;
    }

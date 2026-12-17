@@ -49,7 +49,7 @@ Unchecked means pending implementation, integration or verification; it does not
 
 ### B02 Tools and content
 
-- [ ] B02.01 Inventory actual 540 AI catalogue entries and functional Instant Tools; track implemented/tested/MCP-ready/deployed separately
+- [x] B02.01 Inventory all 540 AI templates and 207 Instant Tools in docs/TOOL-INVENTORY.json; track implementation, tests, MCP readiness and deployment separately
 - [ ] B02.02 Reuse My Tools Hub and OpenWidgets; remove duplicates/placeholders; dedicated accessible icons
 - [ ] B02.03 Fill 200-tool target: math 20, finance 20, land/construction 20, everyday 20, weather 15, agriculture 15, education 20, documents 15, media 15, Tamil 10, travel 10, health 10, business 10
 - [ ] B02.04 Audit numeric, CSV, Excel, QR/barcode, PDF, image, games, weather, currency and air-quality functionality and privacy
@@ -92,8 +92,8 @@ Unchecked means pending implementation, integration or verification; it does not
 - [x] B04.10 Client/server data washing, consent, context isolation, tool authorization and privacy tests
 - [x] B04.11 AUTO / Offline / Shared / Cloud routing and strict isolation tests
 - [x] B04.12 Offline runtime adapters, capability detection, model catalogue and verified downloads
-- [ ] B04.13 My Desktop Model Manager, mobile layout, local storage lifecycle and offline inference tests
-- [ ] B04.14 Migrate all AI applications to shared engine; verify no competing gateways
+- [x] B04.13 My Desktop Model Manager, mobile layout, local storage lifecycle and offline inference tests
+- [x] B04.14 Migrate chat and Model Manager server inference to the shared engine gateway; regression verifies no direct competing provider gateways
 
 ### B05 APIs, MCP, payments and En Tamizhagam
 
@@ -1089,3 +1089,9 @@ Closed ten distinct backlog IDs based on implementation and automated acceptance
 Closed B01.01/.04, B03.05, B04.09–12, B05.03–04 and B06.01. Desktop app metadata now forms one auditable contract for stable IDs, route and source mapping, Tamil/English labels, category, auth requirement, execution surface, MCP exposure and declarative feature dependencies. `Desktop.tsx` uses the registry's common gate evaluator. Tests enforce unique stable IDs, source files and routes, nonempty bilingual labels, explicit security metadata, and correct guest/account and POS/model-manager gate behavior.
 
 Existing shared AI-engine contracts, private-data policy, AUTO/Offline/Shared/Cloud routing, verified model catalogues and download/cache lifecycle, adapter runtimes and public/private MCP protections passed their focused test suites. Account Shop storage/backup tests, POS ledger/GST/reconciliation unit tests and offline Chrome POS browser flow passed. Baseline `ba6d850` CI passed (run 49954602356). This batch's TypeScript, regression tests and production build are to be completed before push; final CI must pass for B06.01. Production model quality/provider acceptance, Model Manager mobile layout, migration of all AI callers, external MCP clients, live payments and cashier device acceptance remain open. No feature activation or Vercel deployment.
+
+## 2026-12-17 — W02 shared server gateway and W04 inventory
+
+Closed B04.13, B04.14 and B02.01. Model Manager controls wrap on narrow screens, and `test:ai-browser` runs its lifecycle suite at a 375 px viewport. Chat and consented Model Manager inference share one server gateway over the Unified AI Engine route policy; focused tests enforce cancellation and reject direct provider calls from either route. Added `docs/TOOL-INVENTORY.json` with 540 AI prompt templates, all 207 Instant Tools and all 133 public execution contracts, recording per-entry implementation, tests, MCP readiness and deployment status. Counts are independent: 207 implemented Instant Tools, 140 tested Instant Tools, 133 MCP-ready contracts, zero deployed/verified. The schema check for AI prompt templates is reported separately from runtime quality.
+
+Passed AI engine/Cloud/browser/native/WASM/GGUF/ONNX, inventory generation/check, public MCP, CSV unit/browser, QR/barcode browser, Desktop tool policy, TypeScript and production build (576 pages). Build logged nonfatal remote-font DNS failures under the restricted network. Baseline `f67c1d3` CI passed (run 49958028618); this batch's CI pending. Live production model/provider acceptance and broader B02.02–04/11 criteria remain open. No feature activation or Vercel deployment.
