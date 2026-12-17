@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {tamilCalendar} from "../lib/tamil-calendar";
+import {calendarEclipses} from "../lib/calendar-eclipses";
 const dates=["2026-01-14","2026-04-14","2026-12-13","2024-02-29"];
 for(const date of dates){
  const r=tamilCalendar(date,13.0827,80.2707);
@@ -39,4 +40,26 @@ assert.throws(()=>tamilCalendar("2101-01-01",13,80));
 assert.throws(()=>tamilCalendar("2026-02-30",13,80));
 assert.throws(()=>tamilCalendar("2026-01-01",NaN,80));
 assert.throws(()=>tamilCalendar("2026-01-01",-13,80));
+for(const [date,latitude,longitude] of [["2026-01-01",13.0827,80.2707],["2026-08-12",13.0827,80.2707]] as const){
+ const eclipse=calendarEclipses(date,latitude,longitude);
+ const start=Date.parse(date+"T00:00:00+05:30");
+ assert.ok(Date.parse(eclipse.solar.peak)>=start,"solar result must follow query date");
+ assert.ok(Date.parse(eclipse.solar.start)<=Date.parse(eclipse.solar.peak));
+ assert.ok(Date.parse(eclipse.solar.end)>=Date.parse(eclipse.solar.peak));
+ assert.ok(eclipse.solar.obscuration>=0&&eclipse.solar.obscuration<=1);
+ assert.ok(eclipse.solar.peakAltitude>=-90&&eclipse.solar.peakAltitude<=90);
+ assert.ok(Date.parse(eclipse.lunar.peak)>=start,"lunar result must follow query date");
+ assert.ok(eclipse.lunar.localVisibility.peakAltitude>=-90&&eclipse.lunar.localVisibility.peakAltitude<=90);
+ assert.equal(eclipse.lunar.localVisibility.method,"Five-minute samples of apparent lunar center altitude; terrain and weather excluded.");
+ const visibility=eclipse.lunar.localVisibility;
+ assert.equal(visibility.potentiallyVisible,visibility.firstVisibleSample!==null&&visibility.lastVisibleSample!==null);
+ if(visibility.firstVisibleSample&&visibility.lastVisibleSample){assert.ok(Date.parse(visibility.firstVisibleSample)<=Date.parse(visibility.lastVisibleSample));assert.ok(Date.parse(visibility.firstVisibleSample)>=Date.parse(eclipse.lunar.penumbral?.start??eclipse.lunar.peak));assert.ok(Date.parse(visibility.lastVisibleSample)<=Date.parse(eclipse.lunar.penumbral?.end??eclipse.lunar.peak));}
+ assert.match(eclipse.method,/Next local solar eclipse and next global lunar eclipse/);
+ for(const phase of [eclipse.lunar.penumbral,eclipse.lunar.partial,eclipse.lunar.total]) if(phase){assert.ok(Date.parse(phase.start)<Date.parse(eclipse.lunar.peak));assert.ok(Date.parse(phase.end)>Date.parse(eclipse.lunar.peak));}
+}
+assert.throws(()=>calendarEclipses("not-a-date",13,80));
+assert.throws(()=>calendarEclipses("2026-02-30",13,80));
+assert.throws(()=>calendarEclipses("2026-1-01",13,80));
+assert.throws(()=>calendarEclipses("2026-01-01",91,80));
+assert.throws(()=>calendarEclipses("2026-01-01",13,181));
 console.log("Tamil Calendar structural checks passed");

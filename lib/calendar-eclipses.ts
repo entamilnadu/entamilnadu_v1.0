@@ -1,7 +1,7 @@
 import {Observer,SearchLocalSolarEclipse,SearchLunarEclipse,Body,Equator,Horizon} from "astronomy-engine";
 export function calendarEclipses(date:string,latitude:number,longitude:number){
- const start=new Date(date+"T00:00:00+05:30");
- if(!Number.isFinite(start.getTime())||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)throw new Error("Invalid eclipse query");
+ const calendarDate=new Date(date+"T00:00:00Z"),start=new Date(date+"T00:00:00+05:30");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(calendarDate.getTime())||calendarDate.toISOString().slice(0,10)!==date||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)throw new Error("Invalid eclipse query");
  const solar=SearchLocalSolarEclipse(start,new Observer(latitude,longitude,0));
  const lunar=SearchLunarEclipse(start);
  const peak=lunar.peak.date.getTime();

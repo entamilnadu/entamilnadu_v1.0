@@ -20,7 +20,7 @@
     "test:code-tools-browser": "node scripts/test-code-tools-browser.mjs",
     "test:environment-tools-browser": "node scripts/test-environment-tools-browser.mjs",
     "test:local-tools-browser": "node scripts/test-local-tools-browser.mjs",
-      "test:open-api": "tsx scripts/test-open-api.ts",
+    "test:open-api": "tsx scripts/test-open-api.ts",
     "test:shop-storage": "tsx scripts/test-our-shop-storage.ts",
     "test:desktop": "tsc --strict --skipLibCheck --target ES2020 --module commonjs --outDir tests/desktop/build app/my-desktop/window-geometry.ts app/my-desktop/window-state.ts app/my-desktop/launcher-preferences.ts app/my-desktop/window-focus.ts && node tests/desktop/window-geometry.test.cjs && node tests/desktop/window-state.test.cjs && node tests/desktop/launcher-preferences.test.cjs && node tests/desktop/window-focus.test.cjs && tsx scripts/test-desktop-tool-policy.ts",
     "test:desktop-browser": "node scripts/test-desktop-browser.mjs",

@@ -54,6 +54,10 @@ Prepared 18 December 2026. Give this file and the repository URL to the next AI.
 - [ ] B02.05–09. Verify Calendar/Jathagam/compatibility conventions and source data, then verify Tamil Library editions, licensing and coverage before claiming acceptance. Continue reader, search, audio and citation-aware workflows on verified content.
 - [ ] B02.05. Calendar regression now checks four dates (including leap day), sunrise/sunset window bounds, location-dependent event times, tithi/karana/nakshatra/yoga transitions, lunar-month boundaries, Tamil year range, provisional Gowri labeling, IST zone, and invalid dates/coordinates. `npm.cmd run test:calendar` and standalone TypeScript pass. Astronomical reference accuracy, sidereal/month boundary conventions, observance dates, eclipse/source coverage and external-almanac comparison remain open; this is structural coverage, not a verified Panchanga acceptance.
 
+## 2026-12-18 — B02.05 eclipse checks and calendar input hardening
+
+Extended calendar regressions for eclipse ordering, bounded obscuration/altitudes, lunar phase windows, sampled local visibility ranges, and invalid observer/date values. Hardened `calendarEclipses` against noncanonical and impossible ISO dates (including normalized dates such as February 30). `npm.cmd run test:calendar`, `npm.cmd run typecheck`, and `git diff --check` pass. These checks are structural; eclipse visibility and calendar conventions still need comparison with authoritative almanac/reference data. GitHub Actions for parent `d76f1d1` reports no push workflow runs. The shell cannot resolve github.com, so only the connected GitHub API can sync this local batch; do not call the changes merged until the commit SHA and ref are verified. No deployment.
+
 ### W05 Commerce, POS and One2
 
 - [ ] B03.06–09, B03.12. Reuse the existing encrypted Our Shop, POS, inventory and reconciliation foundations. Validate stock, receipts, accounting, reversals and repeat/concurrent actions in an offline account workflow before expanding business integrations. B03.05 local encrypted shop workflows passed unit and Chrome acceptance.
