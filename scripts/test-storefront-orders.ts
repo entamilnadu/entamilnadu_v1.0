@@ -28,6 +28,9 @@ assert.equal(isStorefrontSlug("tamil-kadai"),true);assert.equal(isStorefrontSlug
 assert.equal(isValidStorefrontQuantity(1),true);assert.equal(isValidStorefrontQuantity(99),true);assert.equal(isValidStorefrontQuantity(0),false);assert.equal(isValidStorefrontQuantity(1.5),false);assert.equal(isValidStorefrontQuantity(100),false);
 assert.equal(canTransitionOrderStatus("received","accepted"),true);assert.equal(canTransitionOrderStatus("accepted","fulfilled"),true);
 assert.equal(canTransitionOrderStatus("received","fulfilled"),false);assert.equal(canTransitionOrderStatus("fulfilled","cancelled"),false);assert.equal(canTransitionOrderStatus("cancelled","accepted"),false);
+const orderStatuses=["received","accepted","rejected","fulfilled","cancelled"];
+const permittedOrderTransitions=new Set(["received>accepted","received>rejected","received>cancelled","accepted>fulfilled","accepted>cancelled"]);
+for(const current of orderStatuses)for(const next of orderStatuses)assert.equal(canTransitionOrderStatus(current,next),permittedOrderTransitions.has(`${current}>${next}`),`Unexpected order transition ${current} → ${next}`);
 
 assert.ok(sql.includes("manage_organization_member"));
 assert.ok(sql.includes("coalesce(e->>'quantity','') !~ '^[1-9][0-9]?') then"));
@@ -55,6 +58,7 @@ console.log("W05 tenant-scoped storefront, catalog, staff management, order inta
 // Guard the executable PostgreSQL CI fixture against malformed dollar quoting.
 const postgresFixture=read("scripts/test-storefront-postgres.sql").replaceAll("\r\n","\n");
 assert.match(postgresFixture,/Direct status jump unexpectedly succeeded/);
+assert.match(postgresFixture,/Terminal status transition unexpectedly succeeded/);
 assert.match(postgresFixture,/Direct payment status mutation unexpectedly succeeded/);
 assert.ok(/\nDO \$\$ BEGIN\n[^\n]*Outsider can see another tenant organization/.test(postgresFixture),"outsider assertion must use a valid double-dollar DO opener");
 assert.ok(!postgresFixture.includes("\nDO $ BEGIN\n"),"single-dollar DO opener is invalid PostgreSQL syntax");
