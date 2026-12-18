@@ -33,6 +33,8 @@ This is an ID-level count: B02.05, B02.10; B03.01, B03.02, B03.04, B03.06–10, 
 
 First queue item advanced in this batch: extended the CI-wired Chrome local-tools suite to exercise the calendar holiday card in English and Tamil, validate the Gazette link and limited applicability, confirm the banks-only entry and verify 2026 entries do not leak into other years. Browser regression passed. B02.05 remains open for astronomical and regional-calendar validation.
 
+W01 queue advancement: `scripts/test-desktop-browser.mjs` now verifies account A → B on bfcache resume, active `SIGNED_IN` switch from B → A, per-account vault state (`Prepare vault` for B versus `Unlock` for A), and sign-out clearing the identity in the production `useDesktopAccount`/`VaultSettings` components. `npm.cmd run test:desktop-browser` passed. This remains simulated Supabase acceptance; real two-account auth, mobile, screen-reader and physical storage pressure still block B03.01–02 closure. Continue B03.02 next with any missing local recovery acceptance, then B03.04 migration; do not close IDs based on this test alone.
+
 ## Remaining work by milestone
 
 ### W01 Desktop, identity and vault

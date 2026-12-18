@@ -15,7 +15,7 @@ const bundle=await build({
     import {accountDocumentStorage} from "./lib/tamil-docs/account-storage";
     function Screen(){
       const {ready,account}=useDesktopAccount(true);
-      return account?<VaultSettings key={account.id} owner={account.id} language="en"/>:
+      return account?<><span role="status">{account.id}</span><VaultSettings key={account.id} owner={account.id} language="en"/></>:
         <span>{ready?"Guest":"Checking account"}</span>;
     }
     Object.assign(window,{readVault,VaultSession,bindVaultLock,accountDocumentStorage,
@@ -48,7 +48,7 @@ async function tab(context){
   page.setDefaultTimeout(8000);
   await page.route("**/*",route=>{
     const path=new URL(route.request().url()).pathname;
-    if(path==="/api/desktop/session")return route.fulfill({json:{account:{id:identity,email:"user@example.test"}}});
+    if(path==="/api/desktop/session")return route.fulfill({json:{account:{id:identity,email:identity===a?"a@example.test":"b@example.test"}}});
     return route.fulfill({contentType:"text/html",body:"<!doctype html><body></body>"});
   });
   await page.goto("https://desktop.test/");
@@ -210,6 +210,7 @@ try{
     indexedDB.open=()=>{throw new DOMException("Denied","SecurityError")};
     mount();
   });
+  await first.getByText(a,{exact:true}).waitFor();
   await first.getByText("Retry storage check").waitFor();
   assert.equal(await first.locator("input").count(),0);
   await first.evaluate(()=>{indexedDB.open=openDB});
@@ -260,7 +261,12 @@ try{
   await first.getByText("Checking account").waitFor();
   identity=b;
   await first.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true})));
+  await first.getByText(b,{exact:true}).waitFor();
   await first.getByText("Prepare vault").waitFor();
+  identity=a;
+  await first.evaluate(()=>authEvent("SIGNED_IN"));
+  await first.getByText(a,{exact:true}).waitFor();
+  await first.getByRole("button",{name:"Unlock",exact:true}).waitFor();
   await first.evaluate(()=>authEvent("SIGNED_OUT"));
   await first.getByText("Guest").waitFor();
   // Independent contexts below keep the restored profile separate from this storage-event test.

@@ -1168,3 +1168,7 @@ Added a bilingual 2026 holiday dataset transcribed from Tamil Nadu Government Ga
 ## 2026-12-18 — Partial-ID priority audit and B02.05 browser acceptance
 
 Corrected the partial-ID inventory: B04.09–12 were already complete, while B03.10, B04.03, and B05.05–06 had been omitted. The corrected 21 open partial IDs are listed and ordered in `EN-TAMILNADU-AI-HANDOFF.md`, with unavailable live credentials/devices/approvals separated from local work. Extended the CI-wired Chrome local-tools suite to verify the 2026 Tamil Nadu Gazette holiday card in English and Tamil, source link, bank-only qualification, stated scope, and year boundary. The first run exposed only an overly strict test locator for the combined holiday/applicability row; the corrected browser suite passed. No backlog ID was closed. No Vercel deployment.
+
+## 2026-12-18 — W01 account-switch browser regression
+
+Extended `scripts/test-desktop-browser.mjs` against the production account hook and Vault Settings UI. Chrome now checks A → B on bfcache resume, an active Supabase `SIGNED_IN` switch B → A, the account-specific vault setup/unlock states, and that sign-out returns to Guest. `npm.cmd run test:desktop-browser` passed with simulated identity replies and real browser IndexedDB. B03.01–02 remain open for real two-account Supabase sessions, mobile/screen-reader use and natural storage pressure. No feature changes or deployment.
