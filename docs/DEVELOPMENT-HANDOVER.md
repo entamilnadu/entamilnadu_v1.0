@@ -1172,3 +1172,7 @@ Corrected the partial-ID inventory: B04.09–12 were already complete, while B03
 ## 2026-12-18 — W01 account-switch browser regression
 
 Extended `scripts/test-desktop-browser.mjs` against the production account hook and Vault Settings UI. Chrome now checks A → B on bfcache resume, an active Supabase `SIGNED_IN` switch B → A, the account-specific vault setup/unlock states, and that sign-out returns to Guest. `npm.cmd run test:desktop-browser` passed with simulated identity replies and real browser IndexedDB. B03.01–02 remain open for real two-account Supabase sessions, mobile/screen-reader use and natural storage pressure. No feature changes or deployment.
+
+## 2026-12-18 — W05 public storefront projection allowlist
+
+Added runtime projection functions for the anonymous public storefront profile and catalog. The API now serializes only named public fields and drops malformed rows; organization/owner IDs, billing fields, private inventory identifiers, supplier/cost/stock fields, and arbitrary attached properties do not cross the public route. All route responses remain no-store. `npm.cmd run test:storefront` injects sensitive fields into fixture rows and verifies the exact output allowlist plus malformed profile/item rejection. Standalone TypeScript passed. B03.09 advances but remains open for real tenant/RLS checks, public API browser acceptance and storefront/POS reconciliation. No deployment.

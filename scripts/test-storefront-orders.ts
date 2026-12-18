@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {canTransitionOrderStatus,isStorefrontSlug,isValidStorefrontQuantity} from "../lib/storefront/order-policy";
 import {parseRupeesToPaise} from "../lib/storefront/price";
+import {projectPublicStorefrontItems,projectPublicStorefrontProfile} from "../lib/storefront/public-projection";
 const read=(p:string)=>readFileSync(p,"utf8");
 const sql=read("supabase/storefront-orders.sql"),org=read("lib/auth/organization-context.ts"),roles=read("lib/auth/roles.ts");
 const create=read("app/api/orders/route.ts"),inbox=read("app/api/orders/inbox/route.ts"),store=read("app/api/storefront/route.ts"),items=read("app/api/storefront/items/route.ts");
@@ -17,7 +18,7 @@ assert.match(roles,/manage:\["owner","admin","manager"\]/);assert.match(create,/
 assert.match(create,/create_storefront_order/);assert.match(create,/Payment has not been collected/);
 assert.match(inbox,/resolveOrganizationContext/);assert.match(inbox,/hasOrganizationPermission\(resolved\.context\.role,"manage"\)/);
 assert.match(inbox,/\.eq\("organization_id",resolved\.context\.organizationId\)/);assert.match(inbox,/\.eq\("order_status",current\.order_status\)/);assert.doesNotMatch(inbox,/payment_status\s*:/);
-assert.match(store,/hasOrganizationPermission/);assert.match(items,/hasOrganizationPermission/);assert.match(items,/export async function PATCH/);assert.match(items,/\.eq\("organization_id",resolved\.context\.organizationId\)/);assert.match(items,/hasOrganizationPermission\(resolved\.context\.role,"manage"\)/);assert.match(items,/body\.isActive/);assert.match(items,/Number\.isSafeInteger\(body\.pricePaise\)/);assert.match(panel,/api\/storefront\/items/);assert.match(panel,/is_active\?t\("பட்டியலிலிருந்து மறை","Deactivate"\)/);assert.match(store,/getFeatureFlags/);assert.match(items,/getFeatureFlags/);assert.match(inbox,/getFeatureFlags/);assert.match(publicRoute,/const publicStore=\{slug:store\.slug/);assert.doesNotMatch(publicRoute,/storefront:store[,}]/);assert.match(publicRoute,/getFeatureFlags/);
+assert.match(store,/hasOrganizationPermission/);assert.match(items,/hasOrganizationPermission/);assert.match(items,/export async function PATCH/);assert.match(items,/\.eq\("organization_id",resolved\.context\.organizationId\)/);assert.match(items,/hasOrganizationPermission\(resolved\.context\.role,"manage"\)/);assert.match(items,/body\.isActive/);assert.match(items,/Number\.isSafeInteger\(body\.pricePaise\)/);assert.match(panel,/api\/storefront\/items/);assert.match(panel,/is_active\?t\("பட்டியலிலிருந்து மறை","Deactivate"\)/);assert.match(store,/getFeatureFlags/);assert.match(items,/getFeatureFlags/);assert.match(inbox,/getFeatureFlags/);assert.match(publicRoute,/projectPublicStorefrontProfile\(store\)/);assert.match(publicRoute,/projectPublicStorefrontItems\(items\)/);assert.doesNotMatch(publicRoute,/storefront:store[,}]/);assert.match(publicRoute,/getFeatureFlags/);
 assert.match(flags,/one2Storefront:false/);assert.match(flags,/!flags\.myDesktop/);assert.match(desktop,/storefrontEnabled=\{flags\.one2Storefront\}/);
 assert.match(publicPage,/api\/orders/);assert.match(publicPage,/Payment has not been collected/);assert.match(panel,/api\/orders\/inbox/);assert.match(panel,/api\/storefront\/items/);
 assert.equal(parseRupeesToPaise("0"),0);assert.equal(parseRupeesToPaise("12"),1200);assert.equal(parseRupeesToPaise("12.3"),1230);assert.equal(parseRupeesToPaise("12.34"),1234);assert.equal(parseRupeesToPaise("0001.05"),105);assert.equal(parseRupeesToPaise(" 12.34 "),1234);assert.equal(parseRupeesToPaise(""),null);assert.equal(parseRupeesToPaise("-1"),null);assert.equal(parseRupeesToPaise("1.234"),null);assert.equal(parseRupeesToPaise("1e3"),null);assert.equal(parseRupeesToPaise("12345678901"),null);
@@ -53,3 +54,20 @@ console.log("W05 tenant-scoped storefront, catalog, staff management, order inta
 const postgresFixture=read("scripts/test-storefront-postgres.sql").replaceAll("\r\n","\n");
 assert.ok(/\nDO \$\$ BEGIN\n[^\n]*Outsider can see another tenant organization/.test(postgresFixture),"outsider assertion must use a valid double-dollar DO opener");
 assert.ok(!postgresFixture.includes("\nDO $ BEGIN\n"),"single-dollar DO opener is invalid PostgreSQL syntax");
+
+const sensitiveProfile={organization_id:"private-org",owner_id:"private-owner",billing_email:"private@example.test",slug:"tamil-kadai",display_name:"தமிழ் கடை",description:"Public shop",city:"Chennai",public_contact:null,privateNotes:"never public"};
+assert.deepEqual(projectPublicStorefrontProfile(sensitiveProfile),{slug:"tamil-kadai",display_name:"தமிழ் கடை",description:"Public shop",city:"Chennai",public_contact:null});
+assert.equal(projectPublicStorefrontProfile({...sensitiveProfile,slug:"Invalid Slug"}),null,"malformed profile is not projected");
+const publicItems=projectPublicStorefrontItems([
+ {id:"123e4567-e89b-42d3-a456-426614174001",name:"Rice",description:null,item_type:"product",price_paise:12000,currency_code:"INR",organization_id:"private-org",cost_paise:7000,stock:500,product_id:"private-product",supplier:"private-supplier"},
+ {id:"123e4567-e89b-42d3-a456-426614174002",name:"Delivery",description:"Service",item_type:"service",price_paise:500,currency_code:"INR",privateInventory:{stock:100}},
+ {id:"bad-id",name:"Malformed",description:null,item_type:"product",price_paise:100,currency_code:"INR"},
+ {id:"123e4567-e89b-42d3-a456-426614174003",name:"Bad price",description:null,item_type:"product",price_paise:Infinity,currency_code:"INR"}
+]);
+assert.deepEqual(publicItems,[
+ {id:"123e4567-e89b-42d3-a456-426614174001",name:"Rice",description:null,item_type:"product",price_paise:12000,currency_code:"INR"},
+ {id:"123e4567-e89b-42d3-a456-426614174002",name:"Delivery",description:"Service",item_type:"service",price_paise:500,currency_code:"INR"}
+]);
+assert.doesNotMatch(JSON.stringify({storefront:projectPublicStorefrontProfile(sensitiveProfile),items:publicItems}),/private-org|private-owner|billing_email|privateNotes|cost_paise|stock|private-product|supplier|privateInventory/);
+assert.match(publicRoute,/projectPublicStorefrontProfile\(store\)/);
+assert.match(publicRoute,/projectPublicStorefrontItems\(items\)/);
