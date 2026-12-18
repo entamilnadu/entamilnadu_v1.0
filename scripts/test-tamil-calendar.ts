@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {tamilCalendar} from "../lib/tamil-calendar";
 import {calendarEclipses} from "../lib/calendar-eclipses";
+import {tamilPublicHolidays2026,tamilPublicHolidaysForDate,tamilPublicHolidaySource} from "../lib/tamil-public-holidays";
 const dates=["2026-01-14","2026-04-14","2026-12-13","2024-02-29"];
 for(const date of dates){
  const r=tamilCalendar(date,13.0827,80.2707);
@@ -62,4 +63,12 @@ assert.throws(()=>calendarEclipses("2026-02-30",13,80));
 assert.throws(()=>calendarEclipses("2026-1-01",13,80));
 assert.throws(()=>calendarEclipses("2026-01-01",91,80));
 assert.throws(()=>calendarEclipses("2026-01-01",13,181));
+assert.equal(tamilPublicHolidays2026.length,24,"use the complete 2026 Gazette list");
+assert.equal(new Set(tamilPublicHolidays2026.map(x=>x.date)).size,24,"Gazette holiday dates must be unique");
+assert.equal(tamilPublicHolidays2026.filter(x=>x.banksOnly).length,1,"annual account closing is restricted to banks");
+assert.equal(tamilPublicHolidays2026.find(x=>x.banksOnly)?.date,"2026-04-01");
+assert.equal(tamilPublicHolidaysForDate("2026-04-14")[0]?.nameEn,"Tamil New Year's Day / Dr. B.R. Ambedkar's Birthday");
+assert.equal(tamilPublicHolidaysForDate("2026-11-08")[0]?.nameTa,"தீபாவளி");
+assert.equal(tamilPublicHolidaysForDate("2025-11-08").length,0,"do not imply the 2026 notice covers other years");
+assert.equal(tamilPublicHolidaySource,"https://stationeryprinting.tn.gov.in/extraordinary/2025/721_Ex_II_1_2025.pdf");
 console.log("Tamil Calendar structural checks passed");
