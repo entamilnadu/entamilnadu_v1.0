@@ -109,7 +109,7 @@ Unchecked means pending implementation, integration or verification; it does not
 ### B06 Release and operations
 
 - [x] B06.01 Verify current main CI, dependency lock strategy, full TypeScript build and regression tests
-- [ ] B06.02 Audit Supabase migrations, RLS, authorization, secrets, privacy, abuse protection and payment security
+- [x] B06.02 Repository source audit of Supabase migrations/RLS, authorization, secrets, privacy, abuse protection and payment security. `docs/SUPABASE-SECURITY-SOURCE-AUDIT.md` records reviewed boundaries and local regressions. Live database migration/grant state and production payment/provider acceptance remain release checks; no production setup was changed.
 - [ ] B06.03 Browser/mobile E2E, accessibility, SEO, performance benchmarks and production inference
 - [x] B06.04 Validate admin token configuration and all feature gates; keep unverified features disabled. The shared validator rejects missing/short secrets and wrong or malformed Bearer tokens; feature tests cover every dependency edge and confirm privileged integrations default off. `.env.example` documents the server-only 32-character minimum. Live production secret configuration was not inspected; no secret or flag was changed.
 - [ ] B06.05 Configure Vercel preview suppression and release controls; verify actual quota reset, deploy only at agreed milestones
@@ -1188,3 +1188,7 @@ Closed B03.12 at the repository acceptance level. `node_modules/.bin/tsx scripts
 ## 2026-12-18 — B04.01 provider configuration and monitoring acceptance
 
 Closed B04.01 at the repository acceptance level. Added a finite server-side provider catalogue with bounded timeout parsing, privacy-safe provider attempt/latency metrics, sanitized structured logs, and an admin-token-protected no-store health endpoint. `node_modules/.bin/tsx scripts/test-ai-cloud.ts` passed configured-provider parsing, timeout bounds, cancellation/no-retry, rate-limit fallback, bounded-timeout fallback, quota and telemetry privacy checks. `scripts/test-ai-engine.ts` and standalone TypeScript passed. Historical Topstar/model-aggregator source review and architecture decisions are captured in `docs/AI-PROVIDER-REVIEW.md`. Metrics are process-local and reset on restart; actual provider quality, licensing and retention checks remain B04.02. No provider credentials or deployment changed.
+
+## 2026-12-18 — B06.02 Supabase and payment source audit
+
+Closed B06.02 at the repository source-audit level. Reviewed the Supabase SQL inventory, RLS/grants and privileged functions, admin/organization authorization, feature and model tables, Connect private data, and PayU checkout/callback verification. Hardened the auth profile trigger to use an empty `search_path`; added `scripts/test-supabase-security.ts` and wired it into CI. The source audit, storefront policy suite, PayU route/provider-verification suite including mocked Chrome checkout, and TypeScript passed locally. PostgreSQL is unavailable in this local environment; PostgreSQL 16 suites exist in CI, but a run for this change is pending. Production migration/grants, live payment/provider, and deployed secret acceptance remain unverified and are not claimed. See `docs/SUPABASE-SECURITY-SOURCE-AUDIT.md`. No production migration, payment activation, or deployment.

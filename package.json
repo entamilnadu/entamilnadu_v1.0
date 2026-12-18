@@ -13,6 +13,7 @@
     "generate:tool-inventory": "tsx scripts/generate-tool-inventory.ts",
     "test:tool-inventory": "tsx scripts/test-tool-inventory.ts && tsx scripts/generate-tool-inventory.ts --check",
     "test:features": "tsx scripts/test-feature-flags.ts",
+    "test:supabase-security": "tsx scripts/test-supabase-security.ts",
     "test:payu": "node scripts/test-payu-donations.mjs",
     "test:calendar": "tsx scripts/test-tamil-calendar.ts",
     "test:csv": "tsx scripts/test-csv.ts",

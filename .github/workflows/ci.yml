@@ -98,6 +98,7 @@ jobs:
       - run: pnpm test:ai-wasm
       - run: pnpm test:ai-gguf
       - run: pnpm test:features
+      - run: pnpm test:supabase-security
       - run: pnpm test:payu
       - run: pnpm test:public-tools
       - run: pnpm test:account-documents
