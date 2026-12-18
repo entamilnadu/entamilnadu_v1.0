@@ -23,6 +23,9 @@ assert.match(page,/sessionStorage\.getItem\("entamilnadu-guest-chat-session"\)/)
 assert.match(page,/sessionStorage\.removeItem\("entamilnadu-guest-chat-session"\)/);
 assert.match(page,/localStorage\.getItem\(localThreadKey\)/);
 assert.match(page,/localStorage\.setItem\(localThreadKey,/);
+assert.match(page,/loadedLocalThreadKey\.current=localThreadKey/,"A storage key is writable only after it has been loaded");
+assert.match(page,/loadedLocalThreadKey\.current!==localThreadKey\)return/,"Account changes cannot persist the previous account snapshot under the new key");
+assert.match(page,/setThreads\(\[\]\);try\{const raw=localStorage\.getItem\(localThreadKey\)/,"Account history is cleared before reading a different storage key");
 assert.match(page,/event\.key!==localThreadKey/);
 assert.match(page,/chatAccountEpoch\.current\+\+/);
 assert.match(page,/isCurrentChatAccountEpoch\(requestAccountEpoch,chatAccountEpoch\.current\)/);
