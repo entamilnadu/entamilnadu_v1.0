@@ -1,12 +1,12 @@
-export type AIMessage={role:"system"|"user"|"assistant";content:string};type Provider={id:string;endpoint:string;model:string;keys:string[];headers?:Record<string,string>};const cooldowns=new Map<string,number>();const keyCursors=new Map<string,number>();
-const parseKeys=(s?:string)=>(s||"").split(",").map(x=>x.trim()).filter(Boolean);
-function providers():Provider[]{const p:Provider[]=[];const groq=parseKeys(process.env.GROQ_API_KEYS),google=parseKeys(process.env.GOOGLE_AI_STUDIO_KEYS),router=parseKeys(process.env.OPENROUTER_API_KEYS);if(groq.length)p.push({id:"groq",endpoint:"https://api.groq.com/openai/v1/chat/completions",model:"llama-3.3-70b-versatile",keys:groq});if(google.length)p.push({id:"google-ai-studio",endpoint:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",model:"gemini-2.5-flash",keys:google});if(router.length)p.push({id:"openrouter",endpoint:"https://openrouter.ai/api/v1/chat/completions",model:"openrouter/free",keys:router,headers:{"HTTP-Referer":"https://entamilnadu.ai","X-Title":"entamilnadu.ai"}});return p;}
+import {configuredAIProviders,configuredAITimeoutMs} from "./ai-engine/provider-config";
+import {recordAIProviderOutcome} from "./ai-engine/provider-health";
+export type AIMessage={role:"system"|"user"|"assistant";content:string};const cooldowns=new Map<string,number>();const keyCursors=new Map<string,number>();
 export function classifyIntent(s:string){if(/quiz|வினாடி|கேள்வி|tnpsc/i.test(s))return"STRUCTURED_QUIZ";if(/translate|மொழிபெயர்|தமிழாக்க/i.test(s))return"TRANSLATION";if(/grammar|சந்தி|இலக்கண|திருத்த/i.test(s))return"DEEP_TAMIL";if(/சுருக்க|summari/i.test(s))return"SUMMARY";return"FAST_CHAT";}
 /** A cancelled private prompt must never be retried against another provider. */
 export async function streamAI(messages:AIMessage[],signal?:AbortSignal){
  const ensureActive=()=>{if(signal?.aborted)throw Error("AI request cancelled");};
  ensureActive();
- const all=providers();
+ const all=configuredAIProviders();
  if(!all.length)throw new Error("AI_PROVIDER_NOT_CONFIGURED");
  const ready=all.filter(p=>(cooldowns.get(p.id)||0)<Date.now());
  let last:unknown;
@@ -17,9 +17,10 @@ export async function streamAI(messages:AIMessage[],signal?:AbortSignal){
    ensureActive();
    const key=p.keys[(start+offset)%p.keys.length];
    keyCursors.set(p.id,(start+offset+1)%p.keys.length);
+   const startedAt=Date.now();let requestSignal:AbortSignal|undefined;
    try{
-    const timeout=AbortSignal.timeout(Number(process.env.AI_TIMEOUT_MS||45000));
-    const requestSignal=signal?AbortSignal.any([signal,timeout]):timeout;
+    const timeout=AbortSignal.timeout(configuredAITimeoutMs());
+    requestSignal=signal?AbortSignal.any([signal,timeout]):timeout;
     ensureActive();
     const response=await fetch(p.endpoint,{
      method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${key}`,...p.headers},
@@ -27,18 +28,21 @@ export async function streamAI(messages:AIMessage[],signal?:AbortSignal){
     });
     ensureActive();
     if(response.status===429||response.status>=500){
+     recordAIProviderOutcome(p.id,response.status===429?"rate_limited":"provider_error",Date.now()-startedAt);
      cooldowns.set(p.id,Date.now()+60000);
      last=new Error("PROVIDER_BUSY");
      continue;
     }
-    if(!response.ok){last=new Error("PROVIDER_ERROR");continue;}
+    if(!response.ok){recordAIProviderOutcome(p.id,"provider_error",Date.now()-startedAt);last=new Error("PROVIDER_ERROR");continue;}
     if(!response.body)throw new Error("EMPTY_STREAM");
+    recordAIProviderOutcome(p.id,"success",Date.now()-startedAt);
     return {response,provider:p.id,model:p.model};
    }catch(error){
     // AbortError and transports which ignore AbortSignal both stop here.
     // Continuing to another provider after user cancellation would leak a
     // second copy of the same private prompt without new consent.
     ensureActive();
+    recordAIProviderOutcome(p.id,requestSignal?.aborted?"timeout":"transport_error",Date.now()-startedAt);
     last=error;
     cooldowns.set(p.id,Date.now()+30000);
    }

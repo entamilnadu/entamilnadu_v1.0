@@ -6,7 +6,7 @@ Prepared 18 December 2026. Give this file and the repository URL to the next AI.
 
 - Repository https://github.com/entamilnadu/entamilnadu_v1.0 (fork of https://github.com/1topstarai/entamilnadu).
 - Remote `main` before this batch was `1e473f34a3b22660bdad33c237cdfaa4169c8610`; no push workflow run was visible for it at batch start. CI for its ancestry remains in the source repository [run 50080454934](https://github.com/1topstarai/entamilnadu/actions/runs/50080454934), not the new fork. This fork now accepts pushes. Do not claim a fork CI result until an Actions run is observed. No Vercel deployment was requested or initiated.
-- Local checklist count: 68 numbered IDs, 31 marked complete, 37 open. Of the open IDs, 19 are partially advanced and 18 have no recorded progress. Several depend on real devices, production providers, credentials or approvals; counts are IDs, not remaining-effort estimates.
+- Local checklist count: 68 numbered IDs, 32 marked complete, 36 open. Of the open IDs, 18 are partially advanced and 18 have no recorded progress. Several depend on real devices, production providers, credentials or approvals; counts are IDs, not remaining-effort estimates.
 - B02.02 and B02.03 are complete. The catalogue audit verifies unique IDs/titles, no prompt fallbacks, and complete implementation mapping. Four repeated same-unit numeric formula families were reviewed and confirmed to serve distinct domain workflows; generated conversion/GST variants retain unique IDs. The identical running-pace duplicate was replaced with a race finish-time estimate. All B02.03 allocations remain met; personal health calculations stay out of public REST/MCP.
 - Latest local evidence: private stocktake unit tests, Chrome and Edge real-IndexedDB POS workflows, TypeScript, and production build passed. Stocktake records stay encrypted, survive lock/unlock, identify later ledger changes, and do not create accounting entries. The build generated 576 pages; external font fetches logged DNS failures, but the build completed successfully.
 - Read the most recent entries in docs/DEVELOPMENT-HANDOVER.md and docs/BROWSER-FIRST-BATCH-PLAN.md, then consult docs/MASTER-DEVELOPMENT-PLAN.md for acceptance criteria. Older progress entries describe historical states.
@@ -19,13 +19,13 @@ Prepared 18 December 2026. Give this file and the repository URL to the next AI.
 - [ ] Try approved production model acceptance only when a reachable execution catalogue, an authorized test session, and an approved model ID and revision are available. The documented entamilnadu.ai execution catalogue returned HTTP 404 on the last two checks. Avoid repeatedly polling it without new environment information.
 - [ ] If live acceptance remains blocked, take the next independent workflow below. A concrete starting batch is W04 physical-device acceptance for exported Word and PDF documents and local Tamil speech, or W05 private POS reconciliation if the W04 work depends on unavailable devices.
 
-## Prioritized queue — 19 partially advanced open IDs
+## Prioritized queue — 18 partially advanced open IDs
 
-This is an ID-level count: B02.05, B02.10; B03.01, B03.02, B03.04, B03.06–08, B03.10; B04.01–03; B05.01, B05.05–06; B07.01–04. The original audit corrected an earlier miscount by removing B04.09–12 (complete) and adding B03.10, B04.03, B05.05–06. B03.09 and B03.12 have since closed on public/private boundary and local POS functional acceptance respectively. Do not close an ID just because its local code exists.
+This is an ID-level count: B02.05, B02.10; B03.01, B03.02, B03.04, B03.06–08, B03.10; B04.02–03; B05.01, B05.05–06; B07.01–04. The original audit corrected an earlier miscount by removing B04.09–12 (complete) and adding B03.10, B04.03, B05.05–06. B03.09, B03.12 and B04.01 have since closed on public/private boundary, local POS acceptance, and centralized provider controls/monitoring respectively. Do not close an ID just because its local code exists.
 
 1. **W01 account and recovery security — B03.01–02, B03.04.** Finish local browser isolation, recovery, import/migration and failure-path coverage first. Live two-account Supabase, real storage-pressure and physical-device checks need authorized accounts/devices and remain separate acceptance gates.
 2. **W05 private commerce and public boundary — B03.06–08.** Finish account-scoped storefront/order/inventory/reconciliation. Keep stock, ledger and buyer records private. B03.10 and B05.05–06 need approved pricing/merchant setup before activation; work on reversible local validation only.
-3. **W02 routing and model governance — B04.01–02.** Audit/test configured provider routing, timeouts, cancellation and no-fallback privacy locally; live provider quality and retention checks require approved credentials and an authorized model revision.
+3. **W02 routing and model governance — B04.02.** Live provider quality and retention checks require approved credentials and an authorized model revision.
 4. **W04 calendar and documents — B02.05, B02.10.** Calendar tests now cover the sourced bilingual 2026 Gazette display and its exact scope. Continue almanac/event reference validation and browser export/keyboard checks; physical speech, print and external Word acceptance need suitable devices/apps.
 5. **W04 discovery — B04.03.** Inspect the referenced `topstar.ai/explore` experience before adapting; the web reference was inaccessible on the last check, so defer source-dependent UI decisions and continue independent work.
 6. **W03 peer workflows — B07.01–04.** Continue deterministic consent, teardown and privacy coverage; live two-account/network, TURN and media acceptance needs separate authorized peers and infrastructure.
@@ -49,6 +49,8 @@ W05 order authorization advancement: database-level `guard_storefront_order_stat
 - [ ] B03.03–04. Finish authorized workspace migration and evaluate encrypted Drive backup separately when the provider setup and consent are available.
 
 ### W02 Unified AI Engine and approved models
+
+- [x] B04.01. Audited the previously inspected Topstar AI and model-aggregator routing candidates; configured one finite server provider list, bounded timeout policy, consent-aware routing/failover, existing quota enforcement, and privacy-safe admin-only provider telemetry. See `docs/AI-PROVIDER-REVIEW.md`. `test:ai-cloud`, `test:ai-engine`, TypeScript and `git diff --check` passed. Live provider quality/retention remains B04.02.
 
 - [x] B04.13. Model Manager mobile actions wrap at narrow widths; its browser regression runs at 375 px. Existing browser/native/ONNX suites cover local execution, cancellation, account changes, storage lifecycle and encrypted Tamil Docs round trips.
 - [x] B04.14. Chat and consented Model Manager inference now enter one server gateway and shared engine route policy. `test:ai-engine` verifies adapter routing/cancellation and guards both routes against direct provider calls.

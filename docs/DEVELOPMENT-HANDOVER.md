@@ -79,7 +79,7 @@ Unchecked means pending implementation, integration or verification; it does not
 
 ### B04 AI and TNACC
 
-- [ ] B04.01 Audit Topstar AI and model aggregator sources; central provider configuration, routing, timeout, fallback, quotas and monitoring
+- [x] B04.01 Audit Topstar AI/model aggregator candidates and centralize server providers, bounded timeouts, routing, consent-aware failover, quotas, and privacy-safe monitoring. See `docs/AI-PROVIDER-REVIEW.md`; live provider quality and retention remain B04.02.
 - [ ] B04.02 Verify Google AI Studio/Groq/OpenRouter inference; additional providers and Hugging Face Spaces integrations after policy review
 - [ ] B04.03 Explore discovery: inspect reference topstar.ai/explore before adaptation
 - [ ] B04.04 Review merged TNACC overlap, schema, role checks, enrollment, credential hashing, signed configuration, agent tests
@@ -1184,3 +1184,7 @@ Added regression coverage that the public storefront route never accesses the pr
 ## 2026-12-18 — B03.12 encrypted offline POS acceptance
 
 Closed B03.12 at the repository acceptance level. `node_modules/.bin/tsx scripts/test-pos.ts` and `scripts/test-account-shop-storage.ts` passed. `node scripts/test-pos-browser.mjs` passed in Chrome using real IndexedDB while offline, covering denomination tally, encrypted stocktake/follow-up, reports, date-range variance review, private-note exclusion, cross-tab sale, stale review, concurrent close deduplication and account isolation. Failed checkouts preserve the ledger; external payment settlement is never inferred. Physical cashier-device/accessibility acceptance remains B06.03; no payment activation or deployment.
+
+## 2026-12-18 — B04.01 provider configuration and monitoring acceptance
+
+Closed B04.01 at the repository acceptance level. Added a finite server-side provider catalogue with bounded timeout parsing, privacy-safe provider attempt/latency metrics, sanitized structured logs, and an admin-token-protected no-store health endpoint. `node_modules/.bin/tsx scripts/test-ai-cloud.ts` passed configured-provider parsing, timeout bounds, cancellation/no-retry, rate-limit fallback, bounded-timeout fallback, quota and telemetry privacy checks. `scripts/test-ai-engine.ts` and standalone TypeScript passed. Historical Topstar/model-aggregator source review and architecture decisions are captured in `docs/AI-PROVIDER-REVIEW.md`. Metrics are process-local and reset on restart; actual provider quality, licensing and retention checks remain B04.02. No provider credentials or deployment changed.

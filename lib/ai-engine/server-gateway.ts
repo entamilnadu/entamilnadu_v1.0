@@ -1,7 +1,7 @@
 import {executeInference} from "./route-policy";
 import {streamAI,tamilSystemPrompt,type AIMessage} from "../orchestrator";
 
-export type ServerAIResult=Awaited<ReturnType<typeof streamAI>>;
+export type ServerAIResult={response:Response;provider:string;model:string};
 export type ProviderStream=(messages:AIMessage[],signal?:AbortSignal)=>Promise<ServerAIResult>;
 
 /** The one server-side entry point for AI applications. Chat submissions are

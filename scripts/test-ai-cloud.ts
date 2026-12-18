@@ -4,6 +4,10 @@ import {checkRateLimit} from "../lib/rate-limit";
 import {streamAI} from "../lib/orchestrator";
 import {decideRoute} from "../lib/ai-engine/route-policy";
 import {resolveFeatureFlags} from "../lib/feature-flags";
+import {configuredAIProviders,configuredAITimeoutMs,DEFAULT_AI_TIMEOUT_MS,MAX_AI_TIMEOUT_MS,MIN_AI_TIMEOUT_MS} from "../lib/ai-engine/provider-config";
+import {getAIProviderHealth,resetAIProviderHealthForTests} from "../lib/ai-engine/provider-health";
+import {readFileSync} from "node:fs";
+import {GET as getAdminAIHealth} from "../app/api/admin/ai-health/route";
 
 const owner="123e4567-e89b-42d3-a456-426614174000";
 const origin="https://entamilnadu.test";
@@ -16,6 +20,15 @@ function stream(...events:string[]){
  return new ReadableStream<Uint8Array>({start(c){for(const e of events)c.enqueue(encoder.encode(e));c.close();}});
 }
 async function main(){
+ const configured=configuredAIProviders({GROQ_API_KEYS:" key-a, ,key-b ",GOOGLE_AI_STUDIO_KEYS:"google",OPENROUTER_API_KEYS:"router"});
+ assert.deepEqual(configured.map(provider=>provider.id),["groq","google-ai-studio","openrouter"]);
+ assert.deepEqual(configured[0].keys,["key-a","key-b"]);
+ assert.ok(configured.every(provider=>provider.endpoint.startsWith("https://")&&!provider.endpoint.includes("${")));
+ assert.equal(configuredAITimeoutMs(undefined),DEFAULT_AI_TIMEOUT_MS);
+ assert.equal(configuredAITimeoutMs(String(MIN_AI_TIMEOUT_MS)),MIN_AI_TIMEOUT_MS);
+ assert.equal(configuredAITimeoutMs(String(MAX_AI_TIMEOUT_MS)),MAX_AI_TIMEOUT_MS);
+ for(const invalid of ["0","999","120001","NaN","1e4","-1","9999999"])assert.equal(configuredAITimeoutMs(invalid),DEFAULT_AI_TIMEOUT_MS);
+ resetAIProviderHealthForTests();
  assert.equal(cloudRequestSchema.parse(valid).prompt,valid.prompt);
  assert.equal(resolveFeatureFlags(null).cloudInference,false);
  assert.equal(decideRoute({mode:"AUTO",sensitivity:"private",offlineReady:false,cloudApproved:true,sharedApproved:false,consentNetwork:true}).mode,null);
@@ -226,7 +239,7 @@ async function main(){
  // with another provider; legitimate rate-limit fallback remains available.
  const oldKeys={
   groq:process.env.GROQ_API_KEYS,google:process.env.GOOGLE_AI_STUDIO_KEYS,
-  router:process.env.OPENROUTER_API_KEYS
+  router:process.env.OPENROUTER_API_KEYS,timeout:process.env.AI_TIMEOUT_MS
  };
  const beforeProviderFetch=globalThis.fetch;
  try{
@@ -253,12 +266,53 @@ async function main(){
   const failover=await streamAI([{role:"user",content:"பதில்"}]);
   assert.equal(failover.provider,"google-ai-studio","429 retry uses an approved configured provider");
   assert.equal(networkCalls,3);
+  const health=getAIProviderHealth();
+  assert.equal(health.find(row=>row.provider==="groq")?.rateLimited,1);
+  assert.equal(health.find(row=>row.provider==="google-ai-studio")?.successes,1);
+  assert.equal(health.reduce((sum,row)=>sum+row.attempts,0),2);
+  assert.equal(JSON.stringify(health).includes("fake-google"),false,"Provider telemetry excludes credentials");
+  assert.equal(JSON.stringify(health).includes("பதில்"),false,"Provider telemetry excludes prompt text");
+
+  process.env.OPENROUTER_API_KEYS="fake-router";
+  process.env.AI_TIMEOUT_MS="1000";
+  globalThis.fetch=(async(input:RequestInfo|URL,init?:RequestInit)=>{
+   const endpoint=String(input),providerSignal=init?.signal as AbortSignal;
+   networkCalls++;
+   if(endpoint.includes("generativelanguage.googleapis.com"))return new Promise<Response>((_resolve,reject)=>providerSignal.addEventListener("abort",()=>reject(Error("timed out")),{once:true}));
+   return new Response("data: [DONE]\n\n");
+  }) as typeof fetch;
+  const timeoutRequest=streamAI([{role:"user",content:"சோதனை"}]);
+  await new Promise(resolve=>setTimeout(resolve,1100)); // AbortSignal.timeout uses an unref'd timer in Node.
+  const afterTimeout=await timeoutRequest;
+  assert.equal(afterTimeout.provider,"openrouter","A bounded provider timeout can fall through to another configured provider");
+  const timedHealth=getAIProviderHealth();
+  assert.equal(timedHealth.find(row=>row.provider==="google-ai-studio")?.timeouts,1);
+  assert.equal(timedHealth.find(row=>row.provider==="openrouter")?.successes,1);
+  const healthRoute=readFileSync("app/api/admin/ai-health/route.ts","utf8");
+  assert.match(healthRoute,/isValidPlatformAdminRequest/);
+  assert.match(healthRoute,/Cache-Control":"private, no-store/);
+  assert.match(healthRoute,/getAIProviderHealth/);
+  assert.match(healthRoute,/This server instance only/);
+  assert.doesNotMatch(healthRoute,/prompt|GROQ_API_KEYS|GOOGLE_AI_STUDIO_KEYS|OPENROUTER_API_KEYS/i,"Health endpoint contains no prompt or provider credential fields");
+  const previousAdminToken=process.env.PLATFORM_ADMIN_TOKEN;
+  try{
+   delete process.env.PLATFORM_ADMIN_TOKEN;
+   assert.equal((await getAdminAIHealth(new Request("https://example.test/api/admin/ai-health"))).status,401);
+   process.env.PLATFORM_ADMIN_TOKEN="admin-health-test-token-is-at-least-thirty-two-characters";
+   const adminResponse=await getAdminAIHealth(new Request("https://example.test/api/admin/ai-health",{headers:{authorization:`Bearer ${process.env.PLATFORM_ADMIN_TOKEN}`}}));
+   assert.equal(adminResponse.status,200);
+   assert.equal(adminResponse.headers.get("cache-control"),"private, no-store");
+   const adminHealth=await adminResponse.json();
+   assert.equal(adminHealth.providers.find((row:{provider:string})=>row.provider==="google-ai-studio").timeouts,1);
+   assert.doesNotMatch(JSON.stringify(adminHealth),/fake-google|fake-router|பதில்|சோதனை/);
+  }finally{if(previousAdminToken===undefined)delete process.env.PLATFORM_ADMIN_TOKEN;else process.env.PLATFORM_ADMIN_TOKEN=previousAdminToken;}
  }finally{
   globalThis.fetch=beforeProviderFetch;
   for(const [key,value] of [
    ["GROQ_API_KEYS",oldKeys.groq],
    ["GOOGLE_AI_STUDIO_KEYS",oldKeys.google],
-   ["OPENROUTER_API_KEYS",oldKeys.router]
+   ["OPENROUTER_API_KEYS",oldKeys.router],
+   ["AI_TIMEOUT_MS",oldKeys.timeout]
   ] as const){
    if(value===undefined)delete process.env[key];else process.env[key]=value;
   }
