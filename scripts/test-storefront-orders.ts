@@ -12,6 +12,8 @@ assert.match(sql,/create table if not exists public\.organization_members/);asse
 assert.match(sql,/public\.has_org_role\(organization_id,array\['owner','admin','manager'\]\)/);assert.match(sql,/force row level security/i);
 assert.match(sql,/create_storefront_order[\s\S]*security definer set search_path=''/);assert.match(sql,/i\.organization_id=v_store\.organization_id and i\.is_active=true/);
 assert.match(sql,/payment_status text not null default 'unpaid'/);assert.match(sql,/grant update\(order_status,updated_at\)/i);
+assert.match(sql,/create or replace function public\.guard_storefront_order_status_transition\(\)[\s\S]*received' and new\.order_status in\('accepted','rejected','cancelled'\)[\s\S]*accepted' and new\.order_status in\('fulfilled','cancelled'\)/);
+assert.match(sql,/create trigger storefront_order_status_transition_guard before update of order_status on public\.storefront_orders/);
 assert.match(sql,/grant execute on function public\.create_storefront_order\(text,text,text,jsonb\) to service_role/);assert.match(sql,/record_storefront_order_event/);
 assert.match(org,/\.eq\("user_id",userId\)/);assert.match(org,/memberships\.find\(item=>item\.organization_id===requested\)/);
 assert.match(roles,/manage:\["owner","admin","manager"\]/);assert.match(create,/checkRateLimit/);assert.match(create,/durable:true/);assert.match(create,/createAdminClient/);
@@ -52,6 +54,8 @@ console.log("W05 tenant-scoped storefront, catalog, staff management, order inta
 
 // Guard the executable PostgreSQL CI fixture against malformed dollar quoting.
 const postgresFixture=read("scripts/test-storefront-postgres.sql").replaceAll("\r\n","\n");
+assert.match(postgresFixture,/Direct status jump unexpectedly succeeded/);
+assert.match(postgresFixture,/Direct payment status mutation unexpectedly succeeded/);
 assert.ok(/\nDO \$\$ BEGIN\n[^\n]*Outsider can see another tenant organization/.test(postgresFixture),"outsider assertion must use a valid double-dollar DO opener");
 assert.ok(!postgresFixture.includes("\nDO $ BEGIN\n"),"single-dollar DO opener is invalid PostgreSQL syntax");
 

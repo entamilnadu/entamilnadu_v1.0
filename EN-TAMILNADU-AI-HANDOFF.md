@@ -37,6 +37,8 @@ W01 queue advancement: `scripts/test-desktop-browser.mjs` verifies account A →
 
 W05 queue advancement: the public `/s/[slug]` route now passes profiles and catalog rows through an explicit runtime allowlist before responding. Sensitive organization/owner IDs, billing data, inventory links, supplier/cost/stock fields are excluded even if present on source objects; malformed public rows are dropped, and public responses remain no-store. `npm.cmd run test:storefront` covers those projections. This advances B03.09 but does not close it; tenant membership, live RLS and storefront-to-private-ledger operational acceptance remain open.
 
+W05 order authorization advancement: database-level `guard_storefront_order_status_transition` now enforces the same received → accepted/rejected/cancelled and accepted → fulfilled/cancelled state machine as the seller API. This closes a direct authenticated-DB update bypass for skipping states. The PostgreSQL fixture now checks that a skipped transition is rejected without adding an event and that sellers cannot mark payment as paid through direct table updates. `scripts/test-storefront-orders.ts`, standalone TypeScript and `git diff --check` passed. The PostgreSQL fixture could not be run locally because PGHOST/PGUSER/PGDATABASE are unavailable; verify it in CI before claiming DB-level runtime acceptance. This advances B03.06/.09; payment remains explicitly unverified and private inventory is not mutated.
+
 ## Remaining work by milestone
 
 ### W01 Desktop, identity and vault

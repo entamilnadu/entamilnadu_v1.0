@@ -75,6 +75,17 @@ drop policy if exists storefront_order_items_member_read on public.storefront_or
 create policy storefront_order_items_member_read on public.storefront_order_items for select to authenticated using(exists(select 1 from public.storefront_orders o where o.id=storefront_order_items.order_id and public.has_org_role(o.organization_id,array['owner','admin','manager','member'])));
 drop policy if exists storefront_order_events_member_read on public.storefront_order_events;
 create policy storefront_order_events_member_read on public.storefront_order_events for select to authenticated using(public.has_org_role(organization_id,array['owner','admin','manager','member']));
+create or replace function public.guard_storefront_order_status_transition() returns trigger language plpgsql set search_path='' as $$
+begin
+ if new.order_status is distinct from old.order_status and not (
+  (old.order_status='received' and new.order_status in('accepted','rejected','cancelled')) or
+  (old.order_status='accepted' and new.order_status in('fulfilled','cancelled'))
+ ) then raise exception 'Invalid storefront order status transition.' using errcode='23514'; end if;
+ return new;
+end $$;
+revoke all on function public.guard_storefront_order_status_transition() from public,anon,authenticated;
+drop trigger if exists storefront_order_status_transition_guard on public.storefront_orders;
+create trigger storefront_order_status_transition_guard before update of order_status on public.storefront_orders for each row execute function public.guard_storefront_order_status_transition();
 create or replace function public.record_storefront_order_event() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if tg_op='INSERT' then insert into public.storefront_order_events(order_id,organization_id,event_type,previous_status,new_status,actor_user_id) values(new.id,new.organization_id,'order_received',null,new.order_status,auth.uid());
