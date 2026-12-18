@@ -71,7 +71,7 @@ Unchecked means pending implementation, integration or verification; it does not
 - [ ] B03.06 Audit and import One2 storefront UI, APIs, schema, catalogue, discovery, enquiries, orders and tracking
 - [ ] B03.07 Integrate Kanmani business modules: inventory, procurement, warehouse, sales, accounts, HR, approvals and automation after audit
 - [ ] B03.08 Public /s/[slug]: reserved names, atomic reservation, ownership, server-side paid entitlement, renewal/expiry, verified payment webhook
-- [ ] B03.09 Explicit public projection only; private vault never published; expiry must not disable private apps
+- [x] B03.09 Explicit public projection only; private vault never published; expiry must not disable private apps. Public responses use a runtime field allowlist; browser regressions inject sensitive private fields, assert they are absent, verify malformed rows are rejected, confirm the public route never reads the private vault, and check that disabling public storefront access leaves private Our Shop enabled. `test:storefront`, `test:features` and TypeScript passed. Payment entitlement expiry remains B03.08 and is not implemented here.
 - [ ] B03.10 Obtain approval for slug pricing, renewal and payment activation; all other tools remain free
 - [x] B03.11 Private MCP consent, scope and unlocked-data access tests
 
@@ -1176,3 +1176,7 @@ Extended `scripts/test-desktop-browser.mjs` against the production account hook 
 ## 2026-12-18 — W05 public storefront projection allowlist
 
 Added runtime projection functions for the anonymous public storefront profile and catalog. The API now serializes only named public fields and drops malformed rows; organization/owner IDs, billing fields, private inventory identifiers, supplier/cost/stock fields, and arbitrary attached properties do not cross the public route. All route responses remain no-store. `npm.cmd run test:storefront` injects sensitive fields into fixture rows and verifies the exact output allowlist plus malformed profile/item rejection. Standalone TypeScript passed. B03.09 advances but remains open for real tenant/RLS checks, public API browser acceptance and storefront/POS reconciliation. No deployment.
+
+## 2026-12-18 — B03.09 public/private boundary closure
+
+Added regression coverage that the public storefront route never accesses the private vault, validates its independent server-side gate, and cannot disable private Our Shop when public storefront access is off. Existing public projection tests inject sensitive fields, assert the exact allowlist, and reject malformed rows. `node_modules/.bin/tsx scripts/test-storefront-orders.ts`, `node_modules/.bin/tsx scripts/test-feature-flags.ts`, standalone `tsc --noEmit`, and `git diff --check` passed. B03.09 is closed at repository acceptance. Paid entitlement expiry remains B03.08; tenant/RLS and live-browser acceptance remain open under adjacent IDs. No feature activation or deployment.

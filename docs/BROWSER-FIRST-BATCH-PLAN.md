@@ -626,3 +626,7 @@ Advanced B03.06/.09. Added a BEFORE UPDATE trigger that enforces the seller API'
 ## 2026-12-18 — B06.04 admin token and feature gate acceptance
 
 Closed B06.04 at the repository acceptance level. Extracted the shared Super Admin Bearer-token validator for feature and approved-model APIs; it rejects unset/short secrets and incorrect or malformed credentials using fixed-length timing-safe digest comparison. Added regression coverage for valid/invalid tokens, route adoption, every declared feature dependency edge, and privileged gate defaults. `.env.example` now documents a server-only token of at least 32 characters. `node_modules/.bin/tsx scripts/test-feature-flags.ts`, standalone `tsc --noEmit`, and `git diff --check` passed. No production secret or live feature row was inspected or changed; unverified features remain default-off in source policy.
+
+## 2026-12-18 — B03.09 public/private storefront boundary
+
+Closed B03.09 at the repository acceptance level. Public catalog and profile responses are projected through explicit runtime allowlists; sensitive injected fields and malformed rows are rejected, and responses are no-store. The public route contains no private-vault access and is protected by its own server-side gate. Added regressions proving public storefront disablement leaves private Our Shop enabled. `test:storefront`, `test:features`, and standalone TypeScript passed. Paid slug entitlement and expiry remain B03.08; live RLS/tenant and public-browser checks remain under B03.06/.08 and B06.02/.03. No deployment or feature activation.

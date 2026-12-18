@@ -79,3 +79,5 @@ assert.deepEqual(publicItems,[
 assert.doesNotMatch(JSON.stringify({storefront:projectPublicStorefrontProfile(sensitiveProfile),items:publicItems}),/private-org|private-owner|billing_email|privateNotes|cost_paise|stock|private-product|supplier|privateInventory/);
 assert.match(publicRoute,/projectPublicStorefrontProfile\(store\)/);
 assert.match(publicRoute,/projectPublicStorefrontItems\(items\)/);
+assert.doesNotMatch(publicRoute,/VaultSession|accountDocumentStorage|desktop-vault|localStorage/i,"Public storefront route never reads the private account vault");
+assert.match(publicRoute,/if\(!\(await getFeatureFlags\(\)\)\.one2Storefront\)/,"Public storefront access has a separate server-side feature gate");

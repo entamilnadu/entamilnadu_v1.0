@@ -22,6 +22,9 @@ assert.equal(resolveFeatureFlags({one2Storefront:true,ourShop:true,instantApps:f
 assert.equal(resolveFeatureFlags({one2Storefront:true,ourShop:true,instantApps:true,login:false}).one2Storefront,false);
 assert.equal(resolveFeatureFlags({one2Storefront:true,ourShop:true,instantApps:true,login:true,myDesktop:false}).one2Storefront,false);
 assert.equal(resolveFeatureFlags({one2Storefront:true,ourShop:true,instantApps:true,login:true,myDesktop:true}).one2Storefront,true);
+const privateShopWithoutPublicStorefront=resolveFeatureFlags({ourShop:true,one2Storefront:false,instantApps:true,login:true,myDesktop:true});
+assert.equal(privateShopWithoutPublicStorefront.ourShop,true,"Disabling public storefront access must not disable private Our Shop");
+assert.equal(privateShopWithoutPublicStorefront.one2Storefront,false);
 assert.equal(resolveFeatureFlags({ourShop:true}).ourShop,true);
 assert.equal(resolveFeatureFlags({instantApps:false,ourShop:true}).ourShop,false);
 assert.equal(resolveFeatureFlags({ourShop:"true"}).ourShop,false);
