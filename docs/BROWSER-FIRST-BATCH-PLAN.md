@@ -630,3 +630,7 @@ Closed B06.04 at the repository acceptance level. Extracted the shared Super Adm
 ## 2026-12-18 — B03.09 public/private storefront boundary
 
 Closed B03.09 at the repository acceptance level. Public catalog and profile responses are projected through explicit runtime allowlists; sensitive injected fields and malformed rows are rejected, and responses are no-store. The public route contains no private-vault access and is protected by its own server-side gate. Added regressions proving public storefront disablement leaves private Our Shop enabled. `test:storefront`, `test:features`, and standalone TypeScript passed. Paid slug entitlement and expiry remain B03.08; live RLS/tenant and public-browser checks remain under B03.06/.08 and B06.02/.03. No deployment or feature activation.
+
+## 2026-12-18 — B03.12 encrypted offline POS acceptance
+
+Closed B03.12 at the repository acceptance level. `node_modules/.bin/tsx scripts/test-pos.ts` and `scripts/test-account-shop-storage.ts` passed. `node scripts/test-pos-browser.mjs` passed in Chrome using real IndexedDB with the app offline, covering denomination tally, encrypted stocktake and follow-up, reports, business-date variance review, private-note exclusion, cross-tab sale, stale review, concurrent close deduplication, and account isolation. POS checkout and returns preserve ledger invariants and never claim external payment settlement. Physical cashier-device/accessibility acceptance remains under B06.03; live provider settlement remains under B03.10/B05.05–06. No feature activation or deployment.

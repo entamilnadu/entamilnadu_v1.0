@@ -75,7 +75,7 @@ Unchecked means pending implementation, integration or verification; it does not
 - [ ] B03.10 Obtain approval for slug pricing, renewal and payment activation; all other tools remain free
 - [x] B03.11 Private MCP consent, scope and unlocked-data access tests
 
-- [ ] B03.12 Reuse OpenWidgets POS; integrate Our Shop inventory, billing, cashier, ledger and receipts; verify atomicity, privacy and offline behavior
+- [x] B03.12 POS integrates account-scoped encrypted Shop inventory, checkout/billing, cashier close, ledger, receipts and reports. POS unit, encrypted account-storage, and real Chrome IndexedDB offline/cross-tab regressions cover atomic checkout, failed-operation immutability, privacy, stale review, concurrent close deduplication, and account isolation. Physical cashier-device/accessibility acceptance remains B06.03.
 
 ### B04 AI and TNACC
 
@@ -1180,3 +1180,7 @@ Added runtime projection functions for the anonymous public storefront profile a
 ## 2026-12-18 — B03.09 public/private boundary closure
 
 Added regression coverage that the public storefront route never accesses the private vault, validates its independent server-side gate, and cannot disable private Our Shop when public storefront access is off. Existing public projection tests inject sensitive fields, assert the exact allowlist, and reject malformed rows. `node_modules/.bin/tsx scripts/test-storefront-orders.ts`, `node_modules/.bin/tsx scripts/test-feature-flags.ts`, standalone `tsc --noEmit`, and `git diff --check` passed. B03.09 is closed at repository acceptance. Paid entitlement expiry remains B03.08; tenant/RLS and live-browser acceptance remain open under adjacent IDs. No feature activation or deployment.
+
+## 2026-12-18 — B03.12 encrypted offline POS acceptance
+
+Closed B03.12 at the repository acceptance level. `node_modules/.bin/tsx scripts/test-pos.ts` and `scripts/test-account-shop-storage.ts` passed. `node scripts/test-pos-browser.mjs` passed in Chrome using real IndexedDB while offline, covering denomination tally, encrypted stocktake/follow-up, reports, date-range variance review, private-note exclusion, cross-tab sale, stale review, concurrent close deduplication and account isolation. Failed checkouts preserve the ledger; external payment settlement is never inferred. Physical cashier-device/accessibility acceptance remains B06.03; no payment activation or deployment.
