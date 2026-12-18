@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {isValidPlatformAdminRequest} from "../lib/admin-token";
 import {FEATURE_DEFAULTS,resolveFeatureFlags} from "../lib/feature-flags";
 assert.deepEqual(resolveFeatureFlags(null),FEATURE_DEFAULTS);
 assert.deepEqual(resolveFeatureFlags({login:"true",unknown:true}),FEATURE_DEFAULTS);
@@ -52,6 +54,31 @@ assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:false,myDeskt
 assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:true,myDesktop:false,login:true}).cloudInference,false);
 assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:true,myDesktop:true,login:false}).cloudInference,false);
 assert.equal(resolveFeatureFlags({cloudInference:true,modelManager:true,myDesktop:true,login:true}).cloudInference,true);
+const gatedOffByDefault=["myDesktop","desktopVault","myConnect","privateMcp","modelManager","browserNativeInference","externalWasmInference","cloudInference","publicToolApi","publicToolMcp","ourShop","one2Storefront","pos","tamilDocs","registration","login","chatHistory","cloudSync","profiles","donations"] as const;
+for(const key of gatedOffByDefault)assert.equal(FEATURE_DEFAULTS[key],false,`${key} must remain disabled until approved`);
+const dependencies:Partial<Record<keyof typeof FEATURE_DEFAULTS,readonly (keyof typeof FEATURE_DEFAULTS)[]>>={
+ ourShop:["instantApps"],tamilDocs:["instantApps"],publicToolApi:["instantApps"],publicToolMcp:["instantApps"],
+ pos:["ourShop","instantApps","myDesktop","login"],one2Storefront:["ourShop","instantApps","myDesktop","login"],
+ tamilDocsDictation:["tamilDocs"],tamilDocsReadAloud:["tamilDocs"],desktopVault:["myDesktop","login"],modelManager:["myDesktop","login"],
+ myConnect:["myDesktop","login","desktopVault"],privateMcp:["myConnect","login","desktopVault"],
+ browserNativeInference:["modelManager"],externalWasmInference:["modelManager"],cloudInference:["modelManager"],
+ registration:["login"],cloudSync:["login"],profiles:["login"]
+};
+const fullyEnabled=Object.fromEntries(Object.keys(FEATURE_DEFAULTS).map(key=>[key,true])) as Record<keyof typeof FEATURE_DEFAULTS,boolean>;
+for(const [feature,parents] of Object.entries(dependencies) as [keyof typeof FEATURE_DEFAULTS,readonly (keyof typeof FEATURE_DEFAULTS)[]][]){
+ assert.equal(resolveFeatureFlags(fullyEnabled)[feature],true,`${feature} should enable when all prerequisites are true`);
+ for(const parent of parents){const missing={...fullyEnabled,[parent]:false};assert.equal(resolveFeatureFlags(missing)[feature],false,`${feature} must fail closed without ${parent}`);}
+}
+const adminSecret="admin-token-for-test-only-1234567890";
+const adminRequest=(authorization:string)=>new Request("https://example.test/api/admin/features",{headers:{authorization}});
+assert.equal(isValidPlatformAdminRequest(adminRequest(`Bearer ${adminSecret}`),adminSecret),true);
+assert.equal(isValidPlatformAdminRequest(adminRequest("Bearer wrong"),adminSecret),false);
+assert.equal(isValidPlatformAdminRequest(adminRequest(`Bearer ${adminSecret}`),"short"),false);
+assert.equal(isValidPlatformAdminRequest(adminRequest(`Bearer ${adminSecret}`),undefined),false);
+assert.equal(isValidPlatformAdminRequest(adminRequest(adminSecret),adminSecret),false,"Bare token is not accepted without Bearer scheme");
+for(const route of ["app/api/admin/features/route.ts","app/api/admin/models/route.ts"]){
+ const source=readFileSync(route,"utf8");assert.match(source,/isValidPlatformAdminRequest\(req,process\.env\.PLATFORM_ADMIN_TOKEN\)/,`${route} uses the shared fail-closed admin-token validator`);
+}
 console.log("Feature policy regression tests passed");
 
 import {createDesktopFeatureRefresh} from "../app/my-desktop/feature-refresh";

@@ -1,17 +1,11 @@
 import {checkRateLimit} from "@/lib/rate-limit";
-import {timingSafeEqual,createHash} from "node:crypto";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {FEATURE_DEFAULTS,resolveFeatureFlags} from "@/lib/feature-flags";
+import {isValidPlatformAdminRequest} from "@/lib/admin-token";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"no-store"};
-function authorized(req:Request){
- const secret=process.env.PLATFORM_ADMIN_TOKEN;
- if(!secret||secret.length<32)return false;
- const token=req.headers.get("authorization")||"";
- const hash=(s:string)=>createHash("sha256").update(s).digest();
- return timingSafeEqual(hash(token),hash("Bearer "+secret));
-}
+function authorized(req:Request){return isValidPlatformAdminRequest(req,process.env.PLATFORM_ADMIN_TOKEN);}
 export async function GET(req:Request){
  if(!authorized(req)){const ip=req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";const quota=await checkRateLimit("admin-failed:"+ip,20);return Response.json({error:quota.allowed?"Unauthorized":"Too many attempts"},{status:quota.allowed?401:429,headers});}
  const db=createAdminClient();

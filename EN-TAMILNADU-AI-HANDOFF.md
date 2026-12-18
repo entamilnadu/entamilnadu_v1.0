@@ -6,7 +6,7 @@ Prepared 18 December 2026. Give this file and the repository URL to the next AI.
 
 - Repository https://github.com/entamilnadu/entamilnadu_v1.0 (fork of https://github.com/1topstarai/entamilnadu).
 - Remote `main` before this batch was `1e473f34a3b22660bdad33c237cdfaa4169c8610`; no push workflow run was visible for it at batch start. CI for its ancestry remains in the source repository [run 50080454934](https://github.com/1topstarai/entamilnadu/actions/runs/50080454934), not the new fork. This fork now accepts pushes. Do not claim a fork CI result until an Actions run is observed. No Vercel deployment was requested or initiated.
-- Local checklist count: 68 numbered IDs, 28 marked complete, 40 open. Some open IDs contain partial work and several depend on real devices, production providers, credentials or approvals; 40 is an ID count, not a remaining-effort estimate.
+- Local checklist count: 68 numbered IDs, 29 marked complete, 39 open. Of the open IDs, 21 are partially advanced and 18 have no recorded progress. Several depend on real devices, production providers, credentials or approvals; counts are IDs, not remaining-effort estimates.
 - B02.02 and B02.03 are complete. The catalogue audit verifies unique IDs/titles, no prompt fallbacks, and complete implementation mapping. Four repeated same-unit numeric formula families were reviewed and confirmed to serve distinct domain workflows; generated conversion/GST variants retain unique IDs. The identical running-pace duplicate was replaced with a race finish-time estimate. All B02.03 allocations remain met; personal health calculations stay out of public REST/MCP.
 - Latest local evidence: private stocktake unit tests, Chrome and Edge real-IndexedDB POS workflows, TypeScript, and production build passed. Stocktake records stay encrypted, survive lock/unlock, identify later ledger changes, and do not create accounting entries. The build generated 576 pages; external font fetches logged DNS failures, but the build completed successfully.
 - Read the most recent entries in docs/DEVELOPMENT-HANDOVER.md and docs/BROWSER-FIRST-BATCH-PLAN.md, then consult docs/MASTER-DEVELOPMENT-PLAN.md for acceptance criteria. Older progress entries describe historical states.
@@ -90,6 +90,8 @@ Extended calendar regressions for eclipse ordering, bounded obscuration/altitude
 - [x] B05.02. Evaluated Open-Meteo, Frankfurter, OSM Nominatim and India OGD terms, quotas, attribution and suitability in `docs/OPEN-API-PROVIDER-REVIEW.md`. Nominatim and individual OGD datasets stay unintegrated until app-wide limits or dataset-specific schemas, freshness and terms are checked.
 
 ### W06–W07 BharatAICompute Consortium and release acceptance
+
+- [x] B06.04. Shared Super Admin token validation rejects missing/short secrets and incorrect or malformed Bearer tokens. Feature-policy regression covers every dependency edge and verifies privileged/unfinished gates remain off by default. `.env.example` documents the server-only 32-character minimum. No live production secret was inspected or modified.
 
 - [ ] B04.04–08. Validate BharatAICompute Consortium signed configuration, enrollment, roles, runtime health, quotas and institution approvals before enabling Shared inference. Apply production migrations or configure secrets only with separate authorization.
 - [ ] B05.07–08. Verify En Tamizhagam district coverage and feed provenance, deduplication, expiry and editorial review. Scheduling and live publication need approval.

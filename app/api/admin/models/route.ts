@@ -1,16 +1,11 @@
-import {timingSafeEqual,createHash} from "node:crypto";
 import {checkRateLimit} from "@/lib/rate-limit";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {approvedModelSchema} from "@/lib/ai-engine/approved-catalogue";
+import {isValidPlatformAdminRequest} from "@/lib/admin-token";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store"};
-function authorized(req:Request){
- const secret=process.env.PLATFORM_ADMIN_TOKEN;
- if(!secret||secret.length<32)return false;
- const hash=(s:string)=>createHash("sha256").update(s).digest();
- return timingSafeEqual(hash(req.headers.get("authorization")||""),hash("Bearer "+secret));
-}
+function authorized(req:Request){return isValidPlatformAdminRequest(req,process.env.PLATFORM_ADMIN_TOKEN);}
 async function auth(req:Request){
  if(authorized(req))return null;
  const ip=req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";

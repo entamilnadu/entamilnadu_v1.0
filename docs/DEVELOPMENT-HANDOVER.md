@@ -111,7 +111,7 @@ Unchecked means pending implementation, integration or verification; it does not
 - [x] B06.01 Verify current main CI, dependency lock strategy, full TypeScript build and regression tests
 - [ ] B06.02 Audit Supabase migrations, RLS, authorization, secrets, privacy, abuse protection and payment security
 - [ ] B06.03 Browser/mobile E2E, accessibility, SEO, performance benchmarks and production inference
-- [ ] B06.04 Validate admin token configuration and all feature gates; keep unverified features disabled
+- [x] B06.04 Validate admin token configuration and all feature gates; keep unverified features disabled. The shared validator rejects missing/short secrets and wrong or malformed Bearer tokens; feature tests cover every dependency edge and confirm privileged integrations default off. `.env.example` documents the server-only 32-character minimum. Live production secret configuration was not inspected; no secret or flag was changed.
 - [ ] B06.05 Configure Vercel preview suppression and release controls; verify actual quota reset, deploy only at agreed milestones
 - [ ] B06.06 Verify Vercel production URL and runtime; custom domain/DNS only after approval
 - [ ] B06.07 Final acceptance report with actual implemented/tested/MCP-ready/deployed counts, known issues and rollback instructions
