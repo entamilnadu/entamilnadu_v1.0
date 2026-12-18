@@ -19,6 +19,20 @@ Prepared 18 December 2026. Give this file and the repository URL to the next AI.
 - [ ] Try approved production model acceptance only when a reachable execution catalogue, an authorized test session, and an approved model ID and revision are available. The documented entamilnadu.ai execution catalogue returned HTTP 404 on the last two checks. Avoid repeatedly polling it without new environment information.
 - [ ] If live acceptance remains blocked, take the next independent workflow below. A concrete starting batch is W04 physical-device acceptance for exported Word and PDF documents and local Tamil speech, or W05 private POS reconciliation if the W04 work depends on unavailable devices.
 
+## Prioritized queue — 21 partially advanced open IDs
+
+This is an ID-level count: B02.05, B02.10; B03.01, B03.02, B03.04, B03.06–10, B03.12; B04.01–03; B05.01, B05.05–06; B07.01–04. The prior estimate mistakenly included B04.09–12, which are already checked complete, and omitted B03.10, B04.03, B05.05–06; the corrected total remains 21. Do not close an ID just because its local code exists.
+
+1. **W01 account and recovery security — B03.01–02, B03.04.** Finish local browser isolation, recovery, import/migration and failure-path coverage first. Live two-account Supabase, real storage-pressure and physical-device checks need authorized accounts/devices and remain separate acceptance gates.
+2. **W05 private commerce and public boundary — B03.06–09, B03.12.** Finish account-scoped order/inventory/reconciliation and public projection tests. Keep stock, ledger and buyer records private. B03.10 and B05.05–06 need approved pricing/merchant setup before activation; work on reversible local validation only.
+3. **W02 routing and model governance — B04.01–02.** Audit/test configured provider routing, timeouts, cancellation and no-fallback privacy locally; live provider quality and retention checks require approved credentials and an authorized model revision.
+4. **W04 calendar and documents — B02.05, B02.10.** Calendar tests now cover the sourced bilingual 2026 Gazette display and its exact scope. Continue almanac/event reference validation and browser export/keyboard checks; physical speech, print and external Word acceptance need suitable devices/apps.
+5. **W04 discovery — B04.03.** Inspect the referenced `topstar.ai/explore` experience before adapting; the web reference was inaccessible on the last check, so defer source-dependent UI decisions and continue independent work.
+6. **W03 peer workflows — B07.01–04.** Continue deterministic consent, teardown and privacy coverage; live two-account/network, TURN and media acceptance needs separate authorized peers and infrastructure.
+7. **W05 provider and payment readiness — B05.01, B03.10, B05.05–06.** Complete offline contract/regression work; live Redis/upstream/license verification and payment activation remain gated by durable provider configuration, license eligibility and explicit business approval.
+
+First queue item advanced in this batch: extended the CI-wired Chrome local-tools suite to exercise the calendar holiday card in English and Tamil, validate the Gazette link and limited applicability, confirm the banks-only entry and verify 2026 entries do not leak into other years. Browser regression passed. B02.05 remains open for astronomical and regional-calendar validation.
+
 ## Remaining work by milestone
 
 ### W01 Desktop, identity and vault

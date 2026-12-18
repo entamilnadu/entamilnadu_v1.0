@@ -8,7 +8,7 @@ const bundle=await build({stdin:{resolveDir:process.cwd(),loader:"jsx",contents:
  import {createRoot} from "react-dom/client";
  import {DesktopTool} from "./app/LocalTools";
  const root=createRoot(document.body);
- window.mountTool=id=>root.render(<DesktopTool id={id} language="en" instantEnabled={true} tamilDocsEnabled={true} ourShopEnabled={false} tamilDocsDictation={false} tamilDocsReadAloud={false}/>);
+ window.mountTool=(id,language="en")=>root.render(<DesktopTool id={id} language={language} instantEnabled={true} tamilDocsEnabled={true} ourShopEnabled={false} tamilDocsDictation={false} tamilDocsReadAloud={false}/>);
  `},bundle:true,write:false,jsx:"automatic",format:"esm",banner:{js:"globalThis.process ??= {env:{}};"},loader:{".css":"empty"},define:{"process.env.NODE_ENV":'"production"'} });
 const browser=await chromium.launch({channel:process.env.CSV_EDGE==="1"?"msedge":"chrome"});
 try{
@@ -31,6 +31,24 @@ try{
  });
  await page.goto("https://local-tools.test/");
  await page.addScriptTag({type:"module",content:bundle.outputFiles[0].text});
+
+ await page.evaluate(()=>mountTool("tamil-calendar"));
+ const calendarDate=page.locator('input[type="date"]');
+ await calendarDate.fill("2026-04-14");
+ await page.getByText("Tamil Nadu Government public holiday (2026)",{exact:true}).waitFor();
+ await page.getByText("Tamil New Year's Day / Dr. B.R. Ambedkar's Birthday",{exact:true}).waitFor();
+ assert.match(await page.getByText(/Gazette notice for state government offices and banks/).innerText(),/not a complete list for every employer/);
+ const gazetteLink=page.getByRole("link",{name:"View Gazette"});
+ assert.equal(await gazetteLink.getAttribute("href"),"https://stationeryprinting.tn.gov.in/extraordinary/2025/721_Ex_II_1_2025.pdf");
+ await calendarDate.fill("2026-04-01");
+ await page.getByText(/Annual closing of accounts/).waitFor();
+ await page.getByText("Commercial and co-operative banks only",{exact:false}).waitFor();
+ await calendarDate.fill("2025-04-14");
+ assert.equal(await page.getByText("Tamil Nadu Government public holiday (2026)",{exact:true}).count(),0,"2026 Gazette entries must not appear in other years");
+ await page.evaluate(()=>mountTool("tamil-calendar","ta"));
+ await page.locator('input[type="date"]').fill("2026-04-14");
+ await page.getByText("தமிழ்நாடு அரசு பொது விடுமுறை (2026)",{exact:true}).waitFor();
+ await page.getByText("தமிழ்ப் புத்தாண்டு / டாக்டர் பி.ஆர். அம்பேத்கர் பிறந்த நாள்",{exact:true}).waitFor();
 
  const pdf=await PDFDocument.create();pdf.setTitle("Tamil test document");pdf.setAuthor("Test author");pdf.addPage([300,300]);
  const pdfBytes=Buffer.from(await pdf.save());
@@ -105,5 +123,5 @@ try{
  assert.deepEqual(openApiRequests.map(params=>params.get("resource")).sort(),["air-quality","forecast","geocode","geocode","rates"]);
  assert.ok(openApiRequests.every(params=>params.get("provider")===(params.get("resource")==="rates"?"frankfurter":"open-meteo")));
  assert.equal(serviceRequests.length,0,"Browser calls only the EnTamilNadu open-data gateway; local tools make no provider requests directly");
- console.log("Local tools browser acceptance passed: PDF, image, games, weather, air quality and currency; provider requests use only the declared local gateway");
+ console.log("Local tools browser acceptance passed: Tamil calendar holidays, PDF, image, games, weather, air quality and currency; provider requests use only the declared local gateway");
 }finally{await browser.close();}
