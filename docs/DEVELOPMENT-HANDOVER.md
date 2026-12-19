@@ -147,7 +147,7 @@ Next.js/TypeScript is the sole browser runtime. Preserve Flutter sources for lat
 
 Source inspected: mouli_p2p_os_real.zip, mouli_p2p_os/lib/agent/mouli_local_agent.dart (model installation state, progress, local GGUF and LAN inference) and lib/p2p/p2p_mesh_engine.dart (PeerPacket, Ed25519 identity, UDP discovery, WebRTC). Native filesystem, llamadart and UDP cannot be copied directly into browser code. Use browser runtime adapters, verified model manifests and authenticated signaling; never trust truncated peer IDs or unverified packets.
 
-- [ ] B07.01 My Connect: shared authenticated peer identity, signaling and replay protection.
+- [x] B07.01 Repository acceptance for shared authenticated peer identity, signed signaling and replay protection. Account-bound private keys remain encrypted in the vault; server identities/signals are authenticated and recipient-bound; SQL uniqueness, expiry/tombstones and bounded concurrent inbox admission protect replay/capacity. `scripts/test-my-connect.ts` passed. Manual Supabase migration and live two-account production acceptance remain under B06.03; no feature flag was enabled.
 - [ ] B07.02 Browser WebRTC messaging and explicitly accepted voice/video calls; TURN fallback.
 - [ ] B07.03 Encrypted local history, file transfer, screen sharing, consent and isolation.
 - [ ] B07.04 Tamil-first desktop integration, feature flags and security/browser tests.
@@ -1192,3 +1192,7 @@ Closed B04.01 at the repository acceptance level. Added a finite server-side pro
 ## 2026-12-18 — B06.02 Supabase and payment source audit
 
 Closed B06.02 at the repository source-audit level. Reviewed the Supabase SQL inventory, RLS/grants and privileged functions, admin/organization authorization, feature and model tables, Connect private data, and PayU checkout/callback verification. Hardened the auth profile trigger to use an empty `search_path`; added `scripts/test-supabase-security.ts` and wired it into CI. The source audit, storefront policy suite, PayU route/provider-verification suite including mocked Chrome checkout, and TypeScript passed locally. PostgreSQL is unavailable in this local environment; PostgreSQL 16 suites exist in CI, but a run for this change is pending. Production migration/grants, live payment/provider, and deployed secret acceptance remain unverified and are not claimed. See `docs/SUPABASE-SECURITY-SOURCE-AUDIT.md`. No production migration, payment activation, or deployment.
+
+## 2026-12-18 — B07.01 authenticated peer identity and signaling
+
+Closed B07.01 at repository acceptance. The account vault encrypts the local P-256 private identity; the authenticated identity registry verifies keys/fingerprints and versioned rotation; the signaling API binds sender, signature, recipient and registered identity; persisted sequence/nonce uniqueness, short expiry, acknowledgment tombstones and a recipient-serialized capacity trigger provide replay and inbox bounds. `node_modules/.bin/tsx scripts/test-my-connect.ts` and `node_modules/.bin/tsc --noEmit` passed. The SQL migration remains manual/unapplied in production, and this fork has no observed Actions run; local PostgreSQL is unavailable. Live two-account Supabase/browser acceptance remains in B06.03, and direct text/WebRTC/media work remains B07.02–04. No feature flag or deployment changed.

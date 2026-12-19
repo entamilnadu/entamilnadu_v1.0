@@ -155,7 +155,7 @@ Next.js/TypeScript is the sole browser runtime. Preserve Flutter sources for lat
 
 Source inspected: mouli_p2p_os_real.zip, mouli_p2p_os/lib/agent/mouli_local_agent.dart (model installation state, progress, local GGUF and LAN inference) and lib/p2p/p2p_mesh_engine.dart (PeerPacket, Ed25519 identity, UDP discovery, WebRTC). Native filesystem, llamadart and UDP cannot be copied directly into browser code. Use browser runtime adapters, verified model manifests and authenticated signaling; never trust truncated peer IDs or unverified packets.
 
-- [ ] B07.01 My Connect: shared authenticated peer identity, signaling and replay protection.
+- [x] B07.01 Repository acceptance: shared authenticated peer identity, recipient-bound signed signaling and replay protection. `scripts/test-my-connect.ts` passes. Manual production migration and live two-account acceptance remain release checks under B06.03; WebRTC/media remains B07.02–04.
 - [ ] B07.02 Browser WebRTC messaging and explicitly accepted voice/video calls; TURN fallback.
 - [ ] B07.03 Encrypted local history, file transfer, screen sharing, consent and isolation.
 - [ ] B07.04 Tamil-first desktop integration, feature flags and security/browser tests.
