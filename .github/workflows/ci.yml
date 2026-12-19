@@ -109,11 +109,11 @@ jobs:
       - run: pnpm test:tamizhagam
       - run: pnpm exec tsc --noEmit
       - run: pnpm build
-  tnacc-agent-tests:
+  bacc-agent-tests:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: tnacc/node-agent
+        working-directory: bacc/node-agent
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

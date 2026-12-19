@@ -1,5 +1,5 @@
 /** Single request policy for the Unified AI Engine; adapters are never invoked before consent.
- * Shared remains impossible until W06 signed TNACC runtime approval; Cloud requires its own configured adapter.
+ * Shared remains impossible until W06 signed BACC runtime approval; Cloud requires its own configured adapter.
  */
 export type EngineMode="AUTO"|"Offline"|"Shared"|"Cloud";
 export type DataSensitivity="public"|"private";

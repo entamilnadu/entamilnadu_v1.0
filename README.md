@@ -16,6 +16,6 @@ Run `supabase/schema.sql`, then `pnpm seed:tools` and import `supabase/seed_500_
 
 External AI/OCR services are not unlimited or guaranteed to remain free. Free quotas, models and terms may change. Legacy Tamil font mappings are deliberately disabled until validated against real font-version samples.
 
-## TNACC college compute consortium
+## BACC college compute consortium
 
-TNACC onboarding and administration are available at `/tnacc` and `/tnacc/admin`. The module, Supabase migration, protected control-plane APIs, and Python node agent are documented in [tnacc/README.md](tnacc/README.md). Apply `tnacc/database/schema.sql` after the existing Supabase schema before enabling the module.
+BACC onboarding and administration are available at `/bacc` and `/bacc/admin`. The module, Supabase migration, protected control-plane APIs, and Python node agent are documented in [bacc/README.md](bacc/README.md). Apply `bacc/database/schema.sql` after the existing Supabase schema before enabling the module.

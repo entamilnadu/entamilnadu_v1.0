@@ -1,7 +1,7 @@
 # நம்ம கடை — Release validation
 
 ## Automated baseline
-Latest relevant GitHub Actions evidence: run [49453865056](https://github.com/1topstarai/entamilnadu/actions/runs/49453865056) passed the build, TNACC agent tests and storefront PostgreSQL tests. Run [49455207053](https://github.com/1topstarai/entamilnadu/actions/runs/49455207053) also passed after subsequent My Connect changes. These runs do not establish real-browser acceptance or production migration application.
+Latest relevant GitHub Actions evidence: run [49453865056](https://github.com/1topstarai/entamilnadu/actions/runs/49453865056) passed the build, BACC agent tests and storefront PostgreSQL tests. Run [49455207053](https://github.com/1topstarai/entamilnadu/actions/runs/49455207053) also passed after subsequent My Connect changes. These runs do not establish real-browser acceptance or production migration application.
 
 ## Release acceptance (pending)
 - Real browser desktop and mobile: setup, unlock, recovery, idle lock, refresh and multi-tab conflicts.

@@ -26,7 +26,7 @@ Successful requests relay the existing OpenAI-compatible provider's `text/event-
 
 ## Release blockers
 
-Live provider credential configuration, secure Redis rate limiter deployment, real-browser consent accessibility, Supabase account switch and revoke, actual provider streaming interoperability, provider retention/privacy policy review, abuse/load testing and retention/compliance review remain unverified. Cloud feature is **not enabled**, and no deployment or external provider call was made in the test suite. W02 actual general ONNX/GGUF/LLM inference from downloaded weights and TNACC Shared availability remain incomplete.
+Live provider credential configuration, secure Redis rate limiter deployment, real-browser consent accessibility, Supabase account switch and revoke, actual provider streaming interoperability, provider retention/privacy policy review, abuse/load testing and retention/compliance review remain unverified. Cloud feature is **not enabled**, and no deployment or external provider call was made in the test suite. W02 actual general ONNX/GGUF/LLM inference from downloaded weights and BACC Shared availability remain incomplete.
 
 ## 2026-12-14 — W02 Cloud SSE privacy/cancellation completion
 - The prior run d47be7b0 (CI 49275583040) failed in `test:ai-cloud`: an already-aborted request still invoked the provider. Fixed pre-aborted requests and cancellation during quota resolution; upstream abort handlers are registered with a post-registration abort check.
