@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import {buildOpenDataTarget,createOpenDataGateway} from "../lib/open-api";
 import {checkRateLimit} from "../lib/rate-limit";
+import {isOpenMeteoNonCommercialUseConfirmed} from "../lib/open-api-policy";
 
 async function main(){
+assert.equal(isOpenMeteoNonCommercialUseConfirmed({}),false,"Open-Meteo must fail closed without a usage eligibility confirmation");
+assert.equal(isOpenMeteoNonCommercialUseConfirmed({OPEN_METEO_NON_COMMERCIAL_USE_CONFIRMED:"false"}),false);
+assert.equal(isOpenMeteoNonCommercialUseConfirmed({OPEN_METEO_NON_COMMERCIAL_USE_CONFIRMED:"true"}),true);
 const make=(query:string)=>buildOpenDataTarget(new URLSearchParams(query));
 const geocode=make("provider=open-meteo&resource=geocode&name=Chennai&language=ta");
 assert.ok(geocode);

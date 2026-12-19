@@ -1,6 +1,7 @@
 import {createHmac} from "node:crypto";
 import {NextRequest} from "next/server";
 import {buildOpenDataTarget,openDataGateway} from "@/lib/open-api";
+import {isOpenMeteoNonCommercialUseConfirmed} from "@/lib/open-api-policy";
 import {checkRateLimit} from "@/lib/rate-limit";
 
 export const runtime="nodejs";
@@ -10,6 +11,8 @@ const json=(body:unknown,status:number,headers:Record<string,string>={})=>Respon
 export async function GET(request:NextRequest){
   const target=buildOpenDataTarget(request.nextUrl.searchParams);
   if(!target)return json({error:"Unsupported open-data request."},400);
+  if(target.provider==="open-meteo"&&!isOpenMeteoNonCommercialUseConfirmed())
+    return json({error:"Open-Meteo service is unavailable until non-commercial use eligibility is confirmed."},503);
   if(!process.env.UPSTASH_REDIS_REST_URL||!process.env.UPSTASH_REDIS_REST_TOKEN)
     return json({error:"Open-data service is not configured."},503);
   const address=(request.headers.get("x-vercel-forwarded-for")??request.headers.get("x-real-ip")??"").split(",")[0].trim();
