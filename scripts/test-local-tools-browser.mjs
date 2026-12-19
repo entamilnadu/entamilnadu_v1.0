@@ -35,6 +35,11 @@ try{
  await page.evaluate(()=>mountTool("tamil-calendar"));
  const calendarDate=page.locator('input[type="date"]');
  await calendarDate.fill("2026-04-14");
+ await page.getByRole("button",{name:"Previous day"}).click();
+ assert.equal(await calendarDate.inputValue(),"2026-04-13","previous-day navigation updates the selected date");
+ await page.getByRole("button",{name:"Next day"}).click();
+ assert.equal(await calendarDate.inputValue(),"2026-04-14","next-day navigation restores the selected date");
+ await page.getByText("Full calendar details",{exact:true}).waitFor();
  await page.getByText("Tamil Nadu Government public holiday (2026)",{exact:true}).waitFor();
  await page.getByText("Tamil New Year's Day / Dr. B.R. Ambedkar's Birthday",{exact:true}).waitFor();
  assert.match(await page.getByText(/Gazette notice for state government offices and banks/).innerText(),/not a complete list for every employer/);
