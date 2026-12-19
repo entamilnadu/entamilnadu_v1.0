@@ -18,6 +18,8 @@
     "test:supabase-config": "tsx scripts/test-supabase-public-config.ts",
     "test:payu": "node scripts/test-payu-donations.mjs",
     "test:calendar": "tsx scripts/test-tamil-calendar.ts",
+    "test:tamil-keyboard": "tsx scripts/test-tamil-keyboard.ts",
+    "test:tamil-keyboard-browser": "node scripts/test-tamil-keyboard-browser.mjs",
     "test:csv": "tsx scripts/test-csv.ts",
     "test:csv-browser": "node scripts/test-csv-browser.mjs",
     "test:code-tools-browser": "node scripts/test-code-tools-browser.mjs",
