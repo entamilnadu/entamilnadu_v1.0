@@ -16,7 +16,7 @@ The consortium identifier is BACC throughout source, routes, database objects, a
 ## Setup
 
 1. Apply bacc/database/schema.sql after the existing entamilnadu schema.
-2. Set the existing Supabase variables, including server-only SUPABASE_SERVICE_ROLE_KEY.
+2. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and server-only `SUPABASE_SECRET_KEY` for BACC admin APIs. Legacy anon/service-role variable names remain supported during transition.
 3. Generate an Ed25519 key pair:
    - openssl genpkey -algorithm ED25519 -out bacc-config-private.pem
    - openssl pkey -in bacc-config-private.pem -pubout -out bacc-config-public.pem

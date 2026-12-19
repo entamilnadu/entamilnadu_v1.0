@@ -41,7 +41,7 @@ Approve the node in the admin console. Then select it, edit the desired JSON con
 
 ## Credential and signing-key handling
 
-- SUPABASE_SERVICE_ROLE_KEY is server-only.
+- SUPABASE_SECRET_KEY is server-only. The legacy SUPABASE_SERVICE_ROLE_KEY remains supported for existing deployments.
 - BACC_CONFIG_SIGNING_PRIVATE_KEY is server-only. Never put it in NEXT_PUBLIC_* variables.
 - The node bearer token is displayed only once and is persisted as a SHA-256 hash centrally.
 - The node agent stores its state file with mode 0600 and its state directory with mode 0700.

@@ -1,8 +1,8 @@
 # Artifact Workspace deployment gates
 
 ## Configuration
-- Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY for authenticated persistence.
-- SUPABASE_SERVICE_ROLE_KEY is server-only and required for account deletion and server-written privacy audit. Never expose it through NEXT_PUBLIC variables.
+- Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY for authenticated persistence. Legacy NEXT_PUBLIC_SUPABASE_ANON_KEY remains supported during key migration.
+- SUPABASE_SECRET_KEY is server-only and required for account deletion and server-written privacy audit. The legacy SUPABASE_SERVICE_ROLE_KEY remains supported server-side only. Never expose either through NEXT_PUBLIC variables.
 - Apply supabase/schema.sql on staging first, then production after backup and review. Confirm artifacts table, composite primary key, owner RLS and cascade foreign key.
 - Run supabase/tests/artifact_security.sql only on disposable staging as postgres. It creates test auth users and rolls back. Do not run on production.
 - Configure NEXT_PUBLIC_APP_URL and Supabase allowed auth redirect URLs for the deployed origin.
