@@ -12,6 +12,7 @@
     "validate:catalog": "tsx scripts/validate-catalog.ts",
     "generate:tool-inventory": "tsx scripts/generate-tool-inventory.ts",
     "test:tool-inventory": "tsx scripts/test-tool-inventory.ts && tsx scripts/generate-tool-inventory.ts --check",
+    "test:tool-curation": "tsx scripts/test-tool-curation.ts",
     "test:features": "tsx scripts/test-feature-flags.ts",
     "test:supabase-security": "tsx scripts/test-supabase-security.ts",
     "test:supabase-config": "tsx scripts/test-supabase-public-config.ts",
