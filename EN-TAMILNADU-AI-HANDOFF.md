@@ -6,7 +6,7 @@ Prepared 18 December 2026. Give this file and the repository URL to the next AI.
 
 - Repository https://github.com/entamilnadu/entamilnadu_v1.0 (fork of https://github.com/1topstarai/entamilnadu).
 - Remote `main` before this batch was `1e473f34a3b22660bdad33c237cdfaa4169c8610`; no push workflow run was visible for it at batch start. CI for its ancestry remains in the source repository [run 50080454934](https://github.com/1topstarai/entamilnadu/actions/runs/50080454934), not the new fork. This fork now accepts pushes. Do not claim a fork CI result until an Actions run is observed. No Vercel deployment was requested or initiated.
-- Local checklist count: 68 numbered IDs, 35 marked complete, 33 open. Of the open IDs, 15 are partially advanced and 18 have no recorded progress. Several depend on real devices, production providers, credentials or approvals; counts are IDs, not remaining-effort estimates.
+- Local checklist count: 68 numbered IDs, 36 marked complete, 32 open. Of the open IDs, 14 are partially advanced and 18 have no recorded progress. Several depend on real devices, production providers, credentials or approvals; counts are IDs, not remaining-effort estimates.
 - B02.02 and B02.03 are complete. The catalogue audit verifies unique IDs/titles, no prompt fallbacks, and complete implementation mapping. Four repeated same-unit numeric formula families were reviewed and confirmed to serve distinct domain workflows; generated conversion/GST variants retain unique IDs. The identical running-pace duplicate was replaced with a race finish-time estimate. All B02.03 allocations remain met; personal health calculations stay out of public REST/MCP.
 - Latest local evidence: private stocktake unit tests, Chrome and Edge real-IndexedDB POS workflows, TypeScript, and production build passed. Stocktake records stay encrypted, survive lock/unlock, identify later ledger changes, and do not create accounting entries. The build generated 576 pages; external font fetches logged DNS failures, but the build completed successfully.
 - Read the most recent entries in docs/DEVELOPMENT-HANDOVER.md and docs/BROWSER-FIRST-BATCH-PLAN.md, then consult docs/MASTER-DEVELOPMENT-PLAN.md for acceptance criteria. Older progress entries describe historical states.
@@ -19,11 +19,11 @@ Prepared 18 December 2026. Give this file and the repository URL to the next AI.
 - [ ] Try approved production model acceptance only when a reachable execution catalogue, an authorized test session, and an approved model ID and revision are available. The documented entamilnadu.ai execution catalogue returned HTTP 404 on the last two checks. Avoid repeatedly polling it without new environment information.
 - [ ] If live acceptance remains blocked, take the next independent workflow below. A concrete starting batch is W04 physical-device acceptance for exported Word and PDF documents and local Tamil speech, or W05 private POS reconciliation if the W04 work depends on unavailable devices.
 
-## Prioritized queue — 15 partially advanced open IDs
+## Prioritized queue — 14 partially advanced open IDs
 
-This is an ID-level count: B02.05, B02.10; B03.01, B03.02, B03.04, B03.06–08, B03.10; B04.02–03; B05.05–06; B07.02–04. The original audit corrected an earlier miscount by removing B04.09–12 (complete) and adding B03.10, B04.03, B05.05–06. B03.09, B03.12, B04.01, B05.01, B06.02 and B07.01 have since closed at repository acceptance. B05.01 live Redis/upstream and provider eligibility remain unverified under B06.03; B07.01's manual migration and live acceptance also remain unverified under B06.03. Do not close an ID just because its local code exists. For security and provider decisions see `docs/SUPABASE-SECURITY-SOURCE-AUDIT.md` and `docs/OPEN-API-PROVIDER-REVIEW.md`.
+This is an ID-level count: B02.05, B02.10; B03.01, B03.04, B03.06–08, B03.10; B04.02–03; B05.05–06; B07.02–04. The original audit corrected an earlier miscount by removing B04.09–12 (complete) and adding B03.10, B04.03, B05.05–06. B03.02, B03.09, B03.12, B04.01, B05.01, B06.02 and B07.01 have since closed at repository acceptance. B03.02 physical recovery/storage-pressure checks, B05.01 live Redis/upstream, and B07.01 manual migration/two-account acceptance remain under B06.03. Do not close an ID just because its local code exists. For security and provider decisions see `docs/SUPABASE-SECURITY-SOURCE-AUDIT.md` and `docs/OPEN-API-PROVIDER-REVIEW.md`.
 
-1. **W01 account and recovery security — B03.01–02, B03.04.** Finish local browser isolation, recovery, import/migration and failure-path coverage first. Live two-account Supabase, real storage-pressure and physical-device checks need authorized accounts/devices and remain separate acceptance gates.
+1. **W01 account and recovery security — B03.01, B03.04.** B03.02 encrypted vault/recovery is closed at repository acceptance; physical cross-device and natural storage-pressure checks remain B06.03. Finish remaining authorized workspace migration. Live two-account Supabase and assistive/physical-device checks need authorized accounts/devices.
 2. **W05 private commerce and public boundary — B03.06–08.** Finish account-scoped storefront/order/inventory/reconciliation. Keep stock, ledger and buyer records private. B03.10 and B05.05–06 need approved pricing/merchant setup before activation; work on reversible local validation only.
 3. **W02 routing and model governance — B04.02.** Live provider quality and retention checks require approved credentials and an authorized model revision.
 4. **W04 calendar and documents — B02.05, B02.10.** Calendar tests now cover the sourced bilingual 2026 Gazette display and its exact scope. Continue almanac/event reference validation and browser export/keyboard checks; physical speech, print and external Word acceptance need suitable devices/apps.
@@ -44,8 +44,8 @@ W05 order authorization advancement: database-level `guard_storefront_order_stat
 ### W01 Desktop, identity and vault
 
 - [x] B01.01 and B01.04. Shared registry inventory and route/dependency mapping now cover stable application IDs, source paths, categories, authentication, execution surfaces, MCP scopes, and declarative feature gates. Real account/device acceptance remains separately open.
-- [ ] Verify real two-account Supabase sign-in, account switching, browser suspension and logout, including physical mobile and screen-reader use. Existing local tests cover simulated identity, encrypted IndexedDB, rollback, cross-tab lock and idle expiry; those live checks remain open under B03.01–02 and B06.
-- [ ] B03.02. Verify encrypted complete and selective recovery across physical devices and under actual storage pressure. Check same-account binding, passphrase recovery, duplicate handling and atomic restoration. Current selective recovery supports explicit copies with fresh IDs.
+- [ ] Verify real two-account Supabase sign-in, account switching, browser suspension and logout, including physical mobile and screen-reader use. These live checks remain open under B03.01 and B06.03.
+- [x] B03.02 repository acceptance. Vault/recovery unit tests and Chrome Desktop lifecycle tests pass; physical cross-device restore and natural storage pressure remain B06.03.
 - [ ] B03.03–04. Finish authorized workspace migration and evaluate encrypted Drive backup separately when the provider setup and consent are available.
 
 ### W02 Unified AI Engine and approved models
@@ -60,7 +60,7 @@ W05 order authorization advancement: database-level `guard_storefront_order_stat
 
 ### W03 My Connect, tools and MCP
 
-- [ ] B07.01–04. Run live two-account signaling across browsers and networks. Chrome and Edge tests already exercise signed signaling through a simulated relay, direct Tamil text, a 12 KiB UTF-8 file mode, explicit recipient consent, opt-in encrypted transcript copies and vault-lock teardown.
+- [ ] B07.02–04. Run live two-account signaling across browsers and networks. Chrome and Edge tests exercise signed signaling through a simulated relay, direct Tamil text, a 12 KiB UTF-8 file mode, explicit recipient consent, opt-in encrypted transcript copies and vault-lock teardown. B07.01 source-level acceptance is complete; live migration/account verification remains B06.03.
 - [ ] Finish approved TURN fallback, consented voice/video and screen sharing, and any wider file handling. Preserve feature gates and review consent and lifecycle before expanding the payload or media surface.
 - [ ] Verify external MCP interoperability. Keep public tools separate from private encrypted documents. B03.11 local consent, scope, revocation, expiry and unlocked-data tests and B05.03–04 transport/privacy protocol acceptance are complete; the private broker is not yet a network MCP transport.
 
@@ -89,7 +89,7 @@ Extended calendar regressions for eclipse ordering, bounded obscuration/altitude
 
 ### W05 Central public data providers
 
-- [ ] B05.01 (advanced). `GET /api/open-data` now exposes only fixed Open-Meteo geocode/forecast/air-quality and Frankfurter latest-rate operations. It validates query fields and response shapes, bounds text/coordinates and payload bytes, blocks redirects, enforces a five-second timeout, caches by normalized URL, returns provider/retrieval headers, and requires durable Redis quotas with hashed caller keys. Weather, air-quality and currency UI use the gateway with bilingual data-sharing disclosure. Live Redis/upstream operation is unverified. Open-Meteo's free API is non-commercial; production commercial eligibility or a paid customer endpoint must be confirmed before use.
+- [x] B05.01 repository acceptance. `GET /api/open-data` provides the fixed allowlisted operations, schemas, bounded cache/payload/timeouts, attribution, bilingual disclosure and durable fail-closed quotas. Open-Meteo defaults off until server-side non-commercial eligibility is confirmed; commercial usage requires a separately reviewed plan. Live Redis/upstream availability remains B06.03.
 - [x] B05.02. Evaluated Open-Meteo, Frankfurter, OSM Nominatim and India OGD terms, quotas, attribution and suitability in `docs/OPEN-API-PROVIDER-REVIEW.md`. Nominatim and individual OGD datasets stay unintegrated until app-wide limits or dataset-specific schemas, freshness and terms are checked.
 
 ### W06–W07 BharatAICompute Consortium and release acceptance

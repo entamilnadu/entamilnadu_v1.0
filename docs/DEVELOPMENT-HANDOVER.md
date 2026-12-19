@@ -64,7 +64,7 @@ Unchecked means pending implementation, integration or verification; it does not
 ### B03 Private workspace and commerce
 
 - [ ] B03.01 Google identity for Desktop, account isolation, session lifecycle and login alerts
-- [ ] B03.02 Encrypted IndexedDB AES-GCM, passphrase/recovery, authenticated records, idle locking, migrations and isolation
+- [x] B03.02 Repository acceptance for encrypted IndexedDB AES-GCM records, passphrase and authenticated backup recovery, idle locking, transactional migrations and account isolation. Vault/storage/account-document suites plus Chrome Desktop lifecycle/restore regressions passed. Physical cross-device recovery and real storage-pressure acceptance remain under B06.03.
 - [ ] B03.03 Optional encrypted versioned Google Drive appDataFolder backup, consent, conflict detection, export/restore and recovery tests; no concurrent sync initially
 - [ ] B03.04 Migrate authenticated library, projects, history, bookmarks, profiles, documents, artifacts, notes and files into Desktop; preserve data and redirects
 - [x] B03.05 Reuse Our Shop encrypted storage; validate ledger, inventory, billing, GST, reports, customer/supplier and backup flows
@@ -1200,3 +1200,7 @@ Closed B07.01 at repository acceptance. The account vault encrypts the local P-2
 ## 2026-12-18 — B05.01 Open API source acceptance and licensing gate
 
 Closed B05.01 at repository acceptance. The shared gateway exposes only fixed weather, air-quality, geocoding and indicative FX operations with validation, response schemas, bounded cache/payload/timeouts, no redirects, attribution/retrieval headers, bilingual UI disclosure and durable hashed-caller/provider quotas that fail closed when Redis is absent. Added an explicit server-side Open-Meteo non-commercial eligibility gate; it defaults off and does not grant commercial rights. `node_modules/.bin/tsx scripts/test-open-api.ts`, `node scripts/test-local-tools-browser.mjs` (Chrome), and `node_modules/.bin/tsc --noEmit` passed. The provider review records the terms and exclusions. No live Redis/upstream request, non-commercial eligibility assertion, paid plan, provider activation or deployment was performed; live runtime availability remains B06.03 acceptance.
+
+## 2026-12-18 — B03.02 encrypted workspace source acceptance
+
+Closed B03.02 at repository acceptance. The current vault uses account-bound AES-GCM records and authenticated metadata, password-derived unlock/recovery, epoch-guarded session lifecycle, idle/cross-tab locking, transactional schema/recovery paths, and create-only complete/selective encrypted document restore. `scripts/test-desktop-vault.ts`, `scripts/test-desktop-storage.ts`, `scripts/test-account-document-storage.ts`, real Chrome `scripts/test-desktop-browser.mjs`, and `tsc --noEmit` passed. Physical cross-device recovery and natural storage-pressure behavior remain B06.03 acceptance; Google Drive sync stays B03.03, live Supabase identity stays B03.01. No migration, secret, feature gate or deployment changed.
