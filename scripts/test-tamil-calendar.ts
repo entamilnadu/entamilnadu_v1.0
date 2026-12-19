@@ -58,6 +58,25 @@ for(const [date,latitude,longitude] of [["2026-01-01",13.0827,80.2707],["2026-08
  assert.match(eclipse.method,/Next local solar eclipse and next global lunar eclipse/);
  for(const phase of [eclipse.lunar.penumbral,eclipse.lunar.partial,eclipse.lunar.total]) if(phase){assert.ok(Date.parse(phase.start)<Date.parse(eclipse.lunar.peak));assert.ok(Date.parse(phase.end)>Date.parse(eclipse.lunar.peak));}
 }
+// NASA's 2026 catalog lists UT eclipse peaks and phase boundaries to the nearest
+// minute. Compare the engine output within that published rounding precision.
+const nasaLunar2026=[
+ {query:"2026-03-01",kind:"total",peak:"2026-03-03T11:34:00Z",penumbral:["2026-03-03T08:44:00Z","2026-03-03T14:23:00Z"],partial:["2026-03-03T09:50:00Z","2026-03-03T13:17:00Z"],total:["2026-03-03T11:04:00Z","2026-03-03T12:03:00Z"]},
+ {query:"2026-08-27",kind:"partial",peak:"2026-08-28T04:13:00Z",penumbral:["2026-08-28T01:24:00Z","2026-08-28T07:02:00Z"],partial:["2026-08-28T02:34:00Z","2026-08-28T05:52:00Z"],total:null}
+] as const;
+const withinPublishedMinute=(actual:string,expected:string,label:string)=>assert.ok(Math.abs(Date.parse(actual)-Date.parse(expected))<=60_000,`${label}: ${actual} differs from NASA's rounded ${expected}`);
+for(const reference of nasaLunar2026){
+ const eclipse=calendarEclipses(reference.query,13.0827,80.2707).lunar;
+ assert.equal(eclipse.kind,reference.kind,`${reference.query} NASA lunar eclipse type`);
+ withinPublishedMinute(eclipse.peak,reference.peak,`${reference.query} greatest eclipse`);
+ for(const [phaseName,expected] of [["penumbral",reference.penumbral],["partial",reference.partial],["total",reference.total]] as const){
+  const actual=eclipse[phaseName];
+  if(expected===null){assert.equal(actual,null,`${reference.query} has no ${phaseName} phase`);continue;}
+  assert.ok(actual,`${reference.query} ${phaseName} phase exists`);
+  withinPublishedMinute(actual.start,expected[0],`${reference.query} ${phaseName} begins`);
+  withinPublishedMinute(actual.end,expected[1],`${reference.query} ${phaseName} ends`);
+ }
+}
 assert.throws(()=>calendarEclipses("not-a-date",13,80));
 assert.throws(()=>calendarEclipses("2026-02-30",13,80));
 assert.throws(()=>calendarEclipses("2026-1-01",13,80));
